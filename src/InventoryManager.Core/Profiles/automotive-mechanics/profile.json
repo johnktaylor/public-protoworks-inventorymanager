@@ -1,0 +1,259 @@
+{
+  "key": "automotive-mechanics",
+  "name": "Automotive Mechanics & Vehicle Workshop Storeroom",
+  "description": "Engine fluids, filters, brakes, belts, ignition parts, automotive fasteners, sockets, diagnostics, and lifting gear.",
+  "displayOrder": 10,
+  "itemTypes": [
+    {
+      "name": "Engine Oil, Transmission and Brake Fluids",
+      "kind": "Equipment",
+      "displayOrder": 1100,
+      "iconKey": "oil-can",
+      "fields": [
+        { "name": "Viscosity or spec", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Oil, Air, Fuel and Cabin Filters",
+      "kind": "Equipment",
+      "displayOrder": 1101,
+      "iconKey": "oil-filter",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Vehicle fitment", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Brake Pads, Discs and Caliper Parts",
+      "kind": "Equipment",
+      "displayOrder": 1102,
+      "iconKey": "brake-disc",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Axle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Vehicle fitment", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Belts, Hoses and Cooling Components",
+      "kind": "Equipment",
+      "displayOrder": 1103,
+      "iconKey": "gasket",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size or length", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Spark Plugs, Ignition and Engine Sensors",
+      "kind": "Equipment",
+      "displayOrder": 1104,
+      "iconKey": "spark-plug",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Gap or spec", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Automotive Bulbs, Fuses and Batteries",
+      "kind": "Equipment",
+      "displayOrder": 1105,
+      "iconKey": "battery",
+      "fields": [
+        { "name": "Rating or code", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Voltage (V)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Automotive Clips, Fasteners and Washers",
+      "kind": "Equipment",
+      "displayOrder": 1106,
+      "iconKey": "bolt-nut",
+      "fields": [
+        { "name": "Size or OEM type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Bearings, Seals and Suspension Parts",
+      "kind": "Equipment",
+      "displayOrder": 1107,
+      "iconKey": "gasket",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Position", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Sockets, Spanners and Torque Wrenches",
+      "kind": "Equipment",
+      "displayOrder": 1108,
+      "iconKey": "socket-wrench",
+      "fields": [
+        { "name": "Drive or size range", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Diagnostic Scanners and Automotive Meters",
+      "kind": "Equipment",
+      "displayOrder": 1109,
+      "iconKey": "diagnostic-scanner",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Supported protocols", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Jacks, Axle Stands and Lifting Gear",
+      "kind": "Equipment",
+      "displayOrder": 1110,
+      "iconKey": "car-jack",
+      "fields": [
+        { "name": "Capacity (t)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Max height (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Degreasers, Shop Towels and Garage PPE",
+      "kind": "Equipment",
+      "displayOrder": 1111,
+      "iconKey": "bottle",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size or volume", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Fluids and Oil Bund Rack",
+      "displayOrder": 1100,
+      "iconKey": "oil-can",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Capacity (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Socket and Spanner Drawer",
+      "displayOrder": 1101,
+      "iconKey": "socket-wrench",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Drive size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Filter and Service Shelf",
+      "displayOrder": 1102,
+      "iconKey": "oil-filter",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Diagnostic Equipment Case",
+      "displayOrder": 1103,
+      "iconKey": "diagnostic-scanner",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Workshop Service Trolley",
+      "displayOrder": 1104,
+      "iconKey": "tool-chest",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Parts Washer Station",
+      "displayOrder": 1105,
+      "iconKey": "pump",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Solvent type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Rolling Tool Chest",
+      "displayOrder": 404,
+      "iconKey": "tool-chest",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Drawer count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Fastener Bin Cabinet",
+      "displayOrder": 402,
+      "iconKey": "parts-drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bin count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Workbench",
+      "displayOrder": 105,
+      "iconKey": "workbench",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

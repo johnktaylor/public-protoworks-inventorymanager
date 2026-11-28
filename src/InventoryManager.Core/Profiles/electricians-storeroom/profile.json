@@ -1,0 +1,288 @@
+{
+  "key": "electricians-storeroom",
+  "name": "Electricians Storeroom",
+  "description": "Electrical cabling, breakers, outlets, conduit, enclosures, relays, meters, and trade tools.",
+  "displayOrder": 1,
+  "itemTypes": [
+    {
+      "name": "Electrical Wire and Cable",
+      "kind": "Equipment",
+      "displayOrder": 200,
+      "iconKey": "wire-spool",
+      "fields": [
+        { "name": "Gauge or cross-section", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Conductors", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Circuit Breakers and Fuses",
+      "kind": "Equipment",
+      "displayOrder": 201,
+      "iconKey": "fuse",
+      "fields": [
+        { "name": "Rating (A)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Poles or curve", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Outlets and Switches",
+      "kind": "Equipment",
+      "displayOrder": 202,
+      "iconKey": "outlet",
+      "fields": [
+        { "name": "Rating", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Color or finish", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Junction Boxes and Enclosures",
+      "kind": "Equipment",
+      "displayOrder": 203,
+      "iconKey": "junction-box",
+      "fields": [
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 0 },
+        { "name": "IP or NEMA rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Conduit and Fittings",
+      "kind": "Equipment",
+      "displayOrder": 204,
+      "iconKey": "conduit",
+      "fields": [
+        { "name": "Trade size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Wire Nuts and Terminals",
+      "kind": "Equipment",
+      "displayOrder": 205,
+      "iconKey": "wire-nut",
+      "fields": [
+        { "name": "Wire range", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Cable Ties and Clips",
+      "kind": "Equipment",
+      "displayOrder": 206,
+      "iconKey": "wire-nut",
+      "fields": [
+        { "name": "Size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Electrical Test Meters",
+      "kind": "Equipment",
+      "displayOrder": 207,
+      "iconKey": "multimeter",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "CAT rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Electrical Tape and Insulation",
+      "kind": "Equipment",
+      "displayOrder": 208,
+      "iconKey": "tape-roll",
+      "fields": [
+        { "name": "Width (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Color", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Lighting Fixtures and Lamps",
+      "kind": "Equipment",
+      "displayOrder": 209,
+      "iconKey": "bulb",
+      "fields": [
+        { "name": "Base or mount", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Wattage (W)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Color temperature", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Relays and Contactors",
+      "kind": "Equipment",
+      "displayOrder": 210,
+      "iconKey": "switch-toggle",
+      "fields": [
+        { "name": "Coil voltage", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Contact rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Grounding Hardware",
+      "kind": "Equipment",
+      "displayOrder": 211,
+      "iconKey": "bolt",
+      "fields": [
+        { "name": "Size or spec", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Electrician Hand Tools",
+      "kind": "Equipment",
+      "displayOrder": 212,
+      "iconKey": "pliers",
+      "fields": [
+        { "name": "Brand or model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Insulation rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Cable Reel Rack",
+      "displayOrder": 200,
+      "iconKey": "wire-spool",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Spindle count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Conduit Tube Carrier",
+      "displayOrder": 201,
+      "iconKey": "conduit",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Electrical Parts Organizer",
+      "displayOrder": 202,
+      "iconKey": "component-case",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Compartments", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Electrician Tool Pouch",
+      "displayOrder": 203,
+      "iconKey": "pliers",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Breaker and Panel Bin",
+      "displayOrder": 204,
+      "iconKey": "bolt",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Panel series", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Jobsite Box",
+      "displayOrder": 205,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Service Van Shelving",
+      "displayOrder": 206,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Vehicle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Electrical Locker",
+      "displayOrder": 207,
+      "iconKey": "bolt",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

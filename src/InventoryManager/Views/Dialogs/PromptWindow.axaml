@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        x:Class="InventoryManager.Views.Dialogs.PromptWindow"
+        x:DataType="vm:PromptViewModel"
+        Title="{Binding Title}"
+        Width="540"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+  <StackPanel Margin="20" Spacing="14">
+
+    <TextBlock
+        Text="{Binding Title}"
+        FontSize="18"
+        FontWeight="SemiBold"
+        TextWrapping="Wrap" />
+
+    <ScrollViewer MaxHeight="280">
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,0,12,0" />
+    </ScrollViewer>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button
+          Content="{Binding CancelText}"
+          Command="{Binding CancelCommand}"
+          IsCancel="True"
+          IsVisible="{Binding ShowCancel}"
+          MinWidth="90" />
+      <Button
+          Content="{Binding ConfirmText}"
+          Command="{Binding ConfirmCommand}"
+          IsDefault="True"
+          MinWidth="90" />
+    </StackPanel>
+
+  </StackPanel>
+</Window>

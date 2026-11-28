@@ -1,0 +1,5 @@
+{
+  "label": "Inductor",
+  "viewBox": 24,
+  "path": "M1 14h2v2H1zM21 14h2v2h-2zM3 16v-2a3 3 0 0 1 6 0v2H7v-2a1 1 0 0 0-2 0v2H3zM9 16v-2a3 3 0 0 1 6 0v2h-2v-2a1 1 0 0 0-2 0v2H9zM15 16v-2a3 3 0 0 1 6 0v2h-2v-2a1 1 0 0 0-2 0v2h-2zM4 7h16v2H4z"
+}

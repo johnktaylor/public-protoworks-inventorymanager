@@ -1,0 +1,290 @@
+{
+  "key": "metalworking-fabrication",
+  "name": "Metal Working / Fabrication Workshop Storeroom",
+  "description": "Sheet metal, bar stock, fasteners, welding consumables, shielding gases, abrasives, and tooling.",
+  "displayOrder": 3,
+  "itemTypes": [
+    {
+      "name": "Sheet Metal and Plate",
+      "kind": "Equipment",
+      "displayOrder": 400,
+      "iconKey": "sheet-metal",
+      "fields": [
+        { "name": "Alloy or grade", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Thickness (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Bar, Rod and Tube Stock",
+      "kind": "Equipment",
+      "displayOrder": 401,
+      "iconKey": "steel-beam",
+      "fields": [
+        { "name": "Alloy or grade", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Profile and size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Structural Steel and Angle",
+      "kind": "Equipment",
+      "displayOrder": 402,
+      "iconKey": "steel-beam",
+      "fields": [
+        { "name": "Section", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Grade", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Fasteners, Bolts and Nuts",
+      "kind": "Equipment",
+      "displayOrder": 403,
+      "iconKey": "bolt-nut",
+      "fields": [
+        { "name": "Thread size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Grade or finish", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Welding Wire and Electrodes",
+      "kind": "Equipment",
+      "displayOrder": 404,
+      "iconKey": "welding",
+      "fields": [
+        { "name": "Classification", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Diameter (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shielding Gas Cylinders",
+      "kind": "Equipment",
+      "displayOrder": 405,
+      "iconKey": "gas-cylinder",
+      "fields": [
+        { "name": "Gas mix", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Cylinder size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Grinding and Cutting Discs",
+      "kind": "Equipment",
+      "displayOrder": 406,
+      "iconKey": "grinding-disc",
+      "fields": [
+        { "name": "Diameter (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Grit or type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Cutting and Drilling Tooling",
+      "kind": "Equipment",
+      "displayOrder": 407,
+      "iconKey": "drill-bit",
+      "fields": [
+        { "name": "Size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material or coating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Measuring and Layout Tools",
+      "kind": "Equipment",
+      "displayOrder": 408,
+      "iconKey": "caliper",
+      "fields": [
+        { "name": "Range or size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand or model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Clamps, Vises and Fixturing",
+      "kind": "Equipment",
+      "displayOrder": 409,
+      "iconKey": "clamp",
+      "fields": [
+        { "name": "Capacity", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Metalworking Hand Tools",
+      "kind": "Equipment",
+      "displayOrder": 410,
+      "iconKey": "wrench",
+      "fields": [
+        { "name": "Brand or model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Cutting Oil and Lubricants",
+      "kind": "Equipment",
+      "displayOrder": 411,
+      "iconKey": "oil-can",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Welding PPE and Safety Gear",
+      "kind": "Equipment",
+      "displayOrder": 412,
+      "iconKey": "welding-mask",
+      "fields": [
+        { "name": "Shade or rating", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Bar and Sheet Stock Rack",
+      "displayOrder": 400,
+      "iconKey": "steel-beam",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Max load (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Welding Rod Oven",
+      "displayOrder": 401,
+      "iconKey": "welding",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Temperature (C)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Fastener Bin Cabinet",
+      "displayOrder": 402,
+      "iconKey": "parts-drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bin count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Heavy-Duty Steel Cabinet",
+      "displayOrder": 403,
+      "iconKey": "tool-chest",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Rolling Tool Chest",
+      "displayOrder": 404,
+      "iconKey": "tool-chest",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Drawer count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Gas Cylinder Rack",
+      "displayOrder": 405,
+      "iconKey": "gas-cylinder",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Slots", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Welding Cart",
+      "displayOrder": 406,
+      "iconKey": "welding",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Machine", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Scrap and Offcut Bin",
+      "displayOrder": 407,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Metal type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Rack",
+      "displayOrder": 10,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Crate",
+      "displayOrder": 7,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Workbench",
+      "displayOrder": 105,
+      "iconKey": "workbench",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

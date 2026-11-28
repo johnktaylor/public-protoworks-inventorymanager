@@ -1,0 +1,317 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="using:InventoryManager.Converters"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        xmlns:primitives="using:Avalonia.Controls.Primitives"
+        x:Class="InventoryManager.Views.Dialogs.ReportsWindow"
+        x:DataType="vm:ReportsViewModel"
+        Title="Reports"
+        Width="900"
+        Height="650"
+        MinWidth="820"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        CanResize="True">
+
+  <Window.Resources>
+    <conv:ReportCellAlignmentConverter x:Key="ReportCellAlignmentConverter" />
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Border.report-header">
+      <Setter Property="Background" Value="#11808080" />
+      <Setter Property="Padding" Value="6,5" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush" Value="#33808080" />
+    </Style>
+    <Style Selector="Button.report-sort">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!--
+      The drag handle is a 6 px strip over the header's right edge, so the rest
+      of the header still sorts. The divider is a translucent grey that reads on
+      both themes, matching the table's other separators.
+    -->
+    <Style Selector="primitives|Thumb.column-resizer">
+      <Setter Property="Width" Value="6" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent">
+            <Border
+                x:Name="ColumnResizerLine"
+                Width="1"
+                HorizontalAlignment="Center"
+                Background="#33808080" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="primitives|Thumb.column-resizer:pointerover /template/ Border#ColumnResizerLine">
+      <Setter Property="Background" Value="#99808080" />
+    </Style>
+    <Style Selector="Border.report-row">
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush" Value="#11808080" />
+    </Style>
+    <Style Selector="Border.report-row.alternate">
+      <Setter Property="Background" Value="#0D808080" />
+    </Style>
+    <Style Selector="Border.report-row.overdue TextBlock.report-cell">
+      <Setter Property="Foreground" Value="#C62828" />
+    </Style>
+    <Style Selector="Border.errorbanner">
+      <Setter Property="Background" Value="#22C62828" />
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="#C62828" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="20">
+
+    <StackPanel DockPanel.Dock="Top" Spacing="3">
+      <TextBlock
+          Text="{Binding Title}"
+          FontSize="22"
+          FontWeight="SemiBold"
+          TextWrapping="Wrap" />
+      <TextBlock
+          Text="{Binding Scope}"
+          Opacity="0.75"
+          TextWrapping="Wrap" />
+      <TextBlock
+          Text="{Binding GeneratedAtText}"
+          FontSize="11"
+          Opacity="0.55" />
+    </StackPanel>
+
+    <ComboBox
+        DockPanel.Dock="Top"
+        Width="220"
+        HorizontalAlignment="Left"
+        Margin="0,12,0,0"
+        ItemsSource="{Binding ReportChoices}"
+        SelectedItem="{Binding SelectedReport, Mode=TwoWay}"
+        IsEnabled="{Binding IsReportSelectorEnabled}"
+        AutomationProperties.Name="Report">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:ReportChoice">
+          <TextBlock Text="{Binding DisplayName}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+
+    <Border
+        DockPanel.Dock="Top"
+        Classes="errorbanner"
+        IsVisible="{Binding HasError}"
+        Margin="0,10,0,0">
+      <TextBlock
+          Classes="error"
+          Text="{Binding ErrorMessage}"
+          TextWrapping="Wrap" />
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Padding="0,10,0,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel
+            Orientation="Horizontal"
+            Spacing="8"
+            VerticalAlignment="Center">
+          <ProgressBar
+              Width="70"
+              Height="4"
+              IsIndeterminate="True"
+              IsVisible="{Binding IsBusy}" />
+          <TextBlock
+              Text="{Binding StatusMessage}"
+              FontSize="11"
+              Opacity="0.65"
+              TextTrimming="CharacterEllipsis"
+              VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel
+            Grid.Column="1"
+            Orientation="Horizontal"
+            Spacing="8">
+          <Button
+              Content="Export PDF…"
+              Command="{Binding ExportPdfCommand}"
+              MinWidth="110"
+              AutomationProperties.Name="Export report as PDF" />
+          <Button
+              Content="Refresh"
+              Command="{Binding RefreshCommand}"
+              MinWidth="90"
+              AutomationProperties.Name="Refresh the report" />
+          <Button
+              Content="Close"
+              Command="{Binding CloseCommand}"
+              IsCancel="True"
+              MinWidth="90"
+              AutomationProperties.Name="Close the reports window" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border
+        Margin="0,12,0,0"
+        BorderThickness="1"
+        BorderBrush="#33808080"
+        CornerRadius="4"
+        ClipToBounds="True">
+      <!-- One horizontal scroll scope keeps the header and the rows aligned. -->
+      <ScrollViewer
+          HorizontalScrollBarVisibility="Auto"
+          VerticalScrollBarVisibility="Disabled">
+        <DockPanel HorizontalAlignment="Left">
+          <Border DockPanel.Dock="Top" Classes="report-header">
+            <ItemsControl ItemsSource="{Binding Columns}" HorizontalAlignment="Left">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReportColumnViewModel">
+                  <!-- The header Grid owns the width; the button fills it and the
+                       thumb overlays only the right edge. -->
+                  <Grid Width="{Binding Width}">
+                    <Button
+                        Classes="report-sort"
+                        Command="{Binding SortCommand}"
+                        CommandParameter="{Binding}"
+                        IsEnabled="{Binding CanSort}"
+                        ToolTip.Tip="{Binding SortTooltip}"
+                        ToolTip.ShowOnDisabled="True"
+                        AutomationProperties.Name="{Binding SortAutomationName}">
+                      <!--
+                        Every header uses one layout, so the caption always starts
+                        on the left and the arrow always ends on the right. The
+                        arrow is a fixed-width overlay instead of part of the
+                        caption, so a caption that fills the column is trimmed
+                        without losing the direction cue, and the reserved 12 px
+                        slot keeps the caption from reflowing when sorting starts.
+                        The arrow's 6 px right margin keeps it clear of the 6 px
+                        resize strip on the header's edge, and the caption's
+                        20 px right margin clears both. Numeric columns still
+                        right-align their data cells; only the header is uniform.
+                      -->
+                      <Grid>
+                        <TextBlock
+                            Text="{Binding Text}"
+                            FontWeight="SemiBold"
+                            TextAlignment="Left"
+                            TextTrimming="CharacterEllipsis"
+                            Margin="0,0,20,0"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            Text="{Binding SortIndicator}"
+                            FontSize="10"
+                            Opacity="0.7"
+                            Width="12"
+                            TextAlignment="Right"
+                            HorizontalAlignment="Right"
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                    <primitives:Thumb
+                        Classes="column-resizer"
+                        DragDelta="ColumnResizer_DragDelta"
+                        AutomationProperties.Name="{Binding ResizeAutomationName}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+
+          <!--
+            The rows virtualise vertically while the header stays fixed.
+            Selection is enabled for keyboard navigation but its visuals are
+            removed, because this is a read-only table.
+          -->
+          <Grid>
+            <ListBox
+                ItemsSource="{Binding Rows}"
+                Background="Transparent"
+                BorderThickness="0"
+                HorizontalAlignment="Left"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="Padding" Value="0" />
+                  <Setter Property="Margin" Value="0" />
+                  <Setter Property="MinHeight" Value="0" />
+                  <Setter Property="Template">
+                    <ControlTemplate>
+                      <ContentPresenter
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </ControlTemplate>
+                  </Setter>
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReportRowViewModel">
+                  <Border
+                      Classes="report-row"
+                      Classes.alternate="{Binding IsAlternate}"
+                      Classes.overdue="{Binding IsOverdue}">
+                    <ItemsControl ItemsSource="{Binding Cells}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ReportCellViewModel">
+                          <TextBlock
+                              Classes="report-cell"
+                              Text="{Binding Text}"
+                              Width="{Binding Column.Width}"
+                              Padding="4,0"
+                              TextAlignment="{Binding Column.TextAlignment, Converter={StaticResource ReportCellAlignmentConverter}}"
+                              TextTrimming="CharacterEllipsis"
+                              ToolTip.Tip="{Binding Text}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <TextBlock
+                Text="{Binding EmptyMessage}"
+                IsVisible="{Binding IsEmpty}"
+                Opacity="0.6"
+                Margin="10,12" />
+          </Grid>
+        </DockPanel>
+      </ScrollViewer>
+    </Border>
+
+  </DockPanel>
+</Window>

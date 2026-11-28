@@ -1,0 +1,263 @@
+{
+  "key": "horticulture-landscaping",
+  "name": "Gardening, Grounds & Landscaping Storeroom",
+  "description": "Seeds, compost, fertilisers, pots, irrigation, landscaping materials, garden hand tools, and grounds power machinery.",
+  "displayOrder": 9,
+  "itemTypes": [
+    {
+      "name": "Seeds, Bulbs and Propagation Supplies",
+      "kind": "Equipment",
+      "displayOrder": 1000,
+      "iconKey": "sprout",
+      "fields": [
+        { "name": "Variety", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Sowing season", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Compost, Soil, Bark and Mulch",
+      "kind": "Equipment",
+      "displayOrder": 1001,
+      "iconKey": "sack",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bag volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Fertilisers, Feeds and Plant Treatments",
+      "kind": "Equipment",
+      "displayOrder": 1002,
+      "iconKey": "bottle",
+      "fields": [
+        { "name": "Type or NPK", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Volume or weight", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Pots, Planters and Seed Trays",
+      "kind": "Equipment",
+      "displayOrder": 1003,
+      "iconKey": "flower-pot",
+      "fields": [
+        { "name": "Diameter or cells", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Irrigation, Hoses and Sprinklers",
+      "kind": "Equipment",
+      "displayOrder": 1004,
+      "iconKey": "watering-can",
+      "fields": [
+        { "name": "Diameter or type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Fencing, Stakes and Landscape Fabric",
+      "kind": "Equipment",
+      "displayOrder": 1005,
+      "iconKey": "lumber",
+      "fields": [
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Paving, Edging and Garden Aggregates",
+      "kind": "Equipment",
+      "displayOrder": 1006,
+      "iconKey": "brick-wall",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Dimensions or weight", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Pruning, Digging and Hand Garden Tools",
+      "kind": "Equipment",
+      "displayOrder": 1007,
+      "iconKey": "pruning-shears",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Mowers, Strimmers and Hedge Trimmers",
+      "kind": "Equipment",
+      "displayOrder": 1008,
+      "iconKey": "lawnmower",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Fuel or battery", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Two-Stroke Fuel, Chain Oil and Line",
+      "kind": "Equipment",
+      "displayOrder": 1009,
+      "iconKey": "oil-can",
+      "fields": [
+        { "name": "Type or gauge", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Volume or length", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Greenhouse and Plant Support Hardware",
+      "kind": "Equipment",
+      "displayOrder": 1010,
+      "iconKey": "leaf",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Gardening Gloves, Boots and Outdoor PPE",
+      "kind": "Equipment",
+      "displayOrder": 1011,
+      "iconKey": "hard-hat",
+      "fields": [
+        { "name": "Item type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Garden Shed and Tool Store",
+      "displayOrder": 1000,
+      "iconKey": "home",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Potting Bench",
+      "displayOrder": 1001,
+      "iconKey": "flower-pot",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Garden Tool Wall Rack",
+      "displayOrder": 1002,
+      "iconKey": "shovel",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Seed and Bulb Organizer",
+      "displayOrder": 1003,
+      "iconKey": "sprout",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Compartments", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Feed and Chemical Locker",
+      "displayOrder": 1004,
+      "iconKey": "bottle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Greenhouse Staging",
+      "displayOrder": 1005,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bulk Compost Bay",
+      "displayOrder": 1006,
+      "iconKey": "sack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Grounds Trailer",
+      "displayOrder": 1007,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Max load (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

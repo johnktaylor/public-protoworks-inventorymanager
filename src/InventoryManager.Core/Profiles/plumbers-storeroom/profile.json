@@ -1,0 +1,269 @@
+{
+  "key": "plumbers-storeroom",
+  "name": "Plumbers Storeroom",
+  "description": "Pipes, fittings, valves, faucets, seals, solders, sealants, pumps, and plumbing trade tools.",
+  "displayOrder": 2,
+  "itemTypes": [
+    {
+      "name": "Pipes and Tubing",
+      "kind": "Equipment",
+      "displayOrder": 300,
+      "iconKey": "pipe",
+      "fields": [
+        { "name": "Nominal size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Pipe Fittings and Couplings",
+      "kind": "Equipment",
+      "displayOrder": 301,
+      "iconKey": "pipe-fitting",
+      "fields": [
+        { "name": "Size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Connection type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Valves and Shutoffs",
+      "kind": "Equipment",
+      "displayOrder": 302,
+      "iconKey": "valve",
+      "fields": [
+        { "name": "Size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Valve type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Pressure rating", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Faucets and Fixtures",
+      "kind": "Equipment",
+      "displayOrder": 303,
+      "iconKey": "faucet",
+      "fields": [
+        { "name": "Brand or model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Finish", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Gaskets, O-Rings and Washers",
+      "kind": "Equipment",
+      "displayOrder": 304,
+      "iconKey": "gasket",
+      "fields": [
+        { "name": "Size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Pipe Clamps and Hangers",
+      "kind": "Equipment",
+      "displayOrder": 305,
+      "iconKey": "pipe-fitting",
+      "fields": [
+        { "name": "Pipe diameter", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Plumbing Solder and Flux",
+      "kind": "Equipment",
+      "displayOrder": 306,
+      "iconKey": "soldering-iron",
+      "fields": [
+        { "name": "Alloy or formula", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Lead-free spec", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Sealants and PTFE Tape",
+      "kind": "Equipment",
+      "displayOrder": 307,
+      "iconKey": "sealant",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Drain and Trap Assemblies",
+      "kind": "Equipment",
+      "displayOrder": 308,
+      "iconKey": "pipe-fitting",
+      "fields": [
+        { "name": "Size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Pumps and Pressure Switches",
+      "kind": "Equipment",
+      "displayOrder": 309,
+      "iconKey": "pump",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Flow or pressure", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Plumbing Hand Tools",
+      "kind": "Equipment",
+      "displayOrder": 310,
+      "iconKey": "pipe-wrench",
+      "fields": [
+        { "name": "Brand or model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Pipe Cutters and Threaders",
+      "kind": "Equipment",
+      "displayOrder": 311,
+      "iconKey": "pipe-wrench",
+      "fields": [
+        { "name": "Capacity range", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Drain Cleaning Equipment",
+      "kind": "Equipment",
+      "displayOrder": 312,
+      "iconKey": "pump",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Cable length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Pipe Rack",
+      "displayOrder": 300,
+      "iconKey": "pipe",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bay count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Fittings Bin",
+      "displayOrder": 301,
+      "iconKey": "pipe-fitting",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size range", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Brass and Copper Tray",
+      "displayOrder": 302,
+      "iconKey": "component-case",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Plumber Tool Tote",
+      "displayOrder": 303,
+      "iconKey": "pipe-wrench",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Service Van Drawer",
+      "displayOrder": 304,
+      "iconKey": "parts-drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Vehicle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Valve and Fixture Crate",
+      "displayOrder": 305,
+      "iconKey": "valve",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Solvent and Sealant Cabinet",
+      "displayOrder": 306,
+      "iconKey": "sealant",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Ventilation or rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

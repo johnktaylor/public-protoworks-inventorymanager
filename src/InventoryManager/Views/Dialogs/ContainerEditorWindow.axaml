@@ -1,0 +1,212 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="using:InventoryManager.Converters"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        xmlns:core="using:InventoryManager.Core.Models"
+        x:Class="InventoryManager.Views.Dialogs.ContainerEditorWindow"
+        x:DataType="vm:ContainerEditorViewModel"
+        Title="{Binding Title}"
+        Width="660"
+        Height="720"
+        MinWidth="520"
+        MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+  <Window.Resources>
+    <conv:TypeIconConverter x:Key="TypeIconConverter" />
+  </Window.Resources>
+
+  <DockPanel Margin="20">
+
+    <StackPanel
+        DockPanel.Dock="Bottom"
+        Orientation="Horizontal"
+        HorizontalAlignment="Right"
+        Spacing="8"
+        Margin="0,16,0,0">
+      <Button
+          Content="Cancel"
+          Command="{Binding CancelCommand}"
+          IsCancel="True"
+          IsEnabled="{Binding CanUseDialogActions}"
+          MinWidth="90"
+          AutomationProperties.Name="Cancel" />
+      <Button
+          Content="Save"
+          Command="{Binding SaveCommand}"
+          IsDefault="True"
+          MinWidth="90"
+          IsEnabled="{Binding CanUseDialogActions}"
+          AutomationProperties.Name="Save container" />
+    </StackPanel>
+
+    <ScrollViewer>
+      <StackPanel Spacing="14" Margin="0,0,16,0">
+
+        <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+
+        <Border
+            Background="#22808080"
+            Padding="10"
+            CornerRadius="4"
+            IsVisible="{Binding HasNoContainerTypes}">
+          <TextBlock
+              Text="No container types match this profile. Choose another profile or create one with Manage types."
+              TextWrapping="Wrap"
+              FontSize="12" />
+        </Border>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Name" FontSize="12" Opacity="0.7" />
+          <TextBox
+              Text="{Binding Name, Mode=TwoWay}"
+              Watermark="Storage room shelf"
+              AutomationProperties.Name="Container name" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding HasNodeId}">
+          <TextBlock Text="ID" FontSize="12" Opacity="0.7" />
+          <SelectableTextBlock
+              Text="{Binding NodeIdText}"
+              FontSize="12"
+              Opacity="0.85"
+              TextWrapping="Wrap"
+              AutomationProperties.Name="Container ID" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding ShowProfileFilter}">
+          <TextBlock Text="Profile" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding ProfileFilterOptions}"
+              SelectedItem="{Binding SelectedProfileFilter, Mode=TwoWay}"
+              AutomationProperties.Name="Container type profile filter">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProfileFilterOption">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Container type" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding ContainerTypes}"
+              SelectedItem="{Binding SelectedContainerType, Mode=TwoWay}"
+              IsEnabled="{Binding HasContainerTypes}"
+              AutomationProperties.Name="Container type">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="core:ContainerTypeDetails">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon
+                      Width="16"
+                      Height="16"
+                      Data="{Binding ., Converter={StaticResource TypeIconConverter}}"
+                      VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Parent container" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding ParentOptions}"
+              SelectedItem="{Binding SelectedParent, Mode=TwoWay}"
+              IsVisible="{Binding CanChooseParent}"
+              AutomationProperties.Name="Parent container">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ParentOption">
+                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock
+              Text="{Binding ParentLockedText}"
+              Opacity="0.65"
+              IsVisible="{Binding IsParentLocked}" />
+        </StackPanel>
+
+        <Border
+            Background="#22808080"
+            Padding="10"
+            CornerRadius="4"
+            IsVisible="{Binding HasDiscardWarning}">
+          <TextBlock
+              Text="{Binding DiscardWarning}"
+              TextWrapping="Wrap"
+              FontSize="12" />
+        </Border>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Fields" FontWeight="SemiBold" />
+
+          <ItemsControl ItemsSource="{Binding FieldRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FieldValueRowViewModel">
+                <StackPanel Spacing="3" Margin="0,0,0,12">
+
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock
+                        Text="*"
+                        Foreground="#C62828"
+                        IsVisible="{Binding IsRequired}" />
+                  </StackPanel>
+
+                  <NumericUpDown
+                      Value="{Binding NumberValue, Mode=TwoWay}"
+                      FormatString="0.###"
+                      IsVisible="{Binding IsNumber}"
+                      AutomationProperties.Name="{Binding Name}" />
+
+                  <TextBox
+                      Text="{Binding TextValue, Mode=TwoWay}"
+                      IsVisible="{Binding IsString}"
+                      MaxLength="{Binding MaxTextLength}"
+                      AutomationProperties.Name="{Binding Name}" />
+
+                  <TextBox
+                      Text="{Binding TextValue, Mode=TwoWay}"
+                      IsVisible="{Binding IsMultiline}"
+                      AcceptsReturn="True"
+                      TextWrapping="Wrap"
+                      MaxLength="{Binding MaxTextLength}"
+                      MinHeight="70"
+                      AutomationProperties.Name="{Binding Name}" />
+
+                  <TextBlock
+                      Text="{Binding HelpText}"
+                      FontSize="11"
+                      Opacity="0.6"
+                      TextWrapping="Wrap"
+                      IsVisible="{Binding HasHelpText}" />
+
+                  <TextBlock
+                      Text="{Binding ValidationError}"
+                      FontSize="11"
+                      Foreground="#C62828"
+                      TextWrapping="Wrap"
+                      IsVisible="{Binding HasValidationError}" />
+
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <TextBlock
+            Text="{Binding ValidationMessage}"
+            Foreground="#C62828"
+            TextWrapping="Wrap"
+            IsVisible="{Binding HasValidationMessage}" />
+
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsSaving}" />
+
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>InventoryManager.Web</RootNamespace>
+    <AssemblyName>InventoryManager.Web</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InventoryManager.Core\InventoryManager.Core.csproj" />
+    <ProjectReference Include="..\InventoryManager.Data\InventoryManager.Data.csproj" />
+    <ProjectReference Include="..\InventoryManager.Server\InventoryManager.Server.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="InventoryManager.Tests" />
+  </ItemGroup>
+
+  <Import Project="..\InventoryManager.Server\Spa.targets" />
+
+</Project>

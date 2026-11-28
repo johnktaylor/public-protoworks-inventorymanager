@@ -1,0 +1,315 @@
+{
+  "key": "woodworking-carpentry",
+  "name": "Carpentry, Joinery & Woodworking Workshop Storeroom",
+  "description": "Lumber, sheet goods, bench joinery, doors and sashes, ironmongery, wood fasteners, adhesives, finishes, blades, clamps, and hand tools.",
+  "displayOrder": 4,
+  "itemTypes": [
+    {
+      "name": "Lumber and Timber",
+      "kind": "Equipment",
+      "displayOrder": 500,
+      "iconKey": "lumber",
+      "fields": [
+        { "name": "Species", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Plywood and Sheet Goods",
+      "kind": "Equipment",
+      "displayOrder": 501,
+      "iconKey": "plywood",
+      "fields": [
+        { "name": "Material or grade", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Thickness (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Sheet size", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Moulding, Trim and Dowels",
+      "kind": "Equipment",
+      "displayOrder": 502,
+      "iconKey": "lumber",
+      "fields": [
+        { "name": "Profile or diameter", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Species", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Wood Screws, Nails and Staples",
+      "kind": "Equipment",
+      "displayOrder": 503,
+      "iconKey": "screw",
+      "fields": [
+        { "name": "Gauge or size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Head or drive", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Hinges and Cabinet Hardware",
+      "kind": "Equipment",
+      "displayOrder": 504,
+      "iconKey": "hinge",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Finish", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Wood Glue and Adhesives",
+      "kind": "Equipment",
+      "displayOrder": 505,
+      "iconKey": "glue-bottle",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Stains, Finishes and Varnishes",
+      "kind": "Equipment",
+      "displayOrder": 506,
+      "iconKey": "paint-can",
+      "fields": [
+        { "name": "Color or sheen", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Base", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Sandpaper and Abrasives",
+      "kind": "Equipment",
+      "displayOrder": 507,
+      "iconKey": "sandpaper",
+      "fields": [
+        { "name": "Grit", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Format", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Saw Blades and Router Bits",
+      "kind": "Equipment",
+      "displayOrder": 508,
+      "iconKey": "saw-blade",
+      "fields": [
+        { "name": "Diameter or shank", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Teeth or profile", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Wood Clamps and Jigs",
+      "kind": "Equipment",
+      "displayOrder": 509,
+      "iconKey": "clamp",
+      "fields": [
+        { "name": "Capacity (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Style", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Hand Planes, Chisels and Saws",
+      "kind": "Equipment",
+      "displayOrder": 510,
+      "iconKey": "wood-plane",
+      "fields": [
+        { "name": "Size or number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Carpentry Measuring Tools",
+      "kind": "Equipment",
+      "displayOrder": 511,
+      "iconKey": "ruler",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length or size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Dust Collection and Safety Gear",
+      "kind": "Equipment",
+      "displayOrder": 512,
+      "iconKey": "dust-mask",
+      "fields": [
+        { "name": "Filter or rating", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Biscuits, Tenons and Joinery Fixings",
+      "kind": "Equipment",
+      "displayOrder": 513,
+      "iconKey": "wood-chisel",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Door and Window Ironmongery",
+      "kind": "Equipment",
+      "displayOrder": 514,
+      "iconKey": "door-handle",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Finish", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Lumber Rack",
+      "displayOrder": 500,
+      "iconKey": "lumber",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bay count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Sheet Goods Cart",
+      "displayOrder": 501,
+      "iconKey": "plywood",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Hardware Organizer Bin",
+      "displayOrder": 502,
+      "iconKey": "component-case",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Compartments", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Dowel and Offcut Bin",
+      "displayOrder": 503,
+      "iconKey": "lumber",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Clamp Rack",
+      "displayOrder": 504,
+      "iconKey": "clamp",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Finishing Cabinet",
+      "displayOrder": 505,
+      "iconKey": "paint-can",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Fire rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Tool Wall Pegboard",
+      "displayOrder": 506,
+      "iconKey": "pegboard",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Power Tool Case",
+      "displayOrder": 507,
+      "iconKey": "tool-chest",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Tool", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Joinery Bit and Blade Case",
+      "displayOrder": 508,
+      "iconKey": "wood-chisel",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Tool", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Workbench",
+      "displayOrder": 105,
+      "iconKey": "workbench",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

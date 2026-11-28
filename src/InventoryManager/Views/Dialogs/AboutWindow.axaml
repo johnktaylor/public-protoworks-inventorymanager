@@ -1,0 +1,151 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        x:Class="InventoryManager.Views.Dialogs.AboutWindow"
+        x:DataType="vm:AboutViewModel"
+        Title="{Binding ApplicationName, StringFormat='About {0}'}"
+        Width="540"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        CanResize="False">
+
+  <StackPanel Margin="20" Spacing="14">
+
+    <!--
+      Protoworks logo lockup, redrawn from https://www.protoworks.uk/logo2.svg
+      (gold chip mark #F0D687 + white wordmark). The dark plate keeps the
+      original white wordmark readable in Light, Dark, and System themes;
+      the rest of the dialog stays theme-aware.
+
+      The 200x200 chip is the source SVG geometry (two even-odd frames, eight
+      ticks per edge, and the 4x4 centre grid). The wordmark is typeset as a
+      TextBlock rather than the traced SVG letter paths: those are only needed
+      for pixel-perfect brand use and would bloat this file.
+    -->
+    <Border
+        Background="#141414"
+        CornerRadius="10"
+        Padding="20,14"
+        HorizontalAlignment="Center">
+      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <Viewbox Width="44" Height="44">
+          <Canvas Width="200" Height="200">
+            <Path Fill="#F0D687">
+              <Path.Data>
+                <PathGeometry
+                    FillRule="EvenOdd"
+                    Figures="
+                  M21.25,21.25 H178.75 V178.75 H21.25 Z
+                  M28.75,28.75 H171.25 V171.25 H28.75 Z
+                  M39.583,39.583 H160.417 V160.417 H39.583 Z
+                  M47.083,47.083 H152.917 V152.917 H47.083 Z
+                  M39.583,0 h7.5 v16.667 h-7.5 Z
+                  M55.773,0 h7.5 v16.667 h-7.5 Z
+                  M71.964,0 h7.5 v16.667 h-7.5 Z
+                  M88.154,0 h7.5 v16.667 h-7.5 Z
+                  M104.346,0 h7.5 v16.667 h-7.5 Z
+                  M120.535,0 h7.5 v16.667 h-7.5 Z
+                  M136.726,0 h7.5 v16.667 h-7.5 Z
+                  M152.917,0 h7.5 v16.667 h-7.5 Z
+                  M39.583,183.333 h7.5 v16.667 h-7.5 Z
+                  M55.773,183.333 h7.5 v16.667 h-7.5 Z
+                  M71.964,183.333 h7.5 v16.667 h-7.5 Z
+                  M88.154,183.333 h7.5 v16.667 h-7.5 Z
+                  M104.346,183.333 h7.5 v16.667 h-7.5 Z
+                  M120.535,183.333 h7.5 v16.667 h-7.5 Z
+                  M136.726,183.333 h7.5 v16.667 h-7.5 Z
+                  M152.917,183.333 h7.5 v16.667 h-7.5 Z
+                  M0,39.583 h16.667 v7.5 h-16.667 Z
+                  M0,55.775 h16.667 v7.5 h-16.667 Z
+                  M0,71.966 h16.667 v7.5 h-16.667 Z
+                  M0,88.154 h16.667 v7.5 h-16.667 Z
+                  M0,104.346 h16.667 v7.5 h-16.667 Z
+                  M0,120.537 h16.667 v7.5 h-16.667 Z
+                  M0,136.726 h16.667 v7.5 h-16.667 Z
+                  M0,152.917 h16.667 v7.5 h-16.667 Z
+                  M183.333,39.583 h16.667 v7.5 h-16.667 Z
+                  M183.333,55.775 h16.667 v7.5 h-16.667 Z
+                  M183.333,71.966 h16.667 v7.5 h-16.667 Z
+                  M183.333,88.154 h16.667 v7.5 h-16.667 Z
+                  M183.333,104.346 h16.667 v7.5 h-16.667 Z
+                  M183.333,120.537 h16.667 v7.5 h-16.667 Z
+                  M183.333,136.726 h16.667 v7.5 h-16.667 Z
+                  M183.333,152.917 h16.667 v7.5 h-16.667 Z
+                  M73.751,73.753 h7.5 v7.5 h-7.5 Z
+                  M88.751,73.753 h7.5 v7.5 h-7.5 Z
+                  M103.752,73.753 h7.5 v7.5 h-7.5 Z
+                  M118.752,73.753 h7.5 v7.5 h-7.5 Z
+                  M73.751,88.753 h7.5 v7.5 h-7.5 Z
+                  M88.751,88.753 h7.5 v7.5 h-7.5 Z
+                  M103.752,88.753 h7.5 v7.5 h-7.5 Z
+                  M118.752,88.753 h7.5 v7.5 h-7.5 Z
+                  M73.751,103.753 h7.5 v7.5 h-7.5 Z
+                  M88.751,103.753 h7.5 v7.5 h-7.5 Z
+                  M103.752,103.753 h7.5 v7.5 h-7.5 Z
+                  M118.752,103.753 h7.5 v7.5 h-7.5 Z
+                  M73.751,118.753 h7.5 v7.5 h-7.5 Z
+                  M88.751,118.753 h7.5 v7.5 h-7.5 Z
+                  M103.752,118.753 h7.5 v7.5 h-7.5 Z
+                  M118.752,118.753 h7.5 v7.5 h-7.5 Z" />
+              </Path.Data>
+            </Path>
+          </Canvas>
+        </Viewbox>
+        <TextBlock
+            Text="{Binding Publisher}"
+            FontSize="22"
+            FontWeight="SemiBold"
+            Foreground="White"
+            VerticalAlignment="Center" />
+      </StackPanel>
+    </Border>
+
+    <!--
+      The application icon, distinct from the publisher lockup above it. The PNG
+      already carries its own rounded navy tile, so it needs no plate or extra
+      background; the dialog sets no Window.Icon on purpose.
+    -->
+    <Image
+        x:Name="ApplicationIcon"
+        Source="avares://InventoryManager/Assets/app-icon.png"
+        Width="88"
+        Height="88"
+        HorizontalAlignment="Center"
+        RenderOptions.BitmapInterpolationMode="HighQuality"
+        AutomationProperties.Name="Inventory Manager application icon" />
+
+    <TextBlock
+        Text="{Binding ApplicationName}"
+        FontSize="18"
+        FontWeight="SemiBold"
+        HorizontalAlignment="Center" />
+
+    <TextBlock
+        Text="{Binding AppVersion, StringFormat='Version {0}'}"
+        Opacity="0.8"
+        HorizontalAlignment="Center" />
+
+    <TextBlock
+        Text="{Binding Description}"
+        TextWrapping="Wrap"
+        TextAlignment="Center" />
+
+    <TextBlock
+        Text="{Binding Copyright}"
+        FontSize="12"
+        Opacity="0.7"
+        HorizontalAlignment="Center" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button
+          Content="Close"
+          Command="{Binding CloseCommand}"
+          IsCancel="True"
+          IsDefault="True"
+          MinWidth="90"
+          AutomationProperties.Name="Close the About dialog" />
+    </StackPanel>
+
+  </StackPanel>
+</Window>

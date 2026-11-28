@@ -1,0 +1,168 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        x:Class="InventoryManager.Views.Dialogs.UsersWindow"
+        x:DataType="vm:UsersViewModel"
+        Title="Web users"
+        Width="820"
+        Height="620"
+        MinWidth="700"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+  <DockPanel Margin="20">
+
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
+      <TextBlock Text="Web users" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock
+          Text="Every user can read and change the whole inventory."
+          FontSize="12"
+          Opacity="0.75"
+          TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+      <Border
+          Background="#22C62828"
+          Padding="10"
+          CornerRadius="4"
+          IsVisible="{Binding HasError}">
+        <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+      </Border>
+      <TextBlock
+          Text="{Binding StatusMessage}"
+          FontSize="12"
+          Opacity="0.75"
+          TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button
+            Content="Close"
+            Command="{Binding CloseCommand}"
+            IsCancel="True"
+            MinWidth="90"
+            AutomationProperties.Name="Close" />
+      </StackPanel>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="16">
+
+      <Grid RowDefinitions="Auto,*" RowSpacing="6">
+        <TextBlock Text="Users" FontWeight="SemiBold" />
+        <ListBox
+            Grid.Row="1"
+            ItemsSource="{Binding Users}"
+            SelectedItem="{Binding SelectedUser, Mode=TwoWay}"
+            AutomationProperties.Name="Web users">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:AppUserRowViewModel">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" />
+                <TextBlock
+                    Text="{Binding CreatedText, StringFormat='Created {0}'}"
+                    FontSize="11"
+                    Opacity="0.7" />
+                <TextBlock
+                    Text="{Binding UpdatedText, StringFormat='Updated {0}'}"
+                    FontSize="11"
+                    Opacity="0.7" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock
+            Grid.Row="1"
+            Text="No users yet. Add one before enabling the web server."
+            IsVisible="{Binding IsEmpty}"
+            TextWrapping="Wrap"
+            Opacity="0.7"
+            Margin="4,8" />
+      </Grid>
+
+      <ScrollViewer Grid.Column="1">
+        <StackPanel Spacing="16">
+
+          <Border Background="#0D808080" Padding="12" CornerRadius="4">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Add a user" FontWeight="SemiBold" />
+              <TextBox
+                  Text="{Binding NewUserName, Mode=TwoWay}"
+                  Watermark="User name"
+                  MaxLength="100"
+                  AutomationProperties.Name="New user name" />
+              <TextBox
+                  Text="{Binding NewPassword, Mode=TwoWay}"
+                  PasswordChar="●"
+                  Watermark="Password (12-256 characters)"
+                  AutomationProperties.Name="New user password" />
+              <Button
+                  Content="Add user"
+                  Command="{Binding AddUserCommand}"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="Add user" />
+            </StackPanel>
+          </Border>
+
+          <Border
+              Background="#0D808080"
+              Padding="12"
+              CornerRadius="4"
+              IsEnabled="{Binding HasSelection}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Selected user" FontWeight="SemiBold" />
+              <TextBlock
+                  Text="{Binding SelectedUser.UserName}"
+                  FontSize="16" />
+              <TextBlock
+                  Text="{Binding SelectedUser.CreatedText, StringFormat='Created {0}'}"
+                  FontSize="11"
+                  Opacity="0.7" />
+              <TextBlock
+                  Text="{Binding SelectedUser.UpdatedText, StringFormat='Updated {0}'}"
+                  FontSize="11"
+                  Opacity="0.7" />
+
+              <Separator />
+
+              <TextBlock Text="Rename" FontWeight="SemiBold" FontSize="12" />
+              <TextBox
+                  Text="{Binding RenameUserName, Mode=TwoWay}"
+                  Watermark="User name"
+                  MaxLength="100"
+                  AutomationProperties.Name="Rename user" />
+              <Button
+                  Content="Rename"
+                  Command="{Binding RenameUserCommand}"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="Rename selected user" />
+
+              <Separator />
+
+              <TextBlock Text="Reset password" FontWeight="SemiBold" FontSize="12" />
+              <TextBox
+                  Text="{Binding ResetPassword, Mode=TwoWay}"
+                  PasswordChar="●"
+                  Watermark="New password (12-256 characters)"
+                  AutomationProperties.Name="New password" />
+              <Button
+                  Content="Reset password"
+                  Command="{Binding ResetPasswordCommand}"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="Reset selected user's password" />
+
+              <Separator />
+
+              <Button
+                  Content="Delete user"
+                  Command="{Binding DeleteUserCommand}"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="Delete selected user" />
+            </StackPanel>
+          </Border>
+
+        </StackPanel>
+      </ScrollViewer>
+
+    </Grid>
+  </DockPanel>
+</Window>

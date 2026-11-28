@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>InventoryManager.Server</RootNamespace>
+    <!-- The React/Vite client lives under Web and is built by npm, never by the
+         .NET SDK. Keep it out of the default compile and pack globs. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Web/**</DefaultItemExcludes>
+    <!-- Only expected SPA assets are copied; a stray file in dist is ignored. -->
+    <ServerSpaDistDirectory>Web/dist/</ServerSpaDistDirectory>
+    <ServerSpaAssetPatterns>$(ServerSpaDistDirectory)**/*.html;$(ServerSpaDistDirectory)**/*.js;$(ServerSpaDistDirectory)**/*.mjs;$(ServerSpaDistDirectory)**/*.css;$(ServerSpaDistDirectory)**/*.map;$(ServerSpaDistDirectory)**/*.json;$(ServerSpaDistDirectory)**/*.webmanifest;$(ServerSpaDistDirectory)**/*.svg;$(ServerSpaDistDirectory)**/*.png;$(ServerSpaDistDirectory)**/*.jpg;$(ServerSpaDistDirectory)**/*.jpeg;$(ServerSpaDistDirectory)**/*.gif;$(ServerSpaDistDirectory)**/*.webp;$(ServerSpaDistDirectory)**/*.avif;$(ServerSpaDistDirectory)**/*.ico;$(ServerSpaDistDirectory)**/*.woff;$(ServerSpaDistDirectory)**/*.woff2;$(ServerSpaDistDirectory)**/*.ttf;$(ServerSpaDistDirectory)**/*.otf;$(ServerSpaDistDirectory)**/*.txt;$(ServerSpaDistDirectory)**/*.xml;$(ServerSpaDistDirectory)**/*.wasm</ServerSpaAssetPatterns>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The shared ASP.NET Core framework supplies Kestrel, minimal APIs, and
+         static files. No NuGet package is needed. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InventoryManager.Core\InventoryManager.Core.csproj" />
+    <ProjectReference Include="..\InventoryManager.Data\InventoryManager.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="InventoryManager.Tests" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(ServerSpaDistDirectory)')">
+    <Content Include="$(ServerSpaAssetPatterns)">
+      <Link>wwwroot/%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <TargetPath>wwwroot/%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <!-- Publish adds the files itself via Spa.targets after running npm; never both. -->
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,296 @@
+{
+  "key": "videography-photography",
+  "name": "Videography & Photography Storeroom",
+  "description": "Camera bodies, lenses, filters, tripods, gimbals, studio lighting, audio gear, monitors, storage media, batteries, drones, and set consumables.",
+  "displayOrder": 12,
+  "itemTypes": [
+    {
+      "name": "Camera Bodies and Cinema Cameras",
+      "kind": "Equipment",
+      "displayOrder": 1400,
+      "iconKey": "camera-body",
+      "fields": [
+        { "name": "Mount", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Sensor format", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Prime and Zoom Lenses",
+      "kind": "Equipment",
+      "displayOrder": 1401,
+      "iconKey": "camera-lens",
+      "fields": [
+        { "name": "Mount", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Focal length", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Max aperture", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Filter thread (mm)", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Lens Filters, Matte Boxes and Adapters",
+      "kind": "Equipment",
+      "displayOrder": 1402,
+      "iconKey": "camera-filter",
+      "fields": [
+        { "name": "Filter type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Thread or size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Mount or adapter", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Tripods, Monopods and Fluid Heads",
+      "kind": "Equipment",
+      "displayOrder": 1403,
+      "iconKey": "tripod",
+      "fields": [
+        { "name": "Head type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Max payload (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Mount or bowl", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Gimbals, Sliders and Camera Rigs",
+      "kind": "Equipment",
+      "displayOrder": 1404,
+      "iconKey": "gimbal",
+      "fields": [
+        { "name": "Rig type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Max payload (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Studio Lights, LED Panels and Flashes",
+      "kind": "Equipment",
+      "displayOrder": 1405,
+      "iconKey": "studio-light",
+      "fields": [
+        { "name": "Light type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Output (W or Ws)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Mount", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Light Modifiers, Softboxes and Reflectors",
+      "kind": "Equipment",
+      "displayOrder": 1406,
+      "iconKey": "softbox",
+      "fields": [
+        { "name": "Modifier type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Mount", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Light Stands, C-Stands and Grip Hardware",
+      "kind": "Equipment",
+      "displayOrder": 1407,
+      "iconKey": "tripod",
+      "fields": [
+        { "name": "Stand or grip type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Max height (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Load rating (kg)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Microphones, Recorders and Wireless Audio",
+      "kind": "Equipment",
+      "displayOrder": 1408,
+      "iconKey": "microphone",
+      "fields": [
+        { "name": "Audio type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Connector or frequency", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Field Monitors, Viewfinders and Transmitters",
+      "kind": "Equipment",
+      "displayOrder": 1409,
+      "iconKey": "field-monitor",
+      "fields": [
+        { "name": "Screen size (in)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Inputs or range", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Memory Cards, SSDs and Card Readers",
+      "kind": "Equipment",
+      "displayOrder": 1410,
+      "iconKey": "memory-card",
+      "fields": [
+        { "name": "Media format", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Capacity (GB)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Speed class", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Camera Batteries, V-Mounts and Chargers",
+      "kind": "Equipment",
+      "displayOrder": 1411,
+      "iconKey": "battery",
+      "fields": [
+        { "name": "Battery type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Capacity (Wh)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Voltage (V)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Video, Audio and Power Cables",
+      "kind": "Equipment",
+      "displayOrder": 1412,
+      "iconKey": "wire-spool",
+      "fields": [
+        { "name": "Cable type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Connectors", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Drones and Aerial Accessories",
+      "kind": "Equipment",
+      "displayOrder": 1413,
+      "iconKey": "drone",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Serial or registration", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Backdrops, Gels and Set Consumables",
+      "kind": "Equipment",
+      "displayOrder": 1414,
+      "iconKey": "tape-roll",
+      "fields": [
+        { "name": "Material or type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Colour or size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Pelican or Hard Flight Case",
+      "displayOrder": 1400,
+      "iconKey": "flight-case",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Foam or dividers", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Dry Cabinet or Humidity Box",
+      "displayOrder": 1401,
+      "iconKey": "dry-cabinet",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Target humidity (%)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Camera Bag or Backpack",
+      "displayOrder": 1402,
+      "iconKey": "camera-bag",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Capacity or kit", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Lens Locker or Drawer",
+      "displayOrder": 1403,
+      "iconKey": "camera-lens",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Lighting and Stand Bay",
+      "displayOrder": 1404,
+      "iconKey": "studio-light",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Media and Battery Charging Station",
+      "displayOrder": 1405,
+      "iconKey": "battery",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

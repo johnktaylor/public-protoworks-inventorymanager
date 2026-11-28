@@ -1,0 +1,152 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        x:Class="InventoryManager.Views.Dialogs.ServerSettingsWindow"
+        x:DataType="vm:ServerSettingsViewModel"
+        Title="Web server settings"
+        Width="620"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+  <StackPanel Margin="20" Spacing="14">
+
+    <TextBlock Text="Web server" FontSize="20" FontWeight="SemiBold" />
+
+    <TextBlock
+        Text="{Binding DatabaseText}"
+        FontSize="12"
+        Opacity="0.75"
+        TextWrapping="Wrap" />
+
+    <CheckBox
+        Content="Enable the web server"
+        IsChecked="{Binding EnableServer, Mode=TwoWay}"
+        AutomationProperties.Name="Enable the web server" />
+
+    <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+
+      <TextBlock Grid.Row="0" Text="Bind address" VerticalAlignment="Center" />
+      <ComboBox
+          Grid.Row="0"
+          Grid.Column="1"
+          ItemsSource="{Binding BindChoices}"
+          SelectedItem="{Binding SelectedBind, Mode=TwoWay}"
+          HorizontalAlignment="Stretch"
+          AutomationProperties.Name="Bind address">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ServerBindChoice">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+
+      <TextBlock Grid.Row="1" Text="Port" VerticalAlignment="Center" />
+      <NumericUpDown
+          Grid.Row="1"
+          Grid.Column="1"
+          Value="{Binding Port, Mode=TwoWay}"
+          Minimum="1"
+          Maximum="65535"
+          Increment="1"
+          FormatString="0"
+          HorizontalAlignment="Left"
+          Width="140"
+          AutomationProperties.Name="Port" />
+
+      <TextBlock Grid.Row="2" Text="HTTPS" VerticalAlignment="Center" />
+      <CheckBox
+          Grid.Row="2"
+          Grid.Column="1"
+          Content="Use HTTPS with a PFX certificate"
+          IsChecked="{Binding UseHttps, Mode=TwoWay}"
+          AutomationProperties.Name="Use HTTPS" />
+
+      <TextBlock Grid.Row="3" Text="PFX certificate" VerticalAlignment="Center" />
+      <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+        <TextBox
+            Text="{Binding CertificatePath, Mode=TwoWay}"
+            Watermark="Choose a .pfx file"
+            AutomationProperties.Name="PFX certificate path" />
+        <Button
+            Grid.Column="1"
+            Content="Browse…"
+            Command="{Binding BrowseCertificateCommand}"
+            AutomationProperties.Name="Browse for a certificate" />
+        <Button
+            Grid.Column="2"
+            Content="Clear"
+            Command="{Binding ClearCertificateCommand}"
+            AutomationProperties.Name="Clear the certificate path" />
+      </Grid>
+
+      <TextBlock
+          Grid.Row="4"
+          Grid.Column="1"
+          Text="A protected certificate's password is read from the INVENTORYMANAGER_CERT_PASSWORD environment variable, never from settings."
+          FontSize="11"
+          Opacity="0.7"
+          TextWrapping="Wrap" />
+
+    </Grid>
+
+    <Border
+        Background="#33FFA000"
+        Padding="10"
+        CornerRadius="4"
+        IsVisible="{Binding ShowCleartextWarning}">
+      <TextBlock
+          Text="The server is reachable on the network over plain HTTP. The password and session cookie travel in clear text. Use HTTPS or bind to this computer only."
+          TextWrapping="Wrap" />
+    </Border>
+
+    <Border Background="#11808080" Padding="10" CornerRadius="4">
+      <StackPanel Spacing="4">
+        <TextBlock
+            Text="{Binding StatusText, StringFormat='Status: {0}'}"
+            FontWeight="SemiBold" />
+        <TextBlock
+            Text="{Binding UrlsText}"
+            IsVisible="{Binding HasUrls}"
+            TextWrapping="Wrap"
+            FontFamily="Consolas" />
+        <TextBlock
+            Text="The server is not running."
+            IsVisible="{Binding !HasUrls}"
+            FontSize="12"
+            Opacity="0.7" />
+      </StackPanel>
+    </Border>
+
+    <Border
+        Background="#22C62828"
+        Padding="10"
+        CornerRadius="4"
+        IsVisible="{Binding HasError}">
+      <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+    </Border>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button
+          Content="Close"
+          Command="{Binding CloseCommand}"
+          IsCancel="True"
+          MinWidth="90"
+          AutomationProperties.Name="Close" />
+      <Button
+          Content="Apply"
+          Command="{Binding ApplyCommand}"
+          IsEnabled="{Binding !IsBusy}"
+          MinWidth="90"
+          AutomationProperties.Name="Apply server settings" />
+      <Button
+          Content="Save"
+          Command="{Binding SaveCommand}"
+          IsEnabled="{Binding !IsBusy}"
+          IsDefault="True"
+          MinWidth="90"
+          AutomationProperties.Name="Save server settings" />
+    </StackPanel>
+
+  </StackPanel>
+</Window>

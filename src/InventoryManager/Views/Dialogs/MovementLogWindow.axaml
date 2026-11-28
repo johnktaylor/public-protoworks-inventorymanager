@@ -1,0 +1,261 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        x:Class="InventoryManager.Views.Dialogs.MovementLogWindow"
+        x:DataType="vm:MovementLogViewModel"
+        Title="Movement log"
+        Width="1240"
+        Height="640"
+        MinWidth="860"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        CanResize="True">
+
+  <Window.Styles>
+    <Style Selector="Border.log-header">
+      <Setter Property="Background" Value="#11808080" />
+      <Setter Property="Padding" Value="6,5" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush" Value="#33808080" />
+    </Style>
+    <Style Selector="Border.log-header TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Border.log-row">
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush" Value="#11808080" />
+    </Style>
+    <Style Selector="Border.log-row.alternate">
+      <Setter Property="Background" Value="#0D808080" />
+    </Style>
+    <!-- Neutral until a result arrives; intact and broken are distinct states. -->
+    <Style Selector="Border.banner">
+      <Setter Property="Background" Value="#11808080" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Border.banner.intact">
+      <Setter Property="Background" Value="#1A2E7D32" />
+    </Style>
+    <Style Selector="Border.banner.broken">
+      <Setter Property="Background" Value="#22C62828" />
+    </Style>
+    <Style Selector="Border.errorbanner">
+      <Setter Property="Background" Value="#22C62828" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="#C62828" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="20">
+
+    <StackPanel DockPanel.Dock="Top" Spacing="3">
+      <TextBlock
+          Text="Movement log"
+          FontSize="22"
+          FontWeight="SemiBold"
+          TextWrapping="Wrap" />
+      <TextBlock
+          Text="{Binding FilterText}"
+          Opacity="0.75"
+          TextWrapping="Wrap"
+          ToolTip.Tip="The scope follows the current container tree: it lists moves into or out of this container and its current subcontainers. Clear the log filter to see this container's own moves too."
+          AutomationProperties.Name="Movement log scope" />
+      <TextBlock
+          Text="Every change of a node's owning container, newest first. A selected container scopes the list to moves into or out of it and its current subcontainers. Verification detects entries altered relative to the chain; anyone with write access to the database file can rebuild the log. The log is a local audit trail and is never exported."
+          FontSize="11"
+          Opacity="0.55"
+          TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Border
+        DockPanel.Dock="Top"
+        Classes="banner"
+        Classes.intact="{Binding IsChainIntact}"
+        Classes.broken="{Binding IsChainBroken}"
+        IsVisible="{Binding HasVerification}"
+        Margin="0,10,0,0">
+      <TextBlock
+          Text="{Binding VerificationMessage}"
+          TextWrapping="Wrap"
+          ToolTip.Tip="Verification recomputes each entry's hash and its link to the previous entry. It cannot stop someone with write access to the database file from rebuilding the whole log."
+          AutomationProperties.Name="Movement log verification" />
+    </Border>
+
+    <Border
+        DockPanel.Dock="Top"
+        Classes="errorbanner"
+        IsVisible="{Binding HasError}"
+        Margin="0,10,0,0">
+      <TextBlock
+          Classes="error"
+          Text="{Binding ErrorMessage}"
+          TextWrapping="Wrap" />
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Padding="0,10,0,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel
+            Orientation="Horizontal"
+            Spacing="8"
+            VerticalAlignment="Center">
+          <ProgressBar
+              Width="70"
+              Height="4"
+              IsIndeterminate="True"
+              IsVisible="{Binding IsBusy}" />
+          <TextBlock
+              Text="{Binding StatusMessage}"
+              FontSize="11"
+              Opacity="0.65"
+              TextTrimming="CharacterEllipsis"
+              VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel
+            Grid.Column="1"
+            Orientation="Horizontal"
+            Spacing="8">
+          <Button
+              Content="Load more"
+              Command="{Binding LoadMoreCommand}"
+              MinWidth="100"
+              AutomationProperties.Name="Load older movement entries" />
+          <Button
+              Content="Clear filter"
+              Command="{Binding ClearFilterCommand}"
+              MinWidth="100"
+              AutomationProperties.Name="Clear the log filter" />
+          <Button
+              Content="Refresh"
+              Command="{Binding RefreshCommand}"
+              MinWidth="90"
+              AutomationProperties.Name="Refresh and verify the movement log" />
+          <Button
+              Content="Close"
+              Command="{Binding CloseCommand}"
+              IsCancel="True"
+              MinWidth="90"
+              AutomationProperties.Name="Close the movement log" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border
+        Margin="0,12,0,0"
+        BorderThickness="1"
+        BorderBrush="#33808080"
+        CornerRadius="4"
+        ClipToBounds="True">
+      <!-- One horizontal scroll scope keeps the header and the rows aligned. -->
+      <ScrollViewer
+          HorizontalScrollBarVisibility="Auto"
+          VerticalScrollBarVisibility="Disabled">
+        <DockPanel HorizontalAlignment="Left">
+          <Border DockPanel.Dock="Top" Classes="log-header">
+            <!-- Keep these widths in step with the row template below. -->
+            <Grid ColumnDefinitions="60,180,80,190,250,150,150,140">
+              <TextBlock Text="#" />
+              <TextBlock Grid.Column="1" Text="When" />
+              <TextBlock Grid.Column="2" Text="Kind" />
+              <TextBlock Grid.Column="3" Text="Node" />
+              <TextBlock Grid.Column="4" Text="Node ID" />
+              <TextBlock Grid.Column="5" Text="From container" />
+              <TextBlock Grid.Column="6" Text="To container" />
+              <TextBlock Grid.Column="7" Text="Hash" />
+            </Grid>
+          </Border>
+
+          <Grid>
+            <ListBox
+                ItemsSource="{Binding Entries}"
+                Background="Transparent"
+                BorderThickness="0"
+                HorizontalAlignment="Left"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                AutomationProperties.Name="Movement entries, newest first">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="Padding" Value="0" />
+                  <Setter Property="Margin" Value="0" />
+                  <Setter Property="MinHeight" Value="0" />
+                  <Setter Property="Template">
+                    <ControlTemplate>
+                      <ContentPresenter
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </ControlTemplate>
+                  </Setter>
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:MovementLogRowViewModel">
+                  <Border Classes="log-row" Classes.alternate="{Binding IsAlternate}">
+                    <!-- Keep these widths in step with the header grid above. -->
+                    <Grid ColumnDefinitions="60,180,80,190,250,150,150,140">
+                      <TextBlock
+                          Text="{Binding SequenceText}"
+                          TextAlignment="Right"
+                          TextTrimming="CharacterEllipsis" />
+                      <TextBlock
+                          Grid.Column="1"
+                          Text="{Binding WhenText}"
+                          TextTrimming="CharacterEllipsis" />
+                      <TextBlock
+                          Grid.Column="2"
+                          Text="{Binding KindText}"
+                          TextTrimming="CharacterEllipsis" />
+                      <TextBlock
+                          Grid.Column="3"
+                          Text="{Binding NodeName}"
+                          TextTrimming="CharacterEllipsis"
+                          ToolTip.Tip="{Binding NodeName}" />
+                      <SelectableTextBlock
+                          Grid.Column="4"
+                          Text="{Binding NodeId}"
+                          TextTrimming="CharacterEllipsis"
+                          ToolTip.Tip="{Binding NodeId}" />
+                      <TextBlock
+                          Grid.Column="5"
+                          Text="{Binding FromContainerName}"
+                          TextTrimming="CharacterEllipsis"
+                          ToolTip.Tip="{Binding FromContainerId}" />
+                      <TextBlock
+                          Grid.Column="6"
+                          Text="{Binding ToContainerName}"
+                          TextTrimming="CharacterEllipsis"
+                          ToolTip.Tip="{Binding ToContainerId}" />
+                      <SelectableTextBlock
+                          Grid.Column="7"
+                          Text="{Binding ShortHash}"
+                          TextTrimming="CharacterEllipsis"
+                          ToolTip.Tip="{Binding FullHash}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <TextBlock
+                Text="{Binding EmptyMessage}"
+                IsVisible="{Binding IsEmpty}"
+                Opacity="0.6"
+                Margin="10,12" />
+          </Grid>
+        </DockPanel>
+      </ScrollViewer>
+    </Border>
+
+  </DockPanel>
+</Window>

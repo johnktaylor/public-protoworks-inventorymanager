@@ -1,0 +1,215 @@
+{
+  "key": "plasterers-drylining",
+  "name": "Plasterers & Drylining Storeroom",
+  "description": "Plasterboard, bagged plaster and render, corner beads, scrim tape, bonding agents, trowels, and drylining gear.",
+  "displayOrder": 6,
+  "itemTypes": [
+    {
+      "name": "Plasterboard and Drylining Sheets",
+      "kind": "Equipment",
+      "displayOrder": 700,
+      "iconKey": "plasterboard",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Thickness (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Sheet size", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Bagged Plaster, Skim and Render",
+      "kind": "Equipment",
+      "displayOrder": 701,
+      "iconKey": "cement-bag",
+      "fields": [
+        { "name": "Product type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bag weight (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Angle Beads, Stop Beads and Trims",
+      "kind": "Equipment",
+      "displayOrder": 702,
+      "iconKey": "angle-bead",
+      "fields": [
+        { "name": "Profile", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Scrim Tape and Jointing Compounds",
+      "kind": "Equipment",
+      "displayOrder": 703,
+      "iconKey": "tape-roll",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Width or weight", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Bonding Agents, PVA and Primers",
+      "kind": "Equipment",
+      "displayOrder": 704,
+      "iconKey": "glue-bottle",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Drywall Screws and Board Fixings",
+      "kind": "Equipment",
+      "displayOrder": 705,
+      "iconKey": "screw",
+      "fields": [
+        { "name": "Length (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Thread type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Plastering Trowels, Hawks and Darbies",
+      "kind": "Equipment",
+      "displayOrder": 706,
+      "iconKey": "plaster-hawk",
+      "fields": [
+        { "name": "Size (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Mixing Paddles, Whisks and Buckets",
+      "kind": "Equipment",
+      "displayOrder": 707,
+      "iconKey": "mixing-bucket",
+      "fields": [
+        { "name": "Diameter or capacity", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Fitment", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Stilts, Hop-Ups and Trestles",
+      "kind": "Equipment",
+      "displayOrder": 708,
+      "iconKey": "hop-up",
+      "fields": [
+        { "name": "Height range", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Load rating (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Plastering Dust Sheets and Masking",
+      "kind": "Equipment",
+      "displayOrder": 709,
+      "iconKey": "dust-mask",
+      "fields": [
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Board and Sheet Stillage",
+      "displayOrder": 700,
+      "iconKey": "plasterboard",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Plaster Bag Pallet",
+      "displayOrder": 701,
+      "iconKey": "cement-bag",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bead and Trim Tube",
+      "displayOrder": 702,
+      "iconKey": "angle-bead",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Trowel and Hawk Tote",
+      "displayOrder": 703,
+      "iconKey": "plaster-hawk",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Mixing and Bucket Crate",
+      "displayOrder": 704,
+      "iconKey": "mixing-bucket",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

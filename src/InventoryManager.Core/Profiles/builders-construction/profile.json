@@ -1,0 +1,250 @@
+{
+  "key": "builders-construction",
+  "name": "Builders & General Construction Storeroom",
+  "description": "Masonry, bricks, cement, aggregates, structural fixings, membranes, site access, and general building gear.",
+  "displayOrder": 5,
+  "itemTypes": [
+    {
+      "name": "Bricks, Blocks and Masonry",
+      "kind": "Equipment",
+      "displayOrder": 600,
+      "iconKey": "brick-wall",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Strength or grade", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Cement, Mortar and Aggregates",
+      "kind": "Equipment",
+      "displayOrder": 601,
+      "iconKey": "cement-bag",
+      "fields": [
+        { "name": "Mix or type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bag weight (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Timber Studwork and Structural Wood",
+      "kind": "Equipment",
+      "displayOrder": 602,
+      "iconKey": "lumber",
+      "fields": [
+        { "name": "Section", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Treatment", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Damp Proofing, Membranes and Insulation",
+      "kind": "Equipment",
+      "displayOrder": 603,
+      "iconKey": "insulation-roll",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Thickness or R-value", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Coverage (m2)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Lintels, Wall Ties and Masonry Fixings",
+      "kind": "Equipment",
+      "displayOrder": 604,
+      "iconKey": "bolt-nut",
+      "fields": [
+        { "name": "Size or length", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Adhesives, Foams and Building Sealants",
+      "kind": "Equipment",
+      "displayOrder": 605,
+      "iconKey": "sealant",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (ml)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Drainage, Guttering and Underground Pipe",
+      "kind": "Equipment",
+      "displayOrder": 606,
+      "iconKey": "pipe",
+      "fields": [
+        { "name": "Diameter (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "System or profile", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Scaffolding, Ladders and Access Gear",
+      "kind": "Equipment",
+      "displayOrder": 607,
+      "iconKey": "ladder",
+      "fields": [
+        { "name": "Max height (m)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Load rating (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Masonry and Concreting Hand Tools",
+      "kind": "Equipment",
+      "displayOrder": 608,
+      "iconKey": "trowel",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand or model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Site Power Tools and Mixers",
+      "kind": "Equipment",
+      "displayOrder": 609,
+      "iconKey": "tool-chest",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Power or voltage", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Wheelbarrows, Buckets and Mixing Tubs",
+      "kind": "Equipment",
+      "displayOrder": 610,
+      "iconKey": "wheelbarrow",
+      "fields": [
+        { "name": "Capacity (l)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Site Safety and Hi-Vis PPE",
+      "kind": "Equipment",
+      "displayOrder": 611,
+      "iconKey": "hard-hat",
+      "fields": [
+        { "name": "Item type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size or rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Site Material Lockup",
+      "displayOrder": 600,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Pallet and Bulk Bag Bay",
+      "displayOrder": 601,
+      "iconKey": "brick-wall",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bay count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Site Tool Vault",
+      "displayOrder": 602,
+      "iconKey": "tool-chest",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Builder Van Rack",
+      "displayOrder": 603,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Vehicle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Fixings and Anchors Case",
+      "displayOrder": 604,
+      "iconKey": "component-case",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Compartments", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "PPE and Site Locker",
+      "displayOrder": 605,
+      "iconKey": "hard-hat",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Crate",
+      "displayOrder": 7,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

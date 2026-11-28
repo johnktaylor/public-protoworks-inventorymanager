@@ -1,0 +1,252 @@
+{
+  "key": "painters-decorators",
+  "name": "Painters & Decorators Storeroom",
+  "description": "Interior and exterior paints, primers, wallpaper, brushes, rollers, fillers, masking, and decorating access gear.",
+  "displayOrder": 7,
+  "itemTypes": [
+    {
+      "name": "Emulsion and Masonry Paints",
+      "kind": "Equipment",
+      "displayOrder": 800,
+      "iconKey": "paint-can",
+      "fields": [
+        { "name": "Color", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Finish", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Gloss, Satin and Trim Paints",
+      "kind": "Equipment",
+      "displayOrder": 801,
+      "iconKey": "paint-can",
+      "fields": [
+        { "name": "Color", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Base", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Primers, Undercoats and Stain Blockers",
+      "kind": "Equipment",
+      "displayOrder": 802,
+      "iconKey": "paint-can",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Base", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Wallpaper, Lining Paper and Pastes",
+      "kind": "Equipment",
+      "displayOrder": 803,
+      "iconKey": "wallpaper-roll",
+      "fields": [
+        { "name": "Pattern or grade", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Batch number", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Roll length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Paint Brushes and Cutting-In Tools",
+      "kind": "Equipment",
+      "displayOrder": 804,
+      "iconKey": "paint-brush",
+      "fields": [
+        { "name": "Width (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Bristle type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Paint Rollers, Sleeves and Poles",
+      "kind": "Equipment",
+      "displayOrder": 805,
+      "iconKey": "paint-roller",
+      "fields": [
+        { "name": "Size (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Pile length", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Fillers, Caulk and Prep Compounds",
+      "kind": "Equipment",
+      "displayOrder": 806,
+      "iconKey": "sealant",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Weight or volume", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Masking Tape and Dust Sheets",
+      "kind": "Equipment",
+      "displayOrder": 807,
+      "iconKey": "tape-roll",
+      "fields": [
+        { "name": "Width or size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Grade", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Decorating Scrapers and Sanding Gear",
+      "kind": "Equipment",
+      "displayOrder": 808,
+      "iconKey": "putty-knife",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Grit or blade width", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Solvents, Thinners and Brush Cleaners",
+      "kind": "Equipment",
+      "displayOrder": 809,
+      "iconKey": "bottle",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Decorating Steps and Trestles",
+      "kind": "Equipment",
+      "displayOrder": 810,
+      "iconKey": "step-ladder",
+      "fields": [
+        { "name": "Treads or height", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Load rating (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Decorator Masks and Protective Gear",
+      "kind": "Equipment",
+      "displayOrder": 811,
+      "iconKey": "dust-mask",
+      "fields": [
+        { "name": "Rating", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Paint and Flammable Cabinet",
+      "displayOrder": 800,
+      "iconKey": "paint-can",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Fire rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Brush and Roller Box",
+      "displayOrder": 801,
+      "iconKey": "paint-brush",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Decorator Tool Tote",
+      "displayOrder": 802,
+      "iconKey": "paint-roller",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Wallpaper Roll Rack",
+      "displayOrder": 803,
+      "iconKey": "wallpaper-roll",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Slots", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Dust Sheet Bag",
+      "displayOrder": 804,
+      "iconKey": "bag",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Decorator Van Rack",
+      "displayOrder": 805,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Vehicle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bak-*
+TestResults/
+
+# Web client (src/InventoryManager.Server/Web)
+node_modules/
+coverage/
+src/InventoryManager.Server/Web/dist/
+.env
+.env.*

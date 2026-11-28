@@ -1,0 +1,377 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="using:InventoryManager.Converters"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        xmlns:core="using:InventoryManager.Core.Models"
+        x:Class="InventoryManager.Views.Dialogs.ItemEditorWindow"
+        x:DataType="vm:ItemEditorViewModel"
+        Title="{Binding Title}"
+        Width="700"
+        Height="780"
+        MinWidth="560"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+  <Window.Resources>
+    <conv:TypeIconConverter x:Key="TypeIconConverter" />
+  </Window.Resources>
+
+  <DockPanel Margin="20">
+
+    <StackPanel
+        DockPanel.Dock="Bottom"
+        Orientation="Horizontal"
+        HorizontalAlignment="Right"
+        Spacing="8"
+        Margin="0,16,0,0">
+      <Button
+          Content="Cancel"
+          Command="{Binding CancelCommand}"
+          IsCancel="True"
+          IsEnabled="{Binding !IsSaving}"
+          MinWidth="90"
+          AutomationProperties.Name="Cancel" />
+      <Button
+          Content="Save"
+          Command="{Binding SaveCommand}"
+          IsDefault="True"
+          MinWidth="90"
+          IsEnabled="{Binding !IsSaving}"
+          AutomationProperties.Name="Save item" />
+    </StackPanel>
+
+    <ScrollViewer>
+      <StackPanel Spacing="14" Margin="0,0,16,0">
+
+        <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+
+        <Border
+            Background="#22808080"
+            Padding="10"
+            CornerRadius="4"
+            IsVisible="{Binding HasNoItemTypes}">
+          <TextBlock
+              Text="No item types match this kind and profile. Choose another profile or create one with Manage types."
+              TextWrapping="Wrap"
+              FontSize="12" />
+        </Border>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Name" FontSize="12" Opacity="0.7" />
+          <TextBox
+              Text="{Binding Name, Mode=TwoWay}"
+              Watermark="Beans"
+              AutomationProperties.Name="Item name" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding HasNodeId}">
+          <TextBlock Text="ID" FontSize="12" Opacity="0.7" />
+          <SelectableTextBlock
+              Text="{Binding NodeIdText}"
+              FontSize="12"
+              Opacity="0.85"
+              TextWrapping="Wrap"
+              AutomationProperties.Name="Item ID" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Kind" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding KindChoices}"
+              SelectedItem="{Binding SelectedKind, Mode=TwoWay}"
+              AutomationProperties.Name="Item kind">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ItemKindChoice">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding ShowProfileFilter}">
+          <TextBlock Text="Profile" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding ProfileFilterOptions}"
+              SelectedItem="{Binding SelectedProfileFilter, Mode=TwoWay}"
+              AutomationProperties.Name="Item type profile filter">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProfileFilterOption">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Item type" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding ItemTypes}"
+              SelectedItem="{Binding SelectedItemType, Mode=TwoWay}"
+              IsEnabled="{Binding HasItemTypes}"
+              AutomationProperties.Name="Item type">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="core:ItemTypeDetails">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon
+                      Width="16"
+                      Height="16"
+                      Data="{Binding ., Converter={StaticResource TypeIconConverter}}"
+                      VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Parent container" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding ParentOptions}"
+              SelectedItem="{Binding SelectedParent, Mode=TwoWay}"
+              AutomationProperties.Name="Parent container">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ParentOption">
+                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding ShowInventoryFields}">
+          <TextBlock Text="Quantity" FontSize="12" Opacity="0.7" />
+          <NumericUpDown
+              Value="{Binding Quantity, Mode=TwoWay}"
+              Minimum="0"
+              FormatString="0.###"
+              AutomationProperties.Name="Quantity" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding ShowInventoryFields}">
+          <TextBlock Text="Minimum quantity" FontSize="12" Opacity="0.7" />
+          <NumericUpDown
+              Value="{Binding MinimumQuantity, Mode=TwoWay}"
+              Minimum="0"
+              FormatString="0.###"
+              AutomationProperties.Name="Minimum quantity" />
+        </StackPanel>
+
+        <!--
+          The date rows sit at the left at the picker's natural width. A
+          stretched DatePicker spreads its day, month, and year fields across
+          the whole dialog, which reads as centred, and Avalonia enforces a
+          296 px minimum, so the Clear button follows immediately.
+        -->
+        <StackPanel Spacing="4" IsVisible="{Binding ShowInventoryFields}">
+          <TextBlock Text="Expiry date" FontSize="12" Opacity="0.7" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <DatePicker
+                HorizontalAlignment="Left"
+                SelectedDate="{Binding ExpiryDate, Mode=TwoWay}"
+                AutomationProperties.Name="Expiry date" />
+            <Button
+                Content="Clear"
+                Command="{Binding ClearExpiryDateCommand}"
+                IsEnabled="{Binding CanClearExpiryDate}"
+                AutomationProperties.Name="Clear expiry date" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding ShowInventoryFields}">
+          <TextBlock Text="Maintenance date" FontSize="12" Opacity="0.7" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <DatePicker
+                HorizontalAlignment="Left"
+                SelectedDate="{Binding MaintenanceDate, Mode=TwoWay}"
+                AutomationProperties.Name="Maintenance date" />
+            <Button
+                Content="Clear"
+                Command="{Binding ClearMaintenanceDateCommand}"
+                IsEnabled="{Binding CanClearMaintenanceDate}"
+                AutomationProperties.Name="Clear maintenance date" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding IsNoteItem}">
+          <TextBlock Text="Notes" FontWeight="SemiBold" />
+          <TextBox
+              Text="{Binding Notes, Mode=TwoWay}"
+              AcceptsReturn="True"
+              TextWrapping="Wrap"
+              MinHeight="140"
+              MaxLength="32768"
+              AutomationProperties.Name="Note text" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding IsListItem}">
+          <TextBlock Text="Checklist" FontWeight="SemiBold" />
+
+          <ItemsControl ItemsSource="{Binding ListItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ItemListEntryEditorViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,6">
+                  <CheckBox
+                      Grid.Column="0"
+                      IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                      AutomationProperties.Name="{Binding DoneAutomationName}" />
+                  <TextBox
+                      Grid.Column="1"
+                      Text="{Binding Text, Mode=TwoWay}"
+                      MaxLength="{Binding TextMaxLength}"
+                      AutomationProperties.Name="{Binding EntryAutomationName}" />
+                  <Button
+                      Grid.Column="2"
+                      Content="↑"
+                      Command="{Binding MoveUpCommand}"
+                      AutomationProperties.Name="{Binding MoveUpAutomationName}" />
+                  <Button
+                      Grid.Column="3"
+                      Content="↓"
+                      Command="{Binding MoveDownCommand}"
+                      AutomationProperties.Name="{Binding MoveDownAutomationName}" />
+                  <Button
+                      Grid.Column="4"
+                      Content="✕"
+                      Command="{Binding RemoveCommand}"
+                      AutomationProperties.Name="{Binding RemoveAutomationName}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBox
+                Text="{Binding NewListItemText, Mode=TwoWay}"
+                Watermark="Add an entry"
+                AutomationProperties.Name="New checklist entry" />
+            <Button
+                Content="Add"
+                Command="{Binding AddListItemCommand}"
+                AutomationProperties.Name="Add checklist entry" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding IsAttachmentItem}">
+          <TextBlock Text="Attachment" FontWeight="SemiBold" />
+
+          <ItemsControl ItemsSource="{Binding Attachments}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ItemAttachmentViewModel">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding SizeText}" FontSize="11" Opacity="0.6" />
+                  </StackPanel>
+                  <Button
+                      Grid.Column="1"
+                      Content="Save as…"
+                      Command="{Binding SaveAsCommand}"
+                      IsEnabled="{Binding CanUseAttachmentActions}"
+                      AutomationProperties.Name="Save attachment as" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button
+                Content="Choose file…"
+                Command="{Binding ChooseAttachmentFileCommand}"
+                IsEnabled="{Binding CanChooseAttachment}"
+                AutomationProperties.Name="Choose attachment file" />
+            <Button
+                Content="Clear"
+                Command="{Binding ClearPendingAttachmentCommand}"
+                IsVisible="{Binding HasPendingAttachment}"
+                AutomationProperties.Name="Clear chosen attachment" />
+          </StackPanel>
+
+          <TextBlock
+              Text="{Binding PendingAttachmentFileName}"
+              IsVisible="{Binding HasPendingAttachment}"
+              FontSize="12"
+              Opacity="0.7"
+              AutomationProperties.Name="Chosen attachment file" />
+        </StackPanel>
+
+        <Border
+            Background="#22808080"
+            Padding="10"
+            CornerRadius="4"
+            IsVisible="{Binding HasDiscardWarning}">
+          <TextBlock
+              Text="{Binding DiscardWarning}"
+              TextWrapping="Wrap"
+              FontSize="12" />
+        </Border>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Fields" FontWeight="SemiBold" />
+
+          <ItemsControl ItemsSource="{Binding FieldRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FieldValueRowViewModel">
+                <StackPanel Spacing="3" Margin="0,0,0,12">
+
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock
+                        Text="*"
+                        Foreground="#C62828"
+                        IsVisible="{Binding IsRequired}" />
+                  </StackPanel>
+
+                  <NumericUpDown
+                      Value="{Binding NumberValue, Mode=TwoWay}"
+                      FormatString="0.###"
+                      IsVisible="{Binding IsNumber}"
+                      AutomationProperties.Name="{Binding Name}" />
+
+                  <TextBox
+                      Text="{Binding TextValue, Mode=TwoWay}"
+                      IsVisible="{Binding IsString}"
+                      MaxLength="{Binding MaxTextLength}"
+                      AutomationProperties.Name="{Binding Name}" />
+
+                  <TextBox
+                      Text="{Binding TextValue, Mode=TwoWay}"
+                      IsVisible="{Binding IsMultiline}"
+                      AcceptsReturn="True"
+                      TextWrapping="Wrap"
+                      MaxLength="{Binding MaxTextLength}"
+                      MinHeight="70"
+                      AutomationProperties.Name="{Binding Name}" />
+
+                  <TextBlock
+                      Text="{Binding HelpText}"
+                      FontSize="11"
+                      Opacity="0.6"
+                      TextWrapping="Wrap"
+                      IsVisible="{Binding HasHelpText}" />
+
+                  <TextBlock
+                      Text="{Binding ValidationError}"
+                      FontSize="11"
+                      Foreground="#C62828"
+                      TextWrapping="Wrap"
+                      IsVisible="{Binding HasValidationError}" />
+
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <TextBlock
+            Text="{Binding ValidationMessage}"
+            Foreground="#C62828"
+            TextWrapping="Wrap"
+            IsVisible="{Binding HasValidationMessage}" />
+
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsSaving}" />
+
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

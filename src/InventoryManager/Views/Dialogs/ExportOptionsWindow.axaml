@@ -1,0 +1,61 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        x:Class="InventoryManager.Views.Dialogs.ExportOptionsWindow"
+        x:DataType="vm:ExportOptionsViewModel"
+        Title="Export JSON Lines"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+  <StackPanel Margin="20" Spacing="14">
+
+    <TextBlock
+        Text="Export JSON Lines"
+        FontSize="18"
+        FontWeight="SemiBold"
+        TextWrapping="Wrap" />
+
+    <StackPanel Spacing="4">
+      <TextBlock
+          Text="Export the inventory tree, types, custom fields, notes, and checklists to:"
+          TextWrapping="Wrap" />
+      <TextBlock
+          Text="{Binding DestinationPath}"
+          FontSize="12"
+          Opacity="0.75"
+          TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <CheckBox
+          x:Name="IncludeAttachmentsCheckBox"
+          Content="Include file attachments"
+          IsChecked="{Binding IncludeAttachments, Mode=TwoWay}"
+          AutomationProperties.Name="Include file attachments" />
+      <TextBlock
+          Text="Attachments are base64-encoded into the .jsonl file and can make the export significantly larger. Leave unchecked to omit Attachment items and their files."
+          FontSize="12"
+          Opacity="0.7"
+          TextWrapping="Wrap"
+          Margin="28,0,0,0" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button
+          Content="Cancel"
+          Command="{Binding CancelCommand}"
+          IsCancel="True"
+          MinWidth="90"
+          AutomationProperties.Name="Cancel export" />
+      <Button
+          Content="Export"
+          Command="{Binding ExportCommand}"
+          IsDefault="True"
+          MinWidth="90"
+          AutomationProperties.Name="Confirm export" />
+    </StackPanel>
+
+  </StackPanel>
+</Window>

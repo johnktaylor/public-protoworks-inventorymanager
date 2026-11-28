@@ -1,0 +1,45 @@
+<Project>
+
+  <!--
+    The React/Vite SPA lives in src/InventoryManager.Server/Web and is shared by
+    both web hosts (the desktop app and the standalone InventoryManager.Web
+    host). These targets keep a normal dotnet build Node-free:
+
+    * InventoryManager.Server.csproj copies an existing Web/dist to wwwroot in
+      the build output once for every referencing project.
+    * Only dotnet publish runs npm and copies a fresh dist to wwwroot.
+
+    Pass -p:SkipSpaBuild=true to publish without running npm; an existing
+    Web/dist is still copied. A missing Web folder is not an error in either
+    case.
+  -->
+  <PropertyGroup>
+    <SpaWebDirectory>$(MSBuildThisFileDirectory)Web/</SpaWebDirectory>
+    <SpaDistDirectory>$(SpaWebDirectory)dist/</SpaDistDirectory>
+    <SkipSpaBuild Condition="'$(SkipSpaBuild)' == ''">false</SkipSpaBuild>
+    <!-- Only expected SPA assets are copied; a stray file in dist is ignored. -->
+    <SpaAssetPatterns>$(SpaDistDirectory)**/*.html;$(SpaDistDirectory)**/*.js;$(SpaDistDirectory)**/*.mjs;$(SpaDistDirectory)**/*.css;$(SpaDistDirectory)**/*.map;$(SpaDistDirectory)**/*.json;$(SpaDistDirectory)**/*.webmanifest;$(SpaDistDirectory)**/*.svg;$(SpaDistDirectory)**/*.png;$(SpaDistDirectory)**/*.jpg;$(SpaDistDirectory)**/*.jpeg;$(SpaDistDirectory)**/*.gif;$(SpaDistDirectory)**/*.webp;$(SpaDistDirectory)**/*.avif;$(SpaDistDirectory)**/*.ico;$(SpaDistDirectory)**/*.woff;$(SpaDistDirectory)**/*.woff2;$(SpaDistDirectory)**/*.ttf;$(SpaDistDirectory)**/*.otf;$(SpaDistDirectory)**/*.txt;$(SpaDistDirectory)**/*.xml;$(SpaDistDirectory)**/*.wasm</SpaAssetPatterns>
+  </PropertyGroup>
+
+  <Target
+      Name="BuildSpaForPublish"
+      BeforeTargets="ComputeFilesToPublish"
+      Condition="'$(SkipSpaBuild)' != 'true' And Exists('$(SpaWebDirectory)package.json')">
+    <Exec Command="npm ci" WorkingDirectory="$(SpaWebDirectory)" />
+    <Exec Command="npm run build" WorkingDirectory="$(SpaWebDirectory)" />
+  </Target>
+
+  <Target
+      Name="IncludeSpaDistInPublish"
+      BeforeTargets="ComputeFilesToPublish"
+      DependsOnTargets="BuildSpaForPublish">
+    <ItemGroup Condition="Exists('$(SpaDistDirectory)')">
+      <SpaDistFiles Include="$(SpaAssetPatterns)" />
+      <ResolvedFileToPublish Include="@(SpaDistFiles)">
+        <RelativePath>wwwroot/%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+</Project>

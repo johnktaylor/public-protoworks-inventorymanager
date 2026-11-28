@@ -1,0 +1,262 @@
+{
+  "key": "glazing-fenestration",
+  "name": "Glazing & Fenestration Storeroom",
+  "description": "Double and triple glazed units, uPVC and aluminium profiles, locks, friction stays, weatherseals, packers, and glazing tools.",
+  "displayOrder": 8,
+  "itemTypes": [
+    {
+      "name": "Double and Triple Glazed Units",
+      "kind": "Equipment",
+      "displayOrder": 900,
+      "iconKey": "window-pane",
+      "fields": [
+        { "name": "Width x Height (mm)", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Unit thickness (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Glass spec", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "uPVC and Aluminium Frame Profiles",
+      "kind": "Equipment",
+      "displayOrder": 901,
+      "iconKey": "glazing-frame",
+      "fields": [
+        { "name": "Profile system", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Color", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Glazing Beads, Trims and Cills",
+      "kind": "Equipment",
+      "displayOrder": 902,
+      "iconKey": "glazing-frame",
+      "fields": [
+        { "name": "Profile or width", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Color", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Window and Door Locks and Espags",
+      "kind": "Equipment",
+      "displayOrder": 903,
+      "iconKey": "lock-cylinder",
+      "fields": [
+        { "name": "Backset (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Length (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Friction Stays and Door Hinges",
+      "kind": "Equipment",
+      "displayOrder": 904,
+      "iconKey": "hinge",
+      "fields": [
+        { "name": "Size (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Stack height (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Type", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Window and Door Handles and Cylinders",
+      "kind": "Equipment",
+      "displayOrder": 905,
+      "iconKey": "door-handle",
+      "fields": [
+        { "name": "Spindle or cylinder size", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Finish", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Weatherseals, Gaskets and Woolpile",
+      "kind": "Equipment",
+      "displayOrder": 906,
+      "iconKey": "gasket",
+      "fields": [
+        { "name": "Profile type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Roll length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Color", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Glazing Packers, Shims and Bridge Blocks",
+      "kind": "Equipment",
+      "displayOrder": 907,
+      "iconKey": "glazing-packer",
+      "fields": [
+        { "name": "Thickness (mm)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Width (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Frame Fixings and Masonry Anchors",
+      "kind": "Equipment",
+      "displayOrder": 908,
+      "iconKey": "screw",
+      "fields": [
+        { "name": "Diameter x Length (mm)", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Head type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Glazing Silicones, Foams and Cleaners",
+      "kind": "Equipment",
+      "displayOrder": 909,
+      "iconKey": "sealant",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Color", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (ml)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Glass Suction Cups and Handling Gear",
+      "kind": "Equipment",
+      "displayOrder": 910,
+      "iconKey": "suction-cup",
+      "fields": [
+        { "name": "Lift capacity (kg)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Pad count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Glazing Shovels, Mallets and Cut-Proof PPE",
+      "kind": "Equipment",
+      "displayOrder": 911,
+      "iconKey": "putty-knife",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size or rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Glass A-Frame Stillage",
+      "displayOrder": 900,
+      "iconKey": "window-pane",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Max load (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Profile Cantilever Rack",
+      "displayOrder": 901,
+      "iconKey": "glazing-frame",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bay count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Packer and Shim Organizer",
+      "displayOrder": 902,
+      "iconKey": "glazing-packer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Compartments", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Lock and Hardware Bin",
+      "displayOrder": 903,
+      "iconKey": "lock-cylinder",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Sealant Tube Crate",
+      "displayOrder": 904,
+      "iconKey": "sealant",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Glazier Van Frail",
+      "displayOrder": 905,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Vehicle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Glazing Tool Bag",
+      "displayOrder": 906,
+      "iconKey": "bag",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

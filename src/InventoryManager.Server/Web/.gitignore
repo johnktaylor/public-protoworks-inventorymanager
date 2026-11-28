@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.local
+.env
+.env.*
+
+# Captured command/test output is never part of the project.
+*.log
+full*.txt
+test-output*.txt
+test-results/

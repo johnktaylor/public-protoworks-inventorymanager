@@ -1,0 +1,328 @@
+{
+  "key": "product-reviewers",
+  "name": "Product Reviewers Storeroom",
+  "description": "Review loaners, embargoed press samples, forwarding queues, seeded gear, test bench instruments, original packaging, and shipping supplies for video and print reviewers.",
+  "displayOrder": 14,
+  "itemTypes": [
+    {
+      "name": "Review Loaner Units",
+      "kind": "Equipment",
+      "displayOrder": 1500,
+      "iconKey": "review-unit",
+      "fields": [
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 1 },
+        { "name": "PR agency or sender", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Contact email or phone", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Received date", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Embargo date and time", "fieldType": "String", "displayOrder": 5, "helpText": "YYYY-MM-DD HH:MM TZ (if embargoed)" },
+        { "name": "Return or forward due date", "fieldType": "String", "displayOrder": 6, "helpText": "YYYY-MM-DD" },
+        { "name": "Disposition", "fieldType": "String", "displayOrder": 7, "helpText": "Return to sender, forward to next reviewer, or hold" },
+        { "name": "Return or forwarding address", "fieldType": "Text", "displayOrder": 8 },
+        { "name": "Tracking or RMA number", "fieldType": "String", "displayOrder": 9 },
+        { "name": "Assigned reviewer or issue", "fieldType": "String", "displayOrder": 10 },
+        { "name": "Retail value", "fieldType": "Number", "displayOrder": 11 },
+        { "name": "Condition and accessories", "fieldType": "Text", "displayOrder": 12 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 13 }
+      ]
+    },
+    {
+      "name": "Embargoed Pre-Release Samples",
+      "kind": "Equipment",
+      "displayOrder": 1501,
+      "iconKey": "embargo-seal",
+      "fields": [
+        { "name": "Brand and codename", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Serial or sample ID", "fieldType": "String", "displayOrder": 1 },
+        { "name": "PR or brand contact", "fieldType": "String", "displayOrder": 2 },
+        { "name": "NDA or brief reference", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Embargo lift date and time", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD HH:MM TZ" },
+        { "name": "Return or forwarding date", "fieldType": "String", "displayOrder": 5, "helpText": "YYYY-MM-DD" },
+        { "name": "Return or forwarding address", "fieldType": "Text", "displayOrder": 6 },
+        { "name": "Tracking or courier ref", "fieldType": "String", "displayOrder": 7 },
+        { "name": "Condition and notes", "fieldType": "Text", "displayOrder": 8 }
+      ]
+    },
+    {
+      "name": "Forwarding Queue Samples",
+      "kind": "Equipment",
+      "displayOrder": 1502,
+      "iconKey": "forward-parcel",
+      "fields": [
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 1 },
+        { "name": "PR coordinator", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Embargo date and time", "fieldType": "String", "displayOrder": 3, "helpText": "YYYY-MM-DD HH:MM TZ" },
+        { "name": "Forwarding deadline", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Next reviewer or outlet", "fieldType": "String", "displayOrder": 5 },
+        { "name": "Forwarding address", "fieldType": "Text", "displayOrder": 6 },
+        { "name": "Courier and tracking number", "fieldType": "String", "displayOrder": 7 },
+        { "name": "Included accessories", "fieldType": "Text", "displayOrder": 8 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 9 }
+      ]
+    },
+    {
+      "name": "Seeded and Keep-Sample Products",
+      "kind": "Equipment",
+      "displayOrder": 1503,
+      "iconKey": "review-gift",
+      "fields": [
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 1 },
+        { "name": "PR agency or sponsor", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Received date", "fieldType": "String", "displayOrder": 3, "helpText": "YYYY-MM-DD" },
+        { "name": "Embargo date and time", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD HH:MM TZ" },
+        { "name": "Disclosure status", "fieldType": "String", "displayOrder": 5, "helpText": "Gifted sample, sponsored, or purchased" },
+        { "name": "Retail value", "fieldType": "Number", "displayOrder": 6 },
+        { "name": "Planned use or giveaway", "fieldType": "String", "displayOrder": 7 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 8 }
+      ]
+    },
+    {
+      "name": "Long-Term Review Units",
+      "kind": "Equipment",
+      "displayOrder": 1504,
+      "iconKey": "calendar-clock",
+      "fields": [
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 1 },
+        { "name": "PR or brand contact", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Loan start date", "fieldType": "String", "displayOrder": 3, "helpText": "YYYY-MM-DD" },
+        { "name": "Final return date", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Return address", "fieldType": "Text", "displayOrder": 5 },
+        { "name": "Assigned reviewer", "fieldType": "String", "displayOrder": 6 },
+        { "name": "Usage notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Comparison and Reference Benchmarks",
+      "kind": "Equipment",
+      "displayOrder": 1505,
+      "iconKey": "benchmark-scale",
+      "fields": [
+        { "name": "Category", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Firmware or revision", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Ownership status", "fieldType": "String", "displayOrder": 4, "helpText": "Owned, purchased, or long-term reference" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Retail Boxes and Original Packaging",
+      "kind": "Equipment",
+      "displayOrder": 1506,
+      "iconKey": "packaging-box",
+      "fields": [
+        { "name": "Matched product", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Serial or box SKU", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Return or forward due date", "fieldType": "String", "displayOrder": 2, "helpText": "YYYY-MM-DD" },
+        { "name": "Missing inserts or wear", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Review Accessories, Chargers and Dongles",
+      "kind": "Equipment",
+      "displayOrder": 1507,
+      "iconKey": "cable-adapter",
+      "fields": [
+        { "name": "Belongs to product", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Accessory type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Part or serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Return due date", "fieldType": "String", "displayOrder": 3, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Test Bench and Measurement Gear",
+      "kind": "Equipment",
+      "displayOrder": 1508,
+      "iconKey": "test-meter",
+      "fields": [
+        { "name": "Instrument type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Calibration due date", "fieldType": "String", "displayOrder": 3, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Studio Props and Set Dressing",
+      "kind": "Equipment",
+      "displayOrder": 1509,
+      "iconKey": "studio-prop",
+      "fields": [
+        { "name": "Prop type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Colour or material", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Shipping Labels, Return Docs and Waybills",
+      "kind": "Equipment",
+      "displayOrder": 1510,
+      "iconKey": "shipping-label",
+      "fields": [
+        { "name": "Matched product", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Courier", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Tracking or RMA number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Dispatch deadline", "fieldType": "String", "displayOrder": 3, "helpText": "YYYY-MM-DD" },
+        { "name": "Destination address", "fieldType": "Text", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Packing Materials and Shipping Supplies",
+      "kind": "Equipment",
+      "displayOrder": 1511,
+      "iconKey": "tape-roll",
+      "fields": [
+        { "name": "Supply type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size or grade", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Giveaway and Reader Prize Stock",
+      "kind": "Equipment",
+      "displayOrder": 1512,
+      "iconKey": "trophy-prize",
+      "fields": [
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Sponsor or campaign", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Draw or ship date", "fieldType": "String", "displayOrder": 2, "helpText": "YYYY-MM-DD" },
+        { "name": "Winner shipping address", "fieldType": "Text", "displayOrder": 3 },
+        { "name": "Tracking number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Embargo Safe or Locked Cabinet",
+      "displayOrder": 1500,
+      "iconKey": "embargo-safe",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Lock or access control", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Earliest embargo lift", "fieldType": "String", "displayOrder": 2, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Active Review Desk or Shoot Bay",
+      "displayOrder": 1501,
+      "iconKey": "review-desk",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Assigned reviewer", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Issue or video project", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Returns and Forwarding Dispatch Bay",
+      "displayOrder": 1502,
+      "iconKey": "dispatch-bay",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Default courier", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Pickup schedule", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Return or forwarding address", "fieldType": "Text", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Inbound Press Parcel Intake",
+      "displayOrder": 1503,
+      "iconKey": "forward-parcel",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Original Packaging Rack",
+      "displayOrder": 1504,
+      "iconKey": "packaging-box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bay or aisle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Comparison and Reference Shelf",
+      "displayOrder": 1505,
+      "iconKey": "benchmark-scale",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Category", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Loaner Return Shipping Carton",
+      "displayOrder": 1506,
+      "iconKey": "shipping-label",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Recipient or PR agency", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Destination address", "fieldType": "Text", "displayOrder": 2 },
+        { "name": "Courier and tracking number", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Dispatch date", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Small 24x24 filled UI chrome and reserved system icons. Domain type icons
+    live as monochrome path-only JSON files in each profile's icons/ folder and
+    are resolved through ProfileIconGeometryCache.
+  -->
+  <StreamGeometry x:Key="icon.automatic">M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z</StreamGeometry>
+  <StreamGeometry x:Key="icon.monitor">M3 4h18v12H3zM8 18h8v2H8zM11 16h2v2h-2z</StreamGeometry>
+  <StreamGeometry x:Key="icon.sun">M11 2h2v4h-2zM11 18h2v4h-2zM2 11h4v2H2zM18 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 7l2.8-2.8 1.4 1.4-2.8 2.8zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z</StreamGeometry>
+  <StreamGeometry x:Key="icon.moon">M14 3a9 9 0 1 0 7 14 7 7 0 0 1-7-14z</StreamGeometry>
+  <StreamGeometry x:Key="icon.root">M4 3h6v5H4zM14 8h6v5h-6zM4 16h6v5H4zM10 5.5h2v2h4v.5h-4v8h4v.5h-4v2h-2v-2H6v-.5h4v-8H6v-.5h4z</StreamGeometry>
+  <StreamGeometry x:Key="icon.inbox">M4 4h16v6h-2V6H6v4H4V4zm-2 8h5l2 2h6l2-2h5v8H2v-8z</StreamGeometry>
+  <StreamGeometry x:Key="icon.add">M11 5h2v14h-2zM5 11h14v2H5z</StreamGeometry>
+  <StreamGeometry x:Key="icon.pencil">M3 17.3V21h3.7L18 9.7 14.3 6 3 17.3zM20.7 5.6l-2.3-2.3-1.8 1.8 2.3 2.3 1.8-1.8z</StreamGeometry>
+  <StreamGeometry x:Key="icon.copy">M8 3h11v13h-2V5H8V3zM5 7h11v14H5V7zm2 2v10h7V9H7z</StreamGeometry>
+  <StreamGeometry x:Key="icon.trash">M6 4V2h12v2h4v2H2V4h4zm2 4h8l-1 14H9L8 8zm2 2v10h4V10h-4z</StreamGeometry>
+  <StreamGeometry x:Key="icon.tag">M3 3h8l10 10-8 8L3 11V3zm3 3v4l7 7 4-4-7-7H6z</StreamGeometry>
+  <StreamGeometry x:Key="icon.search">M10 3a7 7 0 1 0 4.5 12.4l5 5 1.4-1.4-5-5A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z</StreamGeometry>
+  <StreamGeometry x:Key="icon.close">M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z</StreamGeometry>
+  <StreamGeometry x:Key="icon.database">M12 2c5 0 8 1.3 8 3v14c0 1.7-3 3-8 3s-8-1.3-8-3V5c0-1.7 3-3 8-3zm0 2c-4.3 0-6 .9-6 1s1.7 1 6 1 6-.9 6-1-1.7-1-6-1zm-6 4v3c0 .1 1.7 1 6 1s6-.9 6-1V8c-1.3.6-3.5 1-6 1s-4.7-.4-6-1zm0 5v3c0 .1 1.7 1 6 1s6-.9 6-1v-3c-1.3.6-3.5 1-6 1s-4.7-.4-6-1z</StreamGeometry>
+  <StreamGeometry x:Key="icon.folder">M3 5h7l2 2h9v12H3V5zm2 4v8h14V9H5z</StreamGeometry>
+  <StreamGeometry x:Key="icon.upload">M12 3 5 10h4v7h6v-7h4L12 3zM5 19h14v2H5z</StreamGeometry>
+  <StreamGeometry x:Key="icon.download">M12 21 5 14h4V7h6v7h4l-7 7zM5 3h14v2H5z</StreamGeometry>
+  <StreamGeometry x:Key="icon.refresh">M12 4a8 8 0 1 0 7.7 10h-2.1A6 6 0 1 1 12 6c1.6 0 3 .6 4.1 1.7L13 11h8V3l-2.7 2.7A8 8 0 0 0 12 4z</StreamGeometry>
+  <StreamGeometry x:Key="icon.add-box">M12 2 3 6v12l9 4 9-4V6l-9-4zm0 2.2 6.2 2.8L12 9.8 5.8 7 12 4.2zM5 8.7l6 2.7v7.8l-6-2.7V8.7zm8 10.5v-7.8l6-2.7v7.8l-6 2.7zM11 10h2v3h3v2h-3v3h-2v-3H8v-2h3z</StreamGeometry>
+  <StreamGeometry x:Key="icon.add-package">M3 6 12 2l9 4v5h-2V7.8l-7 2.7-7-2.7V18l5 2.2v2.2L3 18V6zm9-2L5 7l7 3 7-3-7-3zM11 12h2v3h3v2h-3v3h-2v-3H8v-2h3z</StreamGeometry>
+  <StreamGeometry x:Key="icon.import-database">M12 2v8h-3l5 5 5-5h-3V2h-4zM5 16h2v3h10v-3h2v5H5v-5zM7 8h2v2H7zm0 4h2v2H7z</StreamGeometry>
+  <StreamGeometry x:Key="icon.expand">M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z</StreamGeometry>
+  <StreamGeometry x:Key="icon.collapse">M9 4h2v6H5V8h4V4zm4 0h2v4h4v2h-6V4zM5 14h6v6H9v-4H5v-2zm8 0h6v2h-4v4h-2v-6z</StreamGeometry>
+  <StreamGeometry x:Key="icon.report">M3 4h18v16H3V4zm2 2v2h14V6H5zm0 4v2h6v-2H5zm8 0v2h6v-2h-6zM5 14v2h6v-2H5zm8 0v2h6v-2h-6z</StreamGeometry>
+</ResourceDictionary>

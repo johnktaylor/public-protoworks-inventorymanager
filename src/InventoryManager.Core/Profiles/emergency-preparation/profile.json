@@ -1,0 +1,429 @@
+{
+  "key": "emergency-preparation",
+  "name": "Emergency Preparation",
+  "description": "Household emergency food stores, water, medical supplies, and preparedness gear.",
+  "displayOrder": 15,
+  "itemTypes": [
+    {
+      "name": "Canned Food",
+      "kind": "Food",
+      "displayOrder": 0,
+      "iconKey": "can",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Net weight (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Conserves",
+      "kind": "Food",
+      "displayOrder": 1,
+      "iconKey": "jar",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Perishable",
+      "kind": "Food",
+      "displayOrder": 2,
+      "iconKey": "leaf",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Dry Goods",
+      "kind": "Food",
+      "displayOrder": 3,
+      "iconKey": "sack",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Net weight (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Frozen Food",
+      "kind": "Food",
+      "displayOrder": 4,
+      "iconKey": "snowflake",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Net weight (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Beverages and Water",
+      "kind": "Food",
+      "displayOrder": 5,
+      "iconKey": "bottle",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Snacks",
+      "kind": "Food",
+      "displayOrder": 6,
+      "iconKey": "cookie",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Baking Supplies",
+      "kind": "Food",
+      "displayOrder": 7,
+      "iconKey": "bowl",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Condiments, Sauces, and Oils",
+      "kind": "Food",
+      "displayOrder": 8,
+      "iconKey": "bottle",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Spices and Seasoning",
+      "kind": "Food",
+      "displayOrder": 9,
+      "iconKey": "bottle",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Emergency Rations",
+      "kind": "Food",
+      "displayOrder": 10,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Net weight (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Baby Food and Formula",
+      "kind": "Food",
+      "displayOrder": 11,
+      "iconKey": "bottle",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Pet Food",
+      "kind": "Food",
+      "displayOrder": 12,
+      "iconKey": "paw",
+      "fields": [
+        { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Net weight (kg)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Water Storage and Filtration",
+      "kind": "Equipment",
+      "displayOrder": 0,
+      "iconKey": "drop",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Cooking Equipment and Fuel",
+      "kind": "Equipment",
+      "displayOrder": 1,
+      "iconKey": "flame",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Lighting",
+      "kind": "Equipment",
+      "displayOrder": 2,
+      "iconKey": "bulb",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Power, Batteries, and Solar",
+      "kind": "Equipment",
+      "displayOrder": 3,
+      "iconKey": "battery",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Capacity (Ah)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "First Aid and Medical",
+      "kind": "Equipment",
+      "displayOrder": 4,
+      "iconKey": "first-aid",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Tools and Repair",
+      "kind": "Equipment",
+      "displayOrder": 5,
+      "iconKey": "wrench",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Communication and Signalling",
+      "kind": "Equipment",
+      "displayOrder": 6,
+      "iconKey": "signal",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Heating and Warmth",
+      "kind": "Equipment",
+      "displayOrder": 7,
+      "iconKey": "flame",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Sanitation and Hygiene",
+      "kind": "Equipment",
+      "displayOrder": 8,
+      "iconKey": "drop",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Shelter and Bedding",
+      "kind": "Equipment",
+      "displayOrder": 9,
+      "iconKey": "tent",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Fire Safety",
+      "kind": "Equipment",
+      "displayOrder": 10,
+      "iconKey": "flame",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Household",
+      "displayOrder": 0,
+      "iconKey": "home",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Family",
+      "displayOrder": 1,
+      "iconKey": "people",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Bag",
+      "displayOrder": 3,
+      "iconKey": "bag",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Basket",
+      "displayOrder": 6,
+      "iconKey": "basket",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Crate",
+      "displayOrder": 7,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Cabinet or Cupboard",
+      "displayOrder": 9,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Rack",
+      "displayOrder": 10,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Jar",
+      "displayOrder": 11,
+      "iconKey": "jar",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Canister or Tub",
+      "displayOrder": 12,
+      "iconKey": "jar",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Fridge",
+      "displayOrder": 13,
+      "iconKey": "fridge",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Freezer",
+      "displayOrder": 14,
+      "iconKey": "snowflake",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Backpack or Go-Bag",
+      "displayOrder": 15,
+      "iconKey": "bag",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Group",
+      "displayOrder": 18,
+      "iconKey": "group",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

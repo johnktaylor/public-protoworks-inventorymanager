@@ -1,0 +1,804 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="using:InventoryManager.Converters"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        x:Class="InventoryManager.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding WindowTitle}"
+        Width="1200"
+        Height="780"
+        MinWidth="900"
+        MinHeight="560"
+        Icon="avares://InventoryManager/Assets/app-icon.png"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.Resources>
+    <conv:IconKeyConverter x:Key="IconKeyConverter" />
+    <conv:ZoomToTransformConverter x:Key="ZoomToTransformConverter" />
+  </Window.Resources>
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding CreateDatabaseCommand}" />
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenDatabaseCommand}" />
+    <KeyBinding Gesture="Ctrl+I" Command="{Binding AddItemCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+C" Command="{Binding AddContainerCommand}" />
+    <KeyBinding Gesture="F2" Command="{Binding EditCommand}" />
+    <KeyBinding Gesture="Ctrl+D" Command="{Binding DuplicateCommand}" />
+    <KeyBinding Gesture="Delete" Command="{Binding DeleteCommand}" />
+    <KeyBinding Gesture="Ctrl+T" Command="{Binding ManageTypesCommand}" />
+    <KeyBinding Gesture="Ctrl+R" Command="{Binding OpenItemsReportCommand}" />
+    <KeyBinding Gesture="Ctrl+L" Command="{Binding OpenMovementLogCommand}" />
+    <KeyBinding Gesture="F5" Command="{Binding RefreshTreeCommand}" />
+    <KeyBinding Gesture="F1" Command="{Binding ShowAboutCommand}" />
+  </Window.KeyBindings>
+
+  <Window.Styles>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="#22808080" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="4,1" />
+      <Setter Property="Margin" Value="4,0,0,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge > TextBlock">
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="Border.node">
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.node.system">
+      <Setter Property="Background" Value="#0D808080" />
+    </Style>
+    <Style Selector="Border.node.match">
+      <Setter Property="Background" Value="#1A2E7D32" />
+    </Style>
+    <Style Selector="Border.node.drop-target">
+      <Setter Property="Background" Value="#26388E3C" />
+      <Setter Property="BorderBrush" Value="#388E3C" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.errorbanner">
+      <Setter Property="Background" Value="#22C62828" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.infobanner">
+      <Setter Property="Background" Value="#1A1565C0" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="#C62828" />
+    </Style>
+    <Style Selector="PathIcon.toolbar-icon">
+      <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+    </Style>
+    <Style Selector="PathIcon.menu-icon">
+      <Setter Property="Foreground" Value="{Binding $parent[MenuItem].Foreground}" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+
+    <Menu DockPanel.Dock="Top" IsEnabled="{Binding !IsBusy}">
+      <MenuItem Header="_File">
+        <MenuItem Header="_New database…" Command="{Binding CreateDatabaseCommand}" InputGesture="Ctrl+N" />
+        <MenuItem Header="_Open database…" Command="{Binding OpenDatabaseCommand}" InputGesture="Ctrl+O" />
+        <MenuItem
+            x:Name="OpenRecentMenuItem"
+            Header="Open _recent"
+            ItemsSource="{Binding RecentDatabases}"
+            IsEnabled="{Binding HasRecentDatabases}"
+            AutomationProperties.Name="Open recent">
+          <MenuItem.ItemContainerTheme>
+            <ControlTheme
+                TargetType="MenuItem"
+                BasedOn="{StaticResource {x:Type MenuItem}}"
+                x:DataType="vm:RecentDatabaseViewModel">
+              <Setter Property="Header" Value="{Binding DisplayName}" />
+              <Setter Property="Command" Value="{Binding OpenCommand}" />
+              <Setter Property="ToolTip.Tip" Value="{Binding Path}" />
+            </ControlTheme>
+          </MenuItem.ItemContainerTheme>
+        </MenuItem>
+        <Separator />
+        <MenuItem Header="Database _profile…" Command="{Binding ChangeDatabaseProfileCommand}" />
+        <Separator />
+        <MenuItem Header="_Export JSON Lines…" Command="{Binding ExportJsonLinesCommand}" />
+        <MenuItem Header="_Import JSON Lines…" Command="{Binding ImportJsonLinesCommand}" />
+        <MenuItem Header="Import _database…" Command="{Binding ImportDatabaseCommand}" />
+      </MenuItem>
+      <MenuItem Header="_Inventory">
+        <MenuItem Header="Add _container…" Command="{Binding AddContainerCommand}" InputGesture="Ctrl+Shift+C">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.add-box}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="Add _item…" Command="{Binding AddItemCommand}" InputGesture="Ctrl+I">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.add-package}" /></MenuItem.Icon>
+        </MenuItem>
+        <Separator />
+        <MenuItem Header="_Edit…" Command="{Binding EditCommand}" InputGesture="F2">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.pencil}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="_Duplicate" Command="{Binding DuplicateCommand}" InputGesture="Ctrl+D">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.copy}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="_Delete…" Command="{Binding DeleteCommand}" InputGesture="Delete">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.trash}" /></MenuItem.Icon>
+        </MenuItem>
+        <Separator />
+        <MenuItem
+            Header="Expand all"
+            Command="{Binding ExpandAllCommand}"
+            IsVisible="{Binding IsContainerSelected}">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.expand}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem
+            Header="Collapse all"
+            Command="{Binding CollapseAllCommand}"
+            IsVisible="{Binding IsContainerSelected}">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.collapse}" /></MenuItem.Icon>
+        </MenuItem>
+        <Separator />
+        <MenuItem Header="Manage _types…" Command="{Binding ManageTypesCommand}" InputGesture="Ctrl+T">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.tag}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="_Refresh" Command="{Binding RefreshTreeCommand}" InputGesture="F5">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.refresh}" /></MenuItem.Icon>
+        </MenuItem>
+      </MenuItem>
+      <MenuItem Header="_Reports">
+        <MenuItem Header="Items by _container" Command="{Binding OpenItemsReportCommand}" InputGesture="Ctrl+R">
+          <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.report}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="_Upcoming maintenance" Command="{Binding OpenMaintenanceReportCommand}" />
+        <MenuItem Header="Upcoming _expiry" Command="{Binding OpenExpiryReportCommand}" />
+        <MenuItem Header="_Item resupply" Command="{Binding OpenResupplyReportCommand}" />
+        <MenuItem Header="_Consumption log" Command="{Binding OpenConsumptionReportCommand}" />
+        <MenuItem Header="Movement _log…" Command="{Binding OpenMovementLogCommand}" InputGesture="Ctrl+L" />
+      </MenuItem>
+      <MenuItem Header="_Server">
+        <MenuItem Header="Server _settings..." Command="{Binding OpenServerSettingsCommand}" />
+        <MenuItem Header="_Users..." Command="{Binding ManageUsersCommand}" />
+      </MenuItem>
+      <MenuItem Header="_Help">
+        <MenuItem
+            Header="_About Inventory Manager…"
+            Command="{Binding ShowAboutCommand}"
+            InputGesture="F1" />
+      </MenuItem>
+    </Menu>
+
+    <Border
+        DockPanel.Dock="Top"
+        Padding="8,6"
+        BorderThickness="0,0,0,1"
+        BorderBrush="#22808080"
+        IsEnabled="{Binding !IsBusy}">
+      <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+        <Button
+            Command="{Binding AddContainerCommand}"
+            AutomationProperties.Name="Add container">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.add-box}" Opacity="0.85" />
+            <TextBlock Text="Add container" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding AddItemCommand}"
+            AutomationProperties.Name="Add item">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.add-package}" Opacity="0.85" />
+            <TextBlock Text="Add item" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding EditCommand}"
+            AutomationProperties.Name="Edit selected node">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.pencil}" Opacity="0.85" />
+            <TextBlock Text="Edit" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding DuplicateCommand}"
+            AutomationProperties.Name="Duplicate selected node">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.copy}" Opacity="0.85" />
+            <TextBlock Text="Duplicate" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding DeleteCommand}"
+            AutomationProperties.Name="Delete selected node">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.trash}" Opacity="0.85" />
+            <TextBlock Text="Delete" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding ManageTypesCommand}"
+            AutomationProperties.Name="Manage item and container types">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.tag}" Opacity="0.85" />
+            <TextBlock Text="Manage types" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding OpenItemsReportCommand}"
+            AutomationProperties.Name="Open reports">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.report}" Opacity="0.85" />
+            <TextBlock Text="Reports" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Border Width="1" Background="#22808080" Margin="4,2" />
+        <TextBox
+            Width="220"
+            Text="{Binding SearchText, Mode=TwoWay}"
+            Watermark="Search name, type, or ID"
+            ToolTip.Tip="Search names, types, Note and List text, or a node ID: a full GUID, or the first 8 hex digits."
+            VerticalAlignment="Center"
+            AutomationProperties.Name="Search inventory">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button
+            Command="{Binding SearchCommand}"
+            AutomationProperties.Name="Search inventory">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.search}" Opacity="0.85" />
+            <TextBlock Text="Search" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding ClearSearchCommand}"
+            IsVisible="{Binding IsFiltered}"
+            AutomationProperties.Name="Clear the search filter">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.close}" Opacity="0.85" />
+            <TextBlock Text="Clear" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Border Width="1" Background="#22808080" Margin="4,2" />
+        <Button
+            Command="{Binding CreateDatabaseCommand}"
+            AutomationProperties.Name="Create a new database">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.database}" Opacity="0.85" />
+            <TextBlock Text="New database" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding OpenDatabaseCommand}"
+            AutomationProperties.Name="Open a database">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.folder}" Opacity="0.85" />
+            <TextBlock Text="Open database" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding ExportJsonLinesCommand}"
+            AutomationProperties.Name="Export inventory as JSON Lines">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.upload}" Opacity="0.85" />
+            <TextBlock Text="Export" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding ImportJsonLinesCommand}"
+            AutomationProperties.Name="Import JSON Lines">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.download}" Opacity="0.85" />
+            <TextBlock Text="Import" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button
+            Command="{Binding ImportDatabaseCommand}"
+            AutomationProperties.Name="Import another database">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource icon.import-database}" Opacity="0.85" />
+            <TextBlock Text="Import database" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Border Width="1" Background="#22808080" Margin="4,2" />
+        <ComboBox
+            Width="130"
+            ItemsSource="{Binding ThemeChoices}"
+            SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
+            ToolTip.Tip="Application theme"
+            AutomationProperties.Name="Theme">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ThemeChoice">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon
+                    Width="16"
+                    Height="16"
+                    Data="{Binding IconKey, Converter={StaticResource IconKeyConverter}}"
+                    VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </WrapPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Top" Classes="errorbanner" IsVisible="{Binding HasError}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock
+            Classes="error"
+            Text="{Binding ErrorMessage}"
+            TextWrapping="Wrap"
+            VerticalAlignment="Center" />
+        <Button
+            Grid.Column="1"
+            Content="Dismiss"
+            Margin="12,0,0,0"
+            Command="{Binding DismissErrorCommand}"
+            AutomationProperties.Name="Dismiss the error message" />
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Top" Classes="infobanner" IsVisible="{Binding HasExternalChangeNotice}">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock
+            Text="{Binding ExternalChangeNotice}"
+            TextWrapping="Wrap"
+            VerticalAlignment="Center" />
+        <Button
+            Grid.Column="1"
+            Content="Refresh"
+            Margin="12,0,0,0"
+            Command="{Binding RefreshTreeCommand}"
+            AutomationProperties.Name="Refresh the inventory from disk" />
+        <Button
+            Grid.Column="2"
+            Content="Dismiss"
+            Margin="8,0,0,0"
+            Command="{Binding DismissExternalChangeNoticeCommand}"
+            AutomationProperties.Name="Dismiss the disk change notice" />
+      </Grid>
+    </Border>
+
+    <Border
+        DockPanel.Dock="Top"
+        IsVisible="{Binding IsFiltered}"
+        Background="#1A2E7D32"
+        Padding="12,6">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock
+            Text="{Binding FilterStatusText}"
+            TextWrapping="Wrap"
+            VerticalAlignment="Center" />
+        <Button
+            Grid.Column="1"
+            Content="Clear filter"
+            Margin="12,0,0,0"
+            Command="{Binding ClearSearchCommand}"
+            AutomationProperties.Name="Clear the search filter" />
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Padding="10,6" BorderThickness="0,1,0,0" BorderBrush="#22808080">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+        <TextBlock
+            FontSize="11"
+            Opacity="0.65"
+            Text="{Binding CurrentDatabasePath}"
+            TextTrimming="CharacterEllipsis"
+            MaxWidth="420"
+            VerticalAlignment="Center" />
+        <Border
+            Grid.Column="1"
+            Classes="badge"
+            IsVisible="{Binding HasCurrentProfile}"
+            ToolTip.Tip="Default inventory profile for the active database">
+          <TextBlock
+              Text="{Binding CurrentProfileName}"
+              FontSize="11"
+              VerticalAlignment="Center"
+              AutomationProperties.Name="Active database profile" />
+        </Border>
+        <TextBlock
+            Grid.Column="2"
+            FontSize="11"
+            HorizontalAlignment="Center"
+            Text="{Binding StatusMessage}"
+            TextTrimming="CharacterEllipsis"
+            VerticalAlignment="Center" />
+        <ProgressBar
+            Grid.Column="3"
+            Width="110"
+            Height="4"
+            IsIndeterminate="True"
+            IsVisible="{Binding IsBusy}" />
+      </Grid>
+    </Border>
+
+    <Grid ColumnDefinitions="380,5,*" IsEnabled="{Binding !IsBusy}">
+
+      <Border
+          x:Name="TreePane"
+          Grid.Column="0"
+          BorderThickness="0,0,1,0"
+          BorderBrush="#22808080">
+        <Grid RowDefinitions="Auto,*">
+          <StackPanel
+              Grid.Row="0"
+              Orientation="Horizontal"
+              Spacing="4"
+              Margin="4"
+              HorizontalAlignment="Right">
+            <Button
+                Command="{Binding TreeZoomOutCommand}"
+                Content="−"
+                Padding="6,1"
+                AutomationProperties.Name="Zoom tree out"
+                ToolTip.Tip="Zoom tree out (Ctrl+-)" />
+            <TextBlock
+                Text="{Binding TreeZoom, StringFormat='{}{0:P0}'}"
+                VerticalAlignment="Center"
+                MinWidth="40"
+                TextAlignment="Center" />
+            <Button
+                Command="{Binding TreeZoomInCommand}"
+                Content="+"
+                Padding="6,1"
+                AutomationProperties.Name="Zoom tree in"
+                ToolTip.Tip="Zoom tree in (Ctrl++)" />
+            <Button
+                Command="{Binding TreeZoomResetCommand}"
+                Content="Reset"
+                Padding="6,1"
+                AutomationProperties.Name="Reset tree zoom"
+                ToolTip.Tip="Reset tree zoom (Ctrl+0)" />
+          </StackPanel>
+
+          <TreeView
+              x:Name="InventoryTree"
+              Grid.Row="1"
+              ItemsSource="{Binding Roots}"
+              SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
+              AutoScrollToSelectedItem="True"
+              BorderThickness="0"
+              AutomationProperties.Name="Inventory tree">
+
+            <TreeView.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Add item…" Command="{Binding AddItemCommand}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.add-package}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Add container…" Command="{Binding AddContainerCommand}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.add-box}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="Edit…" Command="{Binding EditCommand}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.pencil}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Duplicate" Command="{Binding DuplicateCommand}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.copy}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Delete…" Command="{Binding DeleteCommand}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.trash}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem
+                    Header="Expand"
+                    Command="{Binding ExpandSelectedCommand}"
+                    IsVisible="{Binding CanExpandSelectedNode}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.expand}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem
+                    Header="Collapse"
+                    Command="{Binding CollapseSelectedCommand}"
+                    IsVisible="{Binding CanCollapseSelectedNode}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.collapse}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem
+                    Header="Expand all"
+                    Command="{Binding ExpandAllCommand}"
+                    IsVisible="{Binding IsContainerSelected}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.expand}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem
+                    Header="Collapse all"
+                    Command="{Binding CollapseAllCommand}"
+                    IsVisible="{Binding IsContainerSelected}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.collapse}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="Manage types…" Command="{Binding ManageTypesCommand}">
+                  <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.tag}" /></MenuItem.Icon>
+                </MenuItem>
+              </ContextMenu>
+            </TreeView.ContextMenu>
+
+            <TreeView.Styles>
+              <Style Selector="TreeViewItem" x:DataType="vm:InventoryNodeViewModel">
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+                <Setter Property="Focusable" Value="{Binding IsVisible}" />
+              </Style>
+
+              <!-- Keep the 12 px chevron glyph but widen its transparent hit box
+                   to 24×24. The container grows by 12 px, so the header is
+                   pulled back by the same 12 px through the item's Padding
+                   (the template binds the header margin to it). The row indent
+                   stays 36 px and empty rows keep the Fluent defaults. -->
+              <Style Selector="TreeViewItem:not(:empty)">
+                <Setter Property="Padding" Value="-12,0,0,0" />
+              </Style>
+              <Style Selector="TreeViewItem:not(:empty) /template/ Panel#PART_ExpandCollapseChevronContainer">
+                <Setter Property="Width" Value="24" />
+              </Style>
+              <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron">
+                <Setter Property="Width" Value="24" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+              </Style>
+              <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron /template/ Path#ChevronPath">
+                <Setter Property="MaxWidth" Value="12" />
+                <Setter Property="MaxHeight" Value="12" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+              </Style>
+            </TreeView.Styles>
+
+            <TreeView.ItemTemplate>
+              <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:InventoryNodeViewModel">
+                <LayoutTransformControl
+                    LayoutTransform="{Binding $parent[TreeView].DataContext.TreeZoom, Converter={StaticResource ZoomToTransformConverter}}">
+                  <Border
+                      Padding="4,3"
+                      Classes="node"
+                      Classes.system="{Binding IsSystem}"
+                      Classes.match="{Binding IsSearchMatch}"
+                      Classes.drop-target="{Binding IsDropTarget}"
+                      AutomationProperties.Name="{Binding AccessibleName}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+                      <PathIcon
+                          Width="16"
+                          Height="16"
+                          Data="{Binding IconKey, Converter={StaticResource IconKeyConverter}}"
+                          Foreground="{Binding $parent[TreeViewItem].Foreground}"
+                          Opacity="0.85"
+                          VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1" Spacing="0">
+                        <TextBlock
+                            Text="{Binding Name}"
+                            FontWeight="SemiBold"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Text="{Binding TypeName}"
+                            FontSize="11"
+                            Opacity="0.6"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Text="{Binding DetailText}"
+                            FontSize="10"
+                            Opacity="0.5"
+                            TextTrimming="CharacterEllipsis"
+                            IsVisible="{Binding HasDetail}" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Classes="badge" IsVisible="{Binding IsSystem}">
+                        <TextBlock Text="SYS" />
+                      </Border>
+                      <Border Grid.Column="3" Classes="badge" IsVisible="{Binding ShowChildCount}">
+                        <TextBlock Text="{Binding ChildCount}" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                </LayoutTransformControl>
+              </TreeDataTemplate>
+            </TreeView.ItemTemplate>
+          </TreeView>
+        </Grid>
+      </Border>
+
+      <GridSplitter
+          Grid.Column="1"
+          ResizeDirection="Columns"
+          Background="#22808080" />
+
+      <Grid x:Name="DetailPaneHost" Grid.Column="2" RowDefinitions="Auto,*">
+        <StackPanel
+            Grid.Row="0"
+            Orientation="Horizontal"
+            Spacing="4"
+            Margin="0,4,20,0"
+            HorizontalAlignment="Right">
+          <Button
+              Command="{Binding DetailZoomOutCommand}"
+              Content="−"
+              Padding="6,1"
+              AutomationProperties.Name="Zoom detail out"
+              ToolTip.Tip="Zoom detail out (Ctrl+-)" />
+          <TextBlock
+              Text="{Binding DetailZoom, StringFormat='{}{0:P0}'}"
+              VerticalAlignment="Center"
+              MinWidth="40"
+              TextAlignment="Center" />
+          <Button
+              Command="{Binding DetailZoomInCommand}"
+              Content="+"
+              Padding="6,1"
+              AutomationProperties.Name="Zoom detail in"
+              ToolTip.Tip="Zoom detail in (Ctrl++)" />
+          <Button
+              Command="{Binding DetailZoomResetCommand}"
+              Content="Reset"
+              Padding="6,1"
+              AutomationProperties.Name="Reset detail zoom"
+              ToolTip.Tip="Reset detail zoom (Ctrl+0)" />
+        </StackPanel>
+
+        <ScrollViewer
+            x:Name="DetailPane"
+            Grid.Row="1"
+            Padding="20">
+          <LayoutTransformControl
+              LayoutTransform="{Binding DetailZoom, Converter={StaticResource ZoomToTransformConverter}}">
+            <StackPanel Spacing="16">
+
+          <TextBlock
+              Text="Select a container or item to see its details."
+              Opacity="0.6"
+              IsVisible="{Binding !HasSelection}" />
+
+          <StackPanel Spacing="16" IsVisible="{Binding HasSelection}">
+
+            <StackPanel Spacing="4">
+              <TextBlock
+                  Text="{Binding SelectedName}"
+                  FontSize="22"
+                  FontWeight="SemiBold"
+                  TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SelectedTypeName}" Opacity="0.75" />
+              <TextBlock
+                  Text="{Binding SelectedPathText}"
+                  FontSize="12"
+                  Opacity="0.55"
+                  TextWrapping="Wrap" />
+              <Border
+                  Classes="badge"
+                  HorizontalAlignment="Left"
+                  IsVisible="{Binding IsSelectedSystemNode}">
+                <TextBlock Text="SYSTEM NODE" />
+              </Border>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+              <TextBlock Text="Created" Opacity="0.65" FontSize="12" />
+              <TextBlock Grid.Column="1" Text="{Binding SelectedCreatedText}" FontSize="12" />
+              <TextBlock Grid.Row="1" Text="Updated" Opacity="0.65" FontSize="12" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedUpdatedText}" FontSize="12" />
+              <TextBlock Grid.Row="2" Text="ID" Opacity="0.65" FontSize="12" />
+              <SelectableTextBlock
+                  Grid.Row="2"
+                  Grid.Column="1"
+                  Text="{Binding SelectedIdText}"
+                  FontSize="12"
+                  TextWrapping="Wrap"
+                  AutomationProperties.Name="Selected node ID" />
+            </Grid>
+
+            <StackPanel Spacing="6" IsVisible="{Binding IsContainerSelected}">
+              <TextBlock Text="Structure" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding SelectedChildCountText}" FontSize="12" Opacity="0.75" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding HasSelectedNotes}">
+              <TextBlock Text="Notes" FontWeight="SemiBold" />
+              <TextBlock
+                  Text="{Binding SelectedNotes}"
+                  FontSize="12"
+                  TextWrapping="Wrap"
+                  Opacity="0.85" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding HasSelectedListItems}">
+              <TextBlock Text="Checklist" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding SelectedListItems}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ChecklistItemDisplayViewModel">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="0,2,0,0">
+                      <TextBlock Text="{Binding Glyph}" FontSize="12" />
+                      <TextBlock
+                          Grid.Column="1"
+                          Text="{Binding Text}"
+                          FontSize="12"
+                          TextWrapping="Wrap"
+                          Opacity="{Binding TextOpacity}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding HasSelectedAttachments}">
+              <TextBlock Text="Attachments" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding SelectedAttachments}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:AttachmentDisplayViewModel">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,2,0,0">
+                      <TextBlock
+                          Text="{Binding FileName}"
+                          FontSize="12"
+                          TextTrimming="CharacterEllipsis" />
+                      <TextBlock
+                          Grid.Column="1"
+                          Text="{Binding SizeText}"
+                          FontSize="11"
+                          Opacity="0.6" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding ShowSelectedInventoryFields}">
+              <TextBlock Text="Item" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                <TextBlock Text="Quantity" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Column="1" Text="{Binding SelectedQuantityText}" FontSize="12" />
+                <TextBlock Grid.Row="1" Text="Minimum" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedMinimumQuantityText}" FontSize="12" />
+                <TextBlock Grid.Row="2" Text="Expiry date" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedExpiryText}" FontSize="12" />
+                <TextBlock Grid.Row="3" Text="Maintenance date" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedMaintenanceText}" FontSize="12" />
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding HasFieldValues}">
+              <TextBlock Text="Fields" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding SelectedFieldValues}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FieldValueDisplayViewModel">
+                    <Grid ColumnDefinitions="170,*" Margin="0,2,0,0">
+                      <TextBlock Text="{Binding Name}" Opacity="0.7" FontSize="12" TextWrapping="Wrap" />
+                      <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <TextBlock
+                Text="Root and Unallocated are system nodes and cannot be changed. The main container can be edited but not moved or deleted."
+                FontSize="11"
+                Opacity="0.55"
+                TextWrapping="Wrap"
+                IsVisible="{Binding IsSelectedSystemNode}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button
+                  Content="Edit"
+                  Command="{Binding EditCommand}"
+                  AutomationProperties.Name="Edit selected node" />
+              <Button
+                  Content="Duplicate"
+                  Command="{Binding DuplicateCommand}"
+                  AutomationProperties.Name="Duplicate selected node" />
+              <Button
+                  Content="Consume…"
+                  Command="{Binding ConsumeCommand}"
+                  IsVisible="{Binding ShowSelectedInventoryFields}"
+                  IsEnabled="{Binding CanConsumeSelected}"
+                  AutomationProperties.Name="Consume part of the selected item" />
+              <Button
+                  Content="Delete"
+                  Command="{Binding DeleteCommand}"
+                  AutomationProperties.Name="Delete selected node" />
+            </StackPanel>
+
+          </StackPanel>
+        </StackPanel>
+          </LayoutTransformControl>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

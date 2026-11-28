@@ -1,0 +1,69 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:InventoryManager.ViewModels"
+        xmlns:core="using:InventoryManager.Core.Models"
+        x:Class="InventoryManager.Views.Dialogs.ProfileSelectionWindow"
+        x:DataType="vm:ProfileSelectionViewModel"
+        Title="{Binding Title}"
+        Width="560"
+        Height="520"
+        MinWidth="460"
+        MinHeight="380"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+  <DockPanel Margin="20">
+
+    <StackPanel
+        DockPanel.Dock="Top"
+        Spacing="6"
+        Margin="0,0,0,12">
+      <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock
+          Text="{Binding Prompt}"
+          FontSize="12"
+          Opacity="0.75"
+          TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel
+        DockPanel.Dock="Bottom"
+        Orientation="Horizontal"
+        HorizontalAlignment="Right"
+        Spacing="8"
+        Margin="0,16,0,0">
+      <Button
+          Content="Cancel"
+          Command="{Binding CancelCommand}"
+          IsCancel="True"
+          MinWidth="90"
+          AutomationProperties.Name="Cancel" />
+      <Button
+          Content="{Binding ConfirmLabel}"
+          Command="{Binding ConfirmCommand}"
+          IsDefault="True"
+          IsEnabled="{Binding CanConfirm}"
+          MinWidth="110"
+          AutomationProperties.Name="Confirm selected profile" />
+    </StackPanel>
+
+    <ListBox
+        ItemsSource="{Binding Profiles}"
+        SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
+        AutomationProperties.Name="Inventory profiles">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="core:InventoryProfileSummary">
+          <StackPanel Spacing="3" Margin="4,6">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock
+                Text="{Binding Description}"
+                FontSize="12"
+                Opacity="0.72"
+                TextWrapping="Wrap" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+  </DockPanel>
+</Window>

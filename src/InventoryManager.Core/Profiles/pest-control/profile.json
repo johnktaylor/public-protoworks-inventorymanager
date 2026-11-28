@@ -1,0 +1,255 @@
+{
+  "key": "pest-control",
+  "name": "Pest Control Storeroom",
+  "description": "Rodenticides, insecticides, traps, bait stations, proofing materials, sprayers, inspection tools, and chemical PPE.",
+  "displayOrder": 13,
+  "itemTypes": [
+    {
+      "name": "Rodenticides and Bait Blocks",
+      "kind": "Equipment",
+      "displayOrder": 1300,
+      "iconKey": "bait-station",
+      "fields": [
+        { "name": "Active ingredient", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Formulation", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Weight (kg)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Insecticides and Residual Sprays",
+      "kind": "Equipment",
+      "displayOrder": 1301,
+      "iconKey": "pest-sprayer",
+      "fields": [
+        { "name": "Active ingredient", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Target pest", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Volume (l)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Gel Baits and Insecticidal Dusts",
+      "kind": "Equipment",
+      "displayOrder": 1302,
+      "iconKey": "pest-bug",
+      "fields": [
+        { "name": "Active ingredient", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Target pest", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Weight (g)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Snap Traps and Mechanical Traps",
+      "kind": "Equipment",
+      "displayOrder": 1303,
+      "iconKey": "mouse-trap",
+      "fields": [
+        { "name": "Target species", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Trap type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Live Catch Traps and Cages",
+      "kind": "Equipment",
+      "displayOrder": 1304,
+      "iconKey": "live-trap",
+      "fields": [
+        { "name": "Target species", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Bait Stations and Tamper-Resistant Boxes",
+      "kind": "Equipment",
+      "displayOrder": 1305,
+      "iconKey": "bait-station",
+      "fields": [
+        { "name": "Target species", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Key type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Insect Monitors and Pheromone Traps",
+      "kind": "Equipment",
+      "displayOrder": 1306,
+      "iconKey": "pest-bug",
+      "fields": [
+        { "name": "Target pest", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Lure type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Bird Proofing Spikes, Netting and Wire",
+      "kind": "Equipment",
+      "displayOrder": 1307,
+      "iconKey": "bird-proofing",
+      "fields": [
+        { "name": "Type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Coverage or length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Rodent Proofing Mesh, Brushes and Sealants",
+      "kind": "Equipment",
+      "displayOrder": 1308,
+      "iconKey": "proofing-mesh",
+      "fields": [
+        { "name": "Material", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Gauge or size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Sprayers, Foggers and Dusters",
+      "kind": "Equipment",
+      "displayOrder": 1309,
+      "iconKey": "pest-sprayer",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Tank capacity (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Inspection Torches, UV Lamps and Endoscopes",
+      "kind": "Equipment",
+      "displayOrder": 1310,
+      "iconKey": "bulb",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Wavelength or spec", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Pest Control Respirators and Chemical PPE",
+      "kind": "Equipment",
+      "displayOrder": 1311,
+      "iconKey": "dust-mask",
+      "fields": [
+        { "name": "Item type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Rating or filter", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Size", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "COSHH and Chemical Vault",
+      "displayOrder": 1300,
+      "iconKey": "chemical-vault",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Bund capacity (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Lock type", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Bait and Rodenticide Locker",
+      "displayOrder": 1301,
+      "iconKey": "bait-station",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Trap and Monitor Crate",
+      "displayOrder": 1302,
+      "iconKey": "mouse-trap",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Target pest", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Sprayer and Applicator Bay",
+      "displayOrder": 1303,
+      "iconKey": "pest-sprayer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Proofing and Netting Rack",
+      "displayOrder": 1304,
+      "iconKey": "bird-proofing",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Technician Service Van Box",
+      "displayOrder": 1305,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Vehicle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "displayOrder": 17,
+      "iconKey": "vehicle",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

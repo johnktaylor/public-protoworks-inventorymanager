@@ -1,0 +1,323 @@
+{
+  "key": "electronics-workshop",
+  "name": "Electronics Workshop Storeroom",
+  "description": "Electronic components, SMD reels, PCBs, ESD-safe storage, soldering tools, and bench test gear.",
+  "displayOrder": 0,
+  "itemTypes": [
+    {
+      "name": "Resistors",
+      "kind": "Equipment",
+      "displayOrder": 100,
+      "iconKey": "resistor",
+      "fields": [
+        { "name": "Resistance", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Tolerance", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Power rating (W)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Package", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Capacitors",
+      "kind": "Equipment",
+      "displayOrder": 101,
+      "iconKey": "capacitor",
+      "fields": [
+        { "name": "Capacitance", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Voltage rating (V)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Dielectric", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Package", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Inductors",
+      "kind": "Equipment",
+      "displayOrder": 102,
+      "iconKey": "inductor",
+      "fields": [
+        { "name": "Inductance", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Current rating (A)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Package", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Diodes and LEDs",
+      "kind": "Equipment",
+      "displayOrder": 103,
+      "iconKey": "diode",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Forward voltage (V)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Package", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Transistors and MOSFETs",
+      "kind": "Equipment",
+      "displayOrder": 104,
+      "iconKey": "transistor",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Type", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Package", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Integrated Circuits",
+      "kind": "Equipment",
+      "displayOrder": 105,
+      "iconKey": "microchip",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Manufacturer", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Package", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Connectors and Headers",
+      "kind": "Equipment",
+      "displayOrder": 106,
+      "iconKey": "connector",
+      "fields": [
+        { "name": "Series or type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Pitch (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Pin count", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Switches and Buttons",
+      "kind": "Equipment",
+      "displayOrder": 107,
+      "iconKey": "switch-toggle",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Configuration", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Wire, Cable and Heat Shrink",
+      "kind": "Equipment",
+      "displayOrder": 108,
+      "iconKey": "wire-spool",
+      "fields": [
+        { "name": "Gauge or diameter", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Color", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "PCBs and Protoboards",
+      "kind": "Equipment",
+      "displayOrder": 109,
+      "iconKey": "pcb",
+      "fields": [
+        { "name": "Dimensions", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Revision", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Sensors and Modules",
+      "kind": "Equipment",
+      "displayOrder": 110,
+      "iconKey": "signal",
+      "fields": [
+        { "name": "Part number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Interface", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Supply voltage (V)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Solder, Flux and Wick",
+      "kind": "Equipment",
+      "displayOrder": 111,
+      "iconKey": "soldering-iron",
+      "fields": [
+        { "name": "Alloy or type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Diameter (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Fuses and Circuit Protection",
+      "kind": "Equipment",
+      "displayOrder": 112,
+      "iconKey": "fuse",
+      "fields": [
+        { "name": "Current rating (A)", "fieldType": "Number", "displayOrder": 0 },
+        { "name": "Voltage rating (V)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Package", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Electronic Test Instruments",
+      "kind": "Equipment",
+      "displayOrder": 113,
+      "iconKey": "multimeter",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Soldering and Rework Tools",
+      "kind": "Equipment",
+      "displayOrder": 114,
+      "iconKey": "soldering-iron",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Tip or nozzle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Bench Power Supplies",
+      "kind": "Equipment",
+      "displayOrder": 115,
+      "iconKey": "power-supply",
+      "fields": [
+        { "name": "Model", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Max voltage (V)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Max current (A)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Electrostatic Bag (ESD)",
+      "displayOrder": 100,
+      "iconKey": "esd-bag",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "ESD rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Component Case",
+      "displayOrder": 101,
+      "iconKey": "component-case",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Compartments", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "SMD Reel Holder",
+      "displayOrder": 102,
+      "iconKey": "wire-spool",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Tape width (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Parts Drawer Cabinet",
+      "displayOrder": 103,
+      "iconKey": "parts-drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Drawer count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Anti-Static Bin",
+      "displayOrder": 104,
+      "iconKey": "esd-bag",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "ESD rating", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Workbench",
+      "displayOrder": 105,
+      "iconKey": "workbench",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Test Rack",
+      "displayOrder": 106,
+      "iconKey": "workbench",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Rack units (U)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Solder Station Caddy",
+      "displayOrder": 107,
+      "iconKey": "soldering-iron",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

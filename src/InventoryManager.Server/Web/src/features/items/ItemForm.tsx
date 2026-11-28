@@ -341,11 +341,15 @@ export function ItemForm({
               handleTypeChange(event.target.value);
             }}
           >
-            {selectableTypes.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.name}
-              </option>
-            ))}
+            {selectableTypes.length === 0 ? (
+              <option value="">No matching item types</option>
+            ) : (
+              selectableTypes.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.name}
+                </option>
+              ))
+            )}
           </select>
         )}
       </FormField>

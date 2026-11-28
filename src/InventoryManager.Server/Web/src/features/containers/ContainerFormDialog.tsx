@@ -377,11 +377,15 @@ function ContainerForm({
               handleTypeChange(event.target.value);
             }}
           >
-            {selectableContainerTypes.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.name}
-              </option>
-            ))}
+            {selectableContainerTypes.length === 0 ? (
+              <option value="">No matching container types</option>
+            ) : (
+              selectableContainerTypes.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.name}
+                </option>
+              ))
+            )}
           </select>
         )}
       </FormField>

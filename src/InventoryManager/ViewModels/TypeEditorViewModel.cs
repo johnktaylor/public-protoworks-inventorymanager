@@ -88,6 +88,7 @@ public sealed partial class TypeEditorViewModel : ObservableObject
     /// Content kinds (Note, List, Attachment) are reserved for the built-in
     /// types, so a user-created type may only be Food or Equipment.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public IReadOnlyList<ItemKindChoice> KindChoices => ItemKindChoice.UserSelectable;
 
     /// <summary>
@@ -96,50 +97,67 @@ public sealed partial class TypeEditorViewModel : ObservableObject
     /// </summary>
     public bool IsContentKind => SelectedKind?.IsContent ?? false;
 
+    public bool ShowPluralIconPreview => HasEditor && IsItemType && !IsContentKind;
+
+    public string PreviewIconKey =>
+        NodeIconKey.Resolve(NodeKind.Item, Name, _loadedTypeId ?? Guid.Empty, SelectedIcon?.Key, _profileCatalog);
+
+    public bool HasCustomPluralPreviewIcon =>
+        (_profileCatalog ?? InventoryProfileCatalog.BuiltIn)
+            .TryGetIcon(PreviewIconKey, out ProfileIconDefinition? icon) &&
+        !string.IsNullOrWhiteSpace(icon.PluralPathData);
+
     public ObservableCollection<IconChoice> IconChoices { get; }
 
     public event Action? CloseRequested;
 
     [ObservableProperty]
-    private ProfileFilterOption? _selectedProfileFilter;
+    public partial ProfileFilterOption? SelectedProfileFilter { get; set; }
 
     [ObservableProperty]
-    private TypeListEntry? _selectedType;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanDeleteType))]
-    private bool _hasEditor;
-
-    [ObservableProperty]
-    private bool _isItemType;
+    public partial TypeListEntry? SelectedType { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDeleteType))]
-    private bool _isBuiltIn;
+    [NotifyPropertyChangedFor(nameof(ShowPluralIconPreview))]
+    public partial bool HasEditor { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPluralIconPreview))]
+    public partial bool IsItemType { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDeleteType))]
-    private bool _isNew = true;
+    public partial bool IsBuiltIn { get; set; }
 
     [ObservableProperty]
-    private string _name = string.Empty;
+    [NotifyPropertyChangedFor(nameof(CanDeleteType))]
+    public partial bool IsNew { get; set; } = true;
 
     [ObservableProperty]
-    private ItemKindChoice? _selectedKind;
+    [NotifyPropertyChangedFor(nameof(PreviewIconKey))]
+    [NotifyPropertyChangedFor(nameof(HasCustomPluralPreviewIcon))]
+    public partial string Name { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private IconChoice? _selectedIcon;
+    [NotifyPropertyChangedFor(nameof(ShowPluralIconPreview))]
+    public partial ItemKindChoice? SelectedKind { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewIconKey))]
+    [NotifyPropertyChangedFor(nameof(HasCustomPluralPreviewIcon))]
+    public partial IconChoice? SelectedIcon { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    private string? _validationMessage;
+    public partial string? ValidationMessage { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatusMessage))]
-    private string? _statusMessage;
+    public partial string? StatusMessage { get; set; }
 
     [ObservableProperty]
-    private bool _isSaving;
+    public partial bool IsSaving { get; set; }
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
@@ -747,6 +765,7 @@ public sealed partial class TypeEditorViewModel : ObservableObject
 
         HasEditor = true;
         _currentSelection = entry;
+        NotifyIconPreviewChanged();
         RefreshFieldOrder();
         _loadedSnapshot = CaptureSnapshot();
     }
@@ -778,6 +797,7 @@ public sealed partial class TypeEditorViewModel : ObservableObject
         ValidationMessage = null;
         StatusMessage = null;
 
+        NotifyIconPreviewChanged();
         RefreshFieldOrder();
         _loadedSnapshot = CaptureSnapshot();
     }
@@ -800,6 +820,14 @@ public sealed partial class TypeEditorViewModel : ObservableObject
         _previousItemKind = ItemKind.Food;
         ValidationMessage = null;
         StatusMessage = null;
+        NotifyIconPreviewChanged();
+    }
+
+    private void NotifyIconPreviewChanged()
+    {
+        OnPropertyChanged(nameof(ShowPluralIconPreview));
+        OnPropertyChanged(nameof(PreviewIconKey));
+        OnPropertyChanged(nameof(HasCustomPluralPreviewIcon));
     }
 
     private IconChoice ResolveIconChoiceForLoadedType(string? storedIconKey)

@@ -54,7 +54,7 @@ public sealed class InventoryTransferTools
 
                 if (includeAttachments)
                 {
-                    RequireConfirmation(confirm, "including attachment bytes in the export");
+                    ToolGuards.RequireConfirmation(confirm, "including attachment bytes in the export");
 
                     // Read-only mode exists so nothing leaves the database. A
                     // JSON Lines export without attachment bytes is still allowed.
@@ -93,7 +93,7 @@ public sealed class InventoryTransferTools
         CancellationToken cancellationToken) =>
         _executor.ImportAsync(async token =>
         {
-            RequireConfirmation(confirm, "importing a JSON Lines file");
+            ToolGuards.RequireConfirmation(confirm, "importing a JSON Lines file");
             string fullPath = TransferPathGuard.RequireJsonLinesSource(sourcePath);
             return await _importer.ImportJsonLinesAsync(fullPath, token);
         }, cancellationToken);
@@ -110,18 +110,8 @@ public sealed class InventoryTransferTools
         CancellationToken cancellationToken) =>
         _executor.ImportAsync(async token =>
         {
-            RequireConfirmation(confirm, "importing another database");
+            ToolGuards.RequireConfirmation(confirm, "importing another database");
             string fullPath = TransferPathGuard.RequireDatabaseSource(sourcePath);
             return await _importer.ImportDatabaseAsync(fullPath, token);
         }, cancellationToken);
-
-    private static void RequireConfirmation(bool confirm, string action)
-    {
-        if (!confirm)
-        {
-            throw new ToolFailureException(
-                ToolErrorCodes.ConfirmationRequired,
-                $"Set confirm=true to approve {action}.");
-        }
-    }
 }

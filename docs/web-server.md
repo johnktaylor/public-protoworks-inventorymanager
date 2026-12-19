@@ -46,13 +46,36 @@ Sessions stay active for up to **8 hours of inactivity** (or **7 days** maximum)
 
 | Available in the browser | Desktop app (or command line) only |
 | --- | --- |
-| Browse the full container and item tree | Create, rename, reset, or delete web users *(desktop app or `users` CLI)* |
+| Browse the full container and item tree (with global and per-container item grouping and sorting, plus moving grouped items together) | Create, rename, reset, or delete web users *(desktop app or `users` CLI)* |
 | Switch the inventory's default profile | Upload, download, replace, or save file attachments *(desktop app)* |
-| Add, edit, and move containers and items (with profile filtering) | Use **Consume…** and view the **Consumption log** or **Movement log** *(desktop app)* |
+| Add, edit, move, and duplicate containers and items (with profile filtering) | Use **Consume…** and view the **Consumption log** or **Movement log** *(desktop app)* |
 | Delete items, and delete containers (with either **Delete everything** or **Keep contents**) | Set desired minimum stock quantities *(desktop app)* |
 | Create and edit **Note** text and **List** checklists | Generate and export the 5 PDF reports *(desktop app)* |
-| View **Attachment** file names and sizes (and move or delete Attachment items) | Search the tree, customize types/fields, export/import, or switch inventory files *(desktop app)* |
+| View **Attachment** file names and sizes (and move, duplicate, or delete Attachment items) | Search the tree, customize types/fields, export/import, or switch inventory files *(desktop app)* |
 | Change your own login password | |
+
+### Grouping identical items in the browser
+
+- **Global toggle:** Open **Controls** in the top bar and tick or untick **Group items** to turn grouping on or off across the whole inventory file.
+- **Per-container override:** Use the **Grouping** dropdown in the container toolbar — or the **Virtual item grouping** selector when creating or editing a container — to choose **Inherit (On/Off)**, **Always group**, or **Never group**.
+- **What must match and how to work with groups:** Two or more standard Food or Equipment items in the same container group together when they match exactly on **name** (case-sensitive), **item type**, **expiry date**, **maintenance date**, **minimum quantity**, and **custom field values** (notes, checklists, attachments, and single items stay ungrouped). Click **Move** on a group row to move all items in that group to another container at once, or click the group row to expand it, view its shared custom fields, and use **Edit**, **Duplicate**, **Move**, or **Delete** on the individual items inside.
+
+### Sorting items in the browser
+
+- **Default sort for the whole file:** Open **Controls** in the top bar and use **Sort** and the **Asc** / **Desc** button to sort items and groups by **Name**, **Expiry date**, or **Maintenance date**.
+- **Per-container override:** Use **Sort items** and **Order** in the container toolbar — or **Item sort** and **Sort direction** when creating or editing a container — to inherit the file default or override it for that container. When sorting by expiry or maintenance date, items without a date always appear at the end in both ascending and descending order.
+
+### Using the top bar
+
+The compact top bar shows **Inventory Manager**, your user name, and a **Controls** button (collapsed by default so more of your inventory fits on screen). Click **Controls** to expand the container switcher, default profile selector, global **Group items** and **Sort** defaults, **Install app** (when supported), **Change password**, and **Log out**.
+
+### Installing as an app on your phone or computer
+
+You can install the browser interface onto your phone, tablet, or desktop home screen so it opens in its own window like a regular app:
+
+- **Android (Chrome) or desktop (Chrome / Edge):** When your browser offers installation, open **Controls** in the top bar (or use the button on the sign-in card), click **Install app**, and confirm.
+- **iPhone or iPad (Safari):** Tap **Share**, then choose **Add to Home Screen**.
+- **Requirements and offline behavior:** Browser installation requires **HTTPS** (or connecting on the same computer). When a newer version of the web app is available, a banner appears at the top with a **Reload** button so you can update when you are ready. Your inventory data is never stored offline on your device — you still need a connection to the server to view or update your items.
 
 ## Running the standalone web server (without the desktop app)
 

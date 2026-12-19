@@ -17,7 +17,7 @@ internal sealed class JsonContentTypeMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        if (context.Request.Path.StartsWithSegments("/api") && HasBody(context.Request) &&
+        if (context.Request.Path.StartsWithSegments("/api") && JsonRequest.HasBody(context.Request) &&
             !context.Request.HasJsonContentType())
         {
             await ApiProblem.WriteAsync(
@@ -30,8 +30,4 @@ internal sealed class JsonContentTypeMiddleware
 
         await _next(context);
     }
-
-    private static bool HasBody(HttpRequest request) =>
-        request.ContentLength is > 0 ||
-        request.Headers.ContainsKey("Transfer-Encoding");
 }

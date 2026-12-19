@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using InventoryManager.Core.Abstractions;
 using InventoryManager.Core.Domain;
-using InventoryManager.Core.Errors;
 using InventoryManager.Core.Models;
 using InventoryManager.Data.Services;
 using InventoryManager.Server.Hosting;

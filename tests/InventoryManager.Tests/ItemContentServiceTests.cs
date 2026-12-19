@@ -29,7 +29,7 @@ public sealed class ItemContentServiceTests : DatabaseTest
         Assert.NotEqual(noteId, copyId);
         NodeDetails copy = await Db.GetNodeAsync(copyId);
         Assert.Equal(ItemKind.Note, copy.ItemKind);
-        Assert.Equal("Packing notes (copy)", copy.Name);
+        Assert.Equal("Packing notes", copy.Name);
         Assert.Equal(containerId, copy.ParentContainerId);
         Assert.Equal("Remember the filter", copy.NoteText);
         Assert.Equal("Remember the filter", (await Db.GetNodeAsync(noteId)).NoteText);
@@ -51,6 +51,7 @@ public sealed class ItemContentServiceTests : DatabaseTest
         Guid copyId = await Db.Inventory.DuplicateItemAsync(listId);
 
         NodeDetails copy = await Db.GetNodeAsync(copyId);
+        Assert.Equal(source.Name, copy.Name);
         Assert.Equal(["Water", "Radio", "Batteries"], copy.ListEntries!.Select(entry => entry.Text).ToArray());
         Assert.Equal([false, true, false], copy.ListEntries!.Select(entry => entry.IsChecked).ToArray());
         Assert.Equal([0, 1, 2], copy.ListEntries!.Select(entry => entry.DisplayOrder).ToArray());
@@ -71,6 +72,7 @@ public sealed class ItemContentServiceTests : DatabaseTest
         NodeDetails copy = await Db.GetNodeAsync(copyId);
         Assert.NotEqual(added.Id, copyId);
         Assert.Equal(ItemKind.Attachment, copy.ItemKind);
+        Assert.Equal("kit.txt", copy.Name);
         Assert.NotEqual(added.Id, copy.Attachment!.Id);
         Assert.Equal("kit.txt", copy.Attachment.FileName);
         Assert.Equal(bytes.LongLength, copy.Attachment.Length);

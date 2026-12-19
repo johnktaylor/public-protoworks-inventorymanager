@@ -16,7 +16,7 @@ namespace InventoryManager.Data.Infrastructure;
 /// lookup is unavailable, the fallback is a path comparison and a hard-link alias
 /// can still go unrecognised; see docs/using-the-app.md.
 /// </remarks>
-public static class PathIdentity
+public static partial class PathIdentity
 {
     private const uint FileNameNormalized = 0x0;
 
@@ -317,9 +317,9 @@ public static class PathIdentity
         public uint FileIndexLow;
     }
 
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetFileInformationByHandle(
+    private static partial bool GetFileInformationByHandle(
         SafeFileHandle handle,
         out ByHandleFileInformation information);
 
@@ -330,9 +330,9 @@ public static class PathIdentity
         uint pathLength,
         uint flags);
 
-    [DllImport("libc", EntryPoint = "stat", SetLastError = true)]
-    private static extern int Stat(string path, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "stat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Stat(string path, [Out] byte[] buffer);
 
-    [DllImport("libc", EntryPoint = "stat$INODE64", SetLastError = true)]
-    private static extern int StatMacInode64(string path, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "stat$INODE64", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int StatMacInode64(string path, [Out] byte[] buffer);
 }

@@ -20,8 +20,13 @@ public sealed class AppUsersSchemaTests : DatabaseTest
     {
         IReadOnlyList<string> migrations = await Db.Workspace.GetAppliedMigrationsAsync();
 
-        string only = Assert.Single(migrations);
-        Assert.EndsWith("_InitialCreate", only, StringComparison.Ordinal);
+        Assert.Equal(
+            [
+                "20261122134332_InitialCreate",
+                "20261214002040_AddVirtualGrouping",
+                "20261215212536_AddItemSorting",
+            ],
+            migrations);
     }
 
     [Fact]

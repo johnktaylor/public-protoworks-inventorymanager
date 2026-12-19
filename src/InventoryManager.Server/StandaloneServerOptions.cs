@@ -12,7 +12,4 @@ public sealed record StandaloneServerOptions(
     int Port = ServerSettings.DefaultPort,
     bool UseHttps = false,
     string? CertificatePath = null,
-    ProxyTrustOptions? ProxyTrust = null)
-{
-    public static StandaloneServerOptions Default { get; } = new(IPAddress.Loopback);
-}
+    ProxyTrustOptions? ProxyTrust = null);

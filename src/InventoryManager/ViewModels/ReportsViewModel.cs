@@ -18,14 +18,21 @@ public sealed partial class ReportsViewModel : ObservableObject
     /// <summary>The table and PDF use one fixed width; column weights scale into it.</summary>
     private const double TableWidth = 760;
 
-    /// <summary>Bounds for a column dragged by its header separator.</summary>
+    /// <summary>Minimum width for a column after dragging or auto-fitting.</summary>
     private const double MinimumColumnWidth = 60;
 
     /// <summary>
-    /// Upper bound for one column. The table scrolls horizontally, so a wide
-    /// column is not rebalanced against its neighbours.
+    /// Upper bound for one column when dragged by its header separator. The
+    /// table scrolls horizontally, so a wide column is not rebalanced against
+    /// its neighbours.
     /// </summary>
     private const double MaximumColumnWidth = 800;
+
+    /// <summary>
+    /// Upper bound for one column when auto-fitted by double-clicking its
+    /// header separator.
+    /// </summary>
+    internal const double MaximumAutoFitColumnWidth = 4000;
 
     private static readonly ReportChoice[] AllReportChoices =
     [
@@ -57,16 +64,17 @@ public sealed partial class ReportsViewModel : ObservableObject
     private bool _sortDescending;
 
     /// <summary>
-    /// Widths the user dragged, keyed by header text: the value a built column
-    /// exposes as <see cref="ReportColumnViewModel.Text"/>. They last for the
-    /// window session and across a refresh of the same report, and are cleared
-    /// when another report is selected.
+    /// Widths the user dragged or auto-fitted, keyed by header text: the value a
+    /// built column exposes as <see cref="ReportColumnViewModel.Text"/>. They
+    /// last for the window session and across a refresh of the same report, and
+    /// are cleared when another report is selected.
     /// </summary>
     private readonly Dictionary<string, double> _columnWidths = new(StringComparer.Ordinal);
 
     private CancellationTokenSource? _loadCancellation;
     private CancellationTokenSource? _exportCancellation;
     private int _loadVersion;
+    private bool _suppressReportSelection;
 
     public ReportsViewModel(
         IInventoryReportService reports,
@@ -86,16 +94,20 @@ public sealed partial class ReportsViewModel : ObservableObject
         _knownDatabasePaths = knownDatabasePaths;
         _scopeContainerId = scopeContainerId;
 
-        // Assign the backing field so the constructor does not start a second
-        // load through the generated property setter.
-        _selectedReport = AllReportChoices.FirstOrDefault(choice => choice.Kind == initialKind)
+        // Suppress the selection callback so the constructor does not start a
+        // second load through the generated property setter.
+        _suppressReportSelection = true;
+        SelectedReport = AllReportChoices.FirstOrDefault(choice => choice.Kind == initialKind)
             ?? AllReportChoices[0];
+        _suppressReportSelection = false;
 
         _ = ReloadAsync();
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public IReadOnlyList<ReportChoice> ReportChoices => AllReportChoices;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public string EmptyMessage => "No items match this report.";
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
@@ -107,25 +119,25 @@ public sealed partial class ReportsViewModel : ObservableObject
     public event Action? CloseRequested;
 
     [ObservableProperty]
-    private ReportChoice? _selectedReport;
+    public partial ReportChoice? SelectedReport { get; set; }
 
     [ObservableProperty]
-    private string _title = string.Empty;
+    public partial string Title { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _scope = string.Empty;
+    public partial string Scope { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _generatedAtText = string.Empty;
+    public partial string GeneratedAtText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private IReadOnlyList<ReportColumnViewModel> _columns = [];
+    public partial IReadOnlyList<ReportColumnViewModel> Columns { get; set; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     [NotifyPropertyChangedFor(nameof(CanExport))]
     [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
-    private IReadOnlyList<ReportRowViewModel> _rows = [];
+    public partial IReadOnlyList<ReportRowViewModel> Rows { get; set; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy))]
@@ -134,7 +146,7 @@ public sealed partial class ReportsViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(SortByColumnCommand))]
-    private bool _isLoading;
+    public partial bool IsLoading { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy))]
@@ -144,7 +156,7 @@ public sealed partial class ReportsViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(SortByColumnCommand))]
-    private bool _isExporting;
+    public partial bool IsExporting { get; set; }
 
     /// <summary>
     /// Busy while either a reload or an export is running, so neither operation
@@ -159,19 +171,24 @@ public sealed partial class ReportsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     [NotifyPropertyChangedFor(nameof(CanExport))]
     [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
-    private string? _errorMessage;
+    public partial string? ErrorMessage { get; set; }
 
     [ObservableProperty]
-    private string _statusMessage = string.Empty;
+    public partial string StatusMessage { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     [NotifyPropertyChangedFor(nameof(CanExport))]
     [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
-    private bool _hasReport;
+    public partial bool HasReport { get; set; }
 
     partial void OnSelectedReportChanged(ReportChoice? value)
     {
+        if (_suppressReportSelection)
+        {
+            return;
+        }
+
         // The selector is disabled while exporting, but guard anyway: a reload
         // must not clear the snapshot an export is writing. Only a selection
         // that will actually reload changes the report and its columns; a
@@ -256,12 +273,61 @@ public sealed partial class ReportsViewModel : ObservableObject
             return;
         }
 
-        double width = Math.Clamp(column.Width + deltaX, MinimumColumnWidth, MaximumColumnWidth);
+        // Preserve a wider auto-fitted column so dragging it narrower shrinks
+        // smoothly instead of snapping back to MaximumColumnWidth.
+        double effectiveMax = Math.Max(MaximumColumnWidth, column.Width);
+        double width = Math.Clamp(column.Width + deltaX, MinimumColumnWidth, effectiveMax);
 
         column.Width = width;
 
         // The same header text that ColumnWidth later reads, so a refresh keeps
         // the dragged width.
+        _columnWidths[column.Text] = width;
+    }
+
+    /// <summary>
+    /// Returns every row's text for <paramref name="column"/> across the full
+    /// natural snapshot, including rows not currently realised by the view.
+    /// </summary>
+    public IReadOnlyList<string> GetColumnCellTexts(ReportColumnViewModel? column)
+    {
+        if (column is null
+            || column.Index < 0
+            || !Columns.Any(existing => ReferenceEquals(existing, column)))
+        {
+            return [];
+        }
+
+        List<string> texts = new(_naturalRows.Count);
+
+        foreach (ReportRow row in _naturalRows)
+        {
+            texts.Add(CellText(row, column.Index));
+        }
+
+        return texts;
+    }
+
+    /// <summary>
+    /// Applies a measured auto-fit width to <paramref name="column"/>, clamped
+    /// to <see cref="MinimumColumnWidth"/> and <see cref="MaximumAutoFitColumnWidth"/>,
+    /// without altering the underlying report weights used for PDF export.
+    /// </summary>
+    public void AutoFitColumn(ReportColumnViewModel? column, double desiredWidth)
+    {
+        if (!double.IsFinite(desiredWidth)
+            || column is null
+            || !Columns.Any(existing => ReferenceEquals(existing, column)))
+        {
+            return;
+        }
+
+        double width = Math.Clamp(
+            Math.Ceiling(desiredWidth),
+            MinimumColumnWidth,
+            MaximumAutoFitColumnWidth);
+
+        column.Width = width;
         _columnWidths[column.Text] = width;
     }
 
@@ -578,9 +644,9 @@ public sealed partial class ReportsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The width a column starts at: the one the user dragged earlier in this
-    /// session, or the service's weight scaled to the table width. The key is
-    /// the header text, which a built column exposes as
+    /// The width a column starts at: the one the user dragged or auto-fitted
+    /// earlier in this session, or the service's weight scaled to the table
+    /// width. The key is the header text, which a built column exposes as
     /// <see cref="ReportColumnViewModel.Text"/>, so a resize and this lookup
     /// agree on one key.
     /// </summary>
@@ -647,7 +713,7 @@ public sealed partial class ReportsViewModel : ObservableObject
     /// the cells that have a header, so a cell never borrows another column's
     /// width.
     /// </summary>
-    private static IReadOnlyList<ReportCellViewModel> BuildCells(
+    private static List<ReportCellViewModel> BuildCells(
         IReadOnlyList<string> texts,
         IReadOnlyList<ReportColumnViewModel> columns)
     {
@@ -663,10 +729,10 @@ public sealed partial class ReportsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Sorts the natural rows by the selected column. Numeric columns sort by
-    /// parsed value; text columns sort case-insensitively. Blank cells stay
-    /// last in either direction, and both sorts are stable, so equal rows keep
-    /// the service's order.
+    /// Sorts the natural rows by the selected column according to its
+    /// <see cref="ReportColumn.EffectiveSortKind"/>. Blank cells stay last in
+    /// either direction, and all sorts are stable, so equal rows keep the
+    /// service's order.
     /// </summary>
     private IReadOnlyList<ReportRow> SortRows(InventoryReport report)
     {
@@ -678,23 +744,34 @@ public sealed partial class ReportsViewModel : ObservableObject
             return _naturalRows;
         }
 
-        if (report.Columns[columnIndex].IsNumeric)
+        return report.Columns[columnIndex].EffectiveSortKind switch
         {
-            var keyed = _naturalRows
-                .Select(row => (Row: row, Value: ParseNumericCell(CellText(row, columnIndex))))
-                .ToList();
+            ReportColumnSortKind.Numeric => SortNumericRows(columnIndex),
+            ReportColumnSortKind.Status => SortByParsedKey<int>(columnIndex, TryParseStatusDayOffset),
+            ReportColumnSortKind.DateTimeOffset => SortByParsedKey<long>(columnIndex, TryParseDateTimeOffsetTicks),
+            _ => SortTextRows(columnIndex),
+        };
+    }
 
-            // A null key means the cell is blank or not a number; those rows
-            // stay at the end in either direction.
-            return (_sortDescending
-                    ? keyed.OrderBy(entry => entry.Value is null ? 1 : 0)
-                        .ThenByDescending(entry => entry.Value ?? 0)
-                    : keyed.OrderBy(entry => entry.Value is null ? 1 : 0)
-                        .ThenBy(entry => entry.Value ?? 0))
-                .Select(entry => entry.Row)
-                .ToList();
-        }
+    private List<ReportRow> SortNumericRows(int columnIndex)
+    {
+        var keyed = _naturalRows
+            .Select(row => (Row: row, Value: ParseNumericCell(CellText(row, columnIndex))))
+            .ToList();
 
+        // A null key means the cell is blank or not a number; those rows
+        // stay at the end in either direction.
+        return (_sortDescending
+                ? keyed.OrderBy(entry => entry.Value is null ? 1 : 0)
+                    .ThenByDescending(entry => entry.Value ?? 0)
+                : keyed.OrderBy(entry => entry.Value is null ? 1 : 0)
+                    .ThenBy(entry => entry.Value ?? 0))
+            .Select(entry => entry.Row)
+            .ToList();
+    }
+
+    private List<ReportRow> SortTextRows(int columnIndex)
+    {
         var textKeyed = _naturalRows
             .Select(row => (Row: row, Text: CellText(row, columnIndex)))
             .ToList();
@@ -706,6 +783,166 @@ public sealed partial class ReportsViewModel : ObservableObject
                     .ThenBy(entry => entry.Text, StringComparer.OrdinalIgnoreCase))
             .Select(entry => entry.Row)
             .ToList();
+    }
+
+    private delegate bool TryParseSortKey<TKey>(string text, out TKey parsedKey);
+
+    private List<ReportRow> SortByParsedKey<TKey>(
+        int columnIndex,
+        TryParseSortKey<TKey> tryParse)
+        where TKey : struct, IComparable<TKey>
+    {
+        var keyed = _naturalRows
+            .Select(row =>
+            {
+                string text = CellText(row, columnIndex);
+                int rank;
+                TKey parsedKey = default;
+
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    rank = 2;
+                }
+                else if (tryParse(text, out TKey parsed))
+                {
+                    rank = 0;
+                    parsedKey = parsed;
+                }
+                else
+                {
+                    rank = 1;
+                }
+
+                return (Row: row, Rank: rank, Key: parsedKey, Text: text);
+            })
+            .ToList();
+
+        IOrderedEnumerable<(ReportRow Row, int Rank, TKey Key, string Text)> ordered =
+            keyed.OrderBy(entry => entry.Rank);
+
+        ordered = _sortDescending
+            ? ordered
+                .ThenByDescending(entry => entry.Rank == 0 ? entry.Key : default)
+                .ThenByDescending(
+                    entry => entry.Rank == 1 ? entry.Text : string.Empty,
+                    StringComparer.OrdinalIgnoreCase)
+            : ordered
+                .ThenBy(entry => entry.Rank == 0 ? entry.Key : default)
+                .ThenBy(
+                    entry => entry.Rank == 1 ? entry.Text : string.Empty,
+                    StringComparer.OrdinalIgnoreCase);
+
+        return ordered
+            .Select(entry => entry.Row)
+            .ToList();
+    }
+
+    private static bool TryParseStatusDayOffset(string text, out int dayOffset)
+    {
+        dayOffset = 0;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> span = text.AsSpan().Trim();
+
+        if (span.Equals("Due today", StringComparison.OrdinalIgnoreCase)
+            || span.Equals("Expires today", StringComparison.OrdinalIgnoreCase))
+        {
+            dayOffset = 0;
+            return true;
+        }
+
+        if (TryParsePositiveDayCount(span, "Overdue by ", " day", " days", out int overdueDays))
+        {
+            dayOffset = -overdueDays;
+            return true;
+        }
+
+        if (TryParsePositiveDayCount(span, "Due in ", " day", " days", out int dueDays))
+        {
+            dayOffset = dueDays;
+            return true;
+        }
+
+        if (TryParsePositiveDayCount(span, "Expired ", " day ago", " days ago", out int expiredDays))
+        {
+            dayOffset = -expiredDays;
+            return true;
+        }
+
+        if (TryParsePositiveDayCount(span, "Expires in ", " day", " days", out int expiresDays))
+        {
+            dayOffset = expiresDays;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryParsePositiveDayCount(
+        ReadOnlySpan<char> span,
+        string prefix,
+        string singularSuffix,
+        string pluralSuffix,
+        out int days)
+    {
+        days = 0;
+
+        if (!span.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> rest = span[prefix.Length..];
+        ReadOnlySpan<char> numberSpan;
+
+        if (rest.EndsWith(pluralSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            numberSpan = rest[..^pluralSuffix.Length];
+        }
+        else if (rest.EndsWith(singularSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            numberSpan = rest[..^singularSuffix.Length];
+        }
+        else
+        {
+            return false;
+        }
+
+        return !numberSpan.IsEmpty
+            && int.TryParse(numberSpan, NumberStyles.None, CultureInfo.InvariantCulture, out days)
+            && days > 0;
+    }
+
+    private static bool TryParseDateTimeOffsetTicks(string text, out long utcTicks)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            utcTicks = 0;
+            return false;
+        }
+
+        if (DateTimeOffset.TryParseExact(
+                text,
+                "yyyy-MM-dd HH:mm zzz",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateTimeOffset parsed)
+            || DateTimeOffset.TryParse(
+                text,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out parsed))
+        {
+            utcTicks = parsed.UtcTicks;
+            return true;
+        }
+
+        utcTicks = 0;
+        return false;
     }
 
     private static string CellText(ReportRow row, int columnIndex) =>

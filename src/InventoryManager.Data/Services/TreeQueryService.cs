@@ -52,56 +52,312 @@ public sealed class TreeQueryService : ITreeQueryService
             throw new InventoryRuleException("The container was not found.");
         }
 
-        var containerRows = await context.Containers
+        List<NodeSummary> containerChildren = await LoadContainerChildSummariesAsync(
+            context,
+            parentContainerId,
+            cancellationToken);
+        List<ItemSummaryRow> itemRows = await LoadItemChildRowsAsync(
+            context,
+            parentContainerId,
+            cancellationToken);
+
+        containerChildren.AddRange(BuildItemSummaries(parentContainerId, itemRows));
+        return containerChildren;
+    }
+
+    public async Task<ContainerChildrenView> GetContainerChildrenViewAsync(
+        Guid parentContainerId,
+        CancellationToken cancellationToken = default)
+    {
+        await using InventoryDbContext context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+        var parentInfo = await context.Containers
             .AsNoTracking()
-            .Where(container => container.ParentContainerId == parentContainerId)
+            .Where(container => container.Id == parentContainerId)
             .Select(container => new
             {
-                container.Id,
-                container.Name,
-                container.ContainerTypeId,
-                TypeName = container.ContainerType!.Name,
-                TypeIconKey = container.ContainerType.IconKey,
-                IsSystem = container.ContainerType.IsSystem,
-                ChildCount =
-                    context.Containers.Count(child => child.ParentContainerId == container.Id) +
-                    context.Items.Count(item => item.ContainerId == container.Id),
+                container.VirtualGroupingMode,
+                container.ItemSortField,
+                container.ItemSortDirection,
+            })
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new InventoryRuleException("The container was not found.");
+
+        var globalSettings = await context.DatabaseSettings
+            .AsNoTracking()
+            .Where(settings => settings.Id == DatabaseSettings.SingletonId)
+            .Select(settings => new
+            {
+                settings.VirtualGroupingEnabled,
+                settings.ItemSortField,
+                settings.ItemSortDirection,
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        bool globalEnabled = globalSettings?.VirtualGroupingEnabled ?? false;
+        ItemSortField globalSortField = globalSettings?.ItemSortField ?? ItemSortField.Name;
+        SortDirection globalSortDirection = globalSettings?.ItemSortDirection ?? SortDirection.Ascending;
+
+        ItemSortField effectiveSortField = ContainerItemSorter.ResolveEffectiveField(
+            globalSortField,
+            parentInfo.ItemSortField);
+        SortDirection effectiveSortDirection = ContainerItemSorter.ResolveEffectiveDirection(
+            globalSortDirection,
+            parentInfo.ItemSortDirection);
+
+        var containerChildRows = await LoadContainerChildRowsAsync(
+            context,
+            parentContainerId,
+            cancellationToken);
+        List<Guid> totalRootIds = new(containerChildRows.Count + 1) { parentContainerId };
+        foreach (var row in containerChildRows)
+        {
+            totalRootIds.Add(row.Id);
+        }
+
+        Dictionary<Guid, SubtreeItemTotals> subtreeTotals = await LoadSubtreeItemTotalsAsync(
+            context,
+            totalRootIds,
+            cancellationToken);
+        SubtreeItemTotals parentTotals = subtreeTotals.GetValueOrDefault(parentContainerId);
+        List<NodeSummary> containerChildren = BuildContainerChildSummaries(
+            parentContainerId,
+            containerChildRows,
+            subtreeTotals);
+        List<ItemSummaryRow> itemRows = await LoadItemChildRowsAsync(
+            context,
+            parentContainerId,
+            cancellationToken);
+        List<NodeSummary> itemChildren = BuildItemSummaries(parentContainerId, itemRows);
+        List<NodeSummary> sortedItems = ContainerItemSorter.SortItems(
+            itemChildren,
+            effectiveSortField,
+            effectiveSortDirection);
+
+        bool effectiveEnabled = VirtualItemGrouper.IsEffectiveEnabled(
+            globalEnabled,
+            parentInfo.VirtualGroupingMode);
+
+        if (!effectiveEnabled)
+        {
+            return new ContainerChildrenView(
+                parentContainerId,
+                globalEnabled,
+                parentInfo.VirtualGroupingMode,
+                effectiveEnabled,
+                containerChildren,
+                sortedItems,
+                sortedItems,
+                [],
+                globalSortField,
+                globalSortDirection,
+                parentInfo.ItemSortField,
+                parentInfo.ItemSortDirection,
+                effectiveSortField,
+                effectiveSortDirection,
+                parentTotals.ItemCount,
+                parentTotals.TotalQuantity);
+        }
+
+        List<Guid> ordinaryIds = itemRows
+            .Where(row => !ItemKindRules.IsContent(row.Kind))
+            .Select(row => row.Id)
+            .ToList();
+
+        if (ordinaryIds.Count < 2)
+        {
+            return new ContainerChildrenView(
+                parentContainerId,
+                globalEnabled,
+                parentInfo.VirtualGroupingMode,
+                effectiveEnabled,
+                containerChildren,
+                sortedItems,
+                sortedItems,
+                [],
+                globalSortField,
+                globalSortDirection,
+                parentInfo.ItemSortField,
+                parentInfo.ItemSortDirection,
+                effectiveSortField,
+                effectiveSortDirection,
+                parentTotals.ItemCount,
+                parentTotals.TotalQuantity);
+        }
+
+        var fieldRows = await context.ItemFieldValues
+            .AsNoTracking()
+            .Where(value => ordinaryIds.Contains(value.ItemId))
+            .OrderBy(value => value.FieldDefinition!.DisplayOrder)
+            .ThenBy(value => value.FieldDefinition!.Name)
+            .Select(value => new
+            {
+                value.ItemId,
+                value.FieldDefinitionId,
+                Name = value.FieldDefinition!.Name,
+                value.FieldDefinition.FieldType,
+                value.FieldDefinition.IsRequired,
+                value.NumberValue,
+                value.TextValue,
             })
             .ToListAsync(cancellationToken);
 
-        var itemRows = await context.Items
+        Dictionary<Guid, List<FieldValueView>> fieldsByItemId = [];
+
+        foreach (var row in fieldRows)
+        {
+            if (!fieldsByItemId.TryGetValue(row.ItemId, out List<FieldValueView>? list))
+            {
+                list = [];
+                fieldsByItemId[row.ItemId] = list;
+            }
+
+            list.Add(new FieldValueView(
+                row.FieldDefinitionId,
+                row.Name,
+                row.FieldType,
+                row.IsRequired,
+                row.NumberValue,
+                row.TextValue));
+        }
+
+        Dictionary<Guid, NodeSummary> summaryById = itemChildren.ToDictionary(item => item.Id);
+        List<VirtualGroupingItemInput> inputs = new(itemRows.Count);
+
+        foreach (ItemSummaryRow row in itemRows)
+        {
+            IReadOnlyList<FieldValueView> fields =
+                fieldsByItemId.TryGetValue(row.Id, out List<FieldValueView>? found)
+                    ? found
+                    : [];
+            inputs.Add(new VirtualGroupingItemInput(summaryById[row.Id], row.CreatedAt, fields));
+        }
+
+        VirtualGroupingResult result = VirtualItemGrouper.Group(parentContainerId, inputs);
+        List<NodeSummary> sortedUngrouped = ContainerItemSorter.SortItems(
+            result.UngroupedItems,
+            effectiveSortField,
+            effectiveSortDirection);
+        List<VirtualItemGroup> sortedGroups = ContainerItemSorter.SortGroups(
+            result.VirtualGroups,
+            effectiveSortField,
+            effectiveSortDirection);
+
+        return new ContainerChildrenView(
+            parentContainerId,
+            globalEnabled,
+            parentInfo.VirtualGroupingMode,
+            effectiveEnabled,
+            containerChildren,
+            sortedItems,
+            sortedUngrouped,
+            sortedGroups,
+            globalSortField,
+            globalSortDirection,
+            parentInfo.ItemSortField,
+            parentInfo.ItemSortDirection,
+            effectiveSortField,
+            effectiveSortDirection,
+            parentTotals.ItemCount,
+            parentTotals.TotalQuantity);
+    }
+
+    private static async Task<List<NodeSummary>> LoadContainerChildSummariesAsync(
+        InventoryDbContext context,
+        Guid parentContainerId,
+        CancellationToken cancellationToken)
+    {
+        List<ContainerChildRow> containerRows = await LoadContainerChildRowsAsync(
+            context,
+            parentContainerId,
+            cancellationToken);
+
+        if (containerRows.Count == 0)
+        {
+            return [];
+        }
+
+        Dictionary<Guid, SubtreeItemTotals> subtreeTotals = await LoadSubtreeItemTotalsAsync(
+            context,
+            containerRows.Select(row => row.Id).ToList(),
+            cancellationToken);
+
+        return BuildContainerChildSummaries(parentContainerId, containerRows, subtreeTotals);
+    }
+
+    private static async Task<List<ContainerChildRow>> LoadContainerChildRowsAsync(
+        InventoryDbContext context,
+        Guid parentContainerId,
+        CancellationToken cancellationToken) =>
+        await context.Containers
+            .AsNoTracking()
+            .Where(container => container.ParentContainerId == parentContainerId)
+            .Select(container => new ContainerChildRow(
+                container.Id,
+                container.Name,
+                container.ContainerTypeId,
+                container.ContainerType!.Name,
+                container.ContainerType.IconKey,
+                container.ContainerType.IsSystem,
+                container.VirtualGroupingMode,
+                container.ItemSortField,
+                container.ItemSortDirection,
+                context.Containers.Count(child => child.ParentContainerId == container.Id) +
+                context.Items.Count(item => item.ContainerId == container.Id)))
+            .ToListAsync(cancellationToken);
+
+    private static List<NodeSummary> BuildContainerChildSummaries(
+        Guid parentContainerId,
+        List<ContainerChildRow> containerRows,
+        Dictionary<Guid, SubtreeItemTotals> subtreeTotals) =>
+        containerRows
+            .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(row =>
+            {
+                SubtreeItemTotals totals = subtreeTotals.GetValueOrDefault(row.Id);
+                return new NodeSummary(
+                    row.Id,
+                    NodeKind.Container,
+                    row.Name,
+                    row.ContainerTypeId,
+                    row.TypeName,
+                    row.ChildCount,
+                    row.IsSystem,
+                    ParentContainerId: parentContainerId,
+                    TypeIconKey: row.TypeIconKey,
+                    VirtualGroupingMode: row.VirtualGroupingMode,
+                    ItemSortField: row.ItemSortField,
+                    ItemSortDirection: row.ItemSortDirection,
+                    TotalItemCount: totals.ItemCount,
+                    TotalItemQuantity: totals.TotalQuantity);
+            })
+            .ToList();
+
+    private static async Task<List<ItemSummaryRow>> LoadItemChildRowsAsync(
+        InventoryDbContext context,
+        Guid parentContainerId,
+        CancellationToken cancellationToken) =>
+        await context.Items
             .AsNoTracking()
             .Where(item => item.ContainerId == parentContainerId)
-            .Select(item => new
-            {
+            .Select(item => new ItemSummaryRow(
                 item.Id,
                 item.Name,
                 item.ItemTypeId,
-                TypeName = item.ItemType!.Name,
-                TypeIconKey = item.ItemType.IconKey,
+                item.ItemType!.Name,
+                item.ItemType.IconKey,
                 item.ItemType.Kind,
                 item.Quantity,
                 item.MinimumQuantity,
                 item.ExpiryDate,
                 item.MaintenanceDate,
-            })
+                item.CreatedAt))
             .ToListAsync(cancellationToken);
 
-        List<NodeSummary> containerChildren = containerRows
-            .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(row => new NodeSummary(
-                row.Id,
-                NodeKind.Container,
-                row.Name,
-                row.ContainerTypeId,
-                row.TypeName,
-                row.ChildCount,
-                row.IsSystem,
-                ParentContainerId: parentContainerId,
-                TypeIconKey: row.TypeIconKey))
-            .ToList();
-
-        List<NodeSummary> itemChildren = itemRows
+    private static List<NodeSummary> BuildItemSummaries(
+        Guid parentContainerId,
+        List<ItemSummaryRow> itemRows) =>
+        itemRows
             .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
             .Select(row => new NodeSummary(
                 row.Id,
@@ -119,10 +375,6 @@ public sealed class TreeQueryService : ITreeQueryService
                 ItemKind: row.Kind,
                 MinimumQuantity: ItemKindRules.IsContent(row.Kind) ? null : row.MinimumQuantity))
             .ToList();
-
-        containerChildren.AddRange(itemChildren);
-        return containerChildren;
-    }
 
     public async Task<IReadOnlyList<ContainerPathNode>> GetAncestorsAsync(
         Guid containerId,
@@ -182,6 +434,9 @@ public sealed class TreeQueryService : ITreeQueryService
             TypeIconKey = node.ContainerType.IconKey,
             node.ParentContainerId,
             IsSystem = node.ContainerType.IsSystem,
+            node.VirtualGroupingMode,
+            node.ItemSortField,
+            node.ItemSortDirection,
             node.CreatedAt,
             node.UpdatedAt,
         })
@@ -192,6 +447,12 @@ public sealed class TreeQueryService : ITreeQueryService
             int childCount =
                 await context.Containers.CountAsync(node => node.ParentContainerId == nodeId, cancellationToken) +
                 await context.Items.CountAsync(node => node.ContainerId == nodeId, cancellationToken);
+
+            Dictionary<Guid, SubtreeItemTotals> subtreeTotals = await LoadSubtreeItemTotalsAsync(
+                context,
+                [nodeId],
+                cancellationToken);
+            SubtreeItemTotals totals = subtreeTotals.GetValueOrDefault(nodeId);
 
             List<FieldValueView> fieldValues = await context.ContainerFieldValues
                 .AsNoTracking()
@@ -222,7 +483,12 @@ public sealed class TreeQueryService : ITreeQueryService
                 container.CreatedAt,
                 container.UpdatedAt,
                 fieldValues,
-                container.TypeIconKey);
+                container.TypeIconKey,
+                VirtualGroupingMode: container.VirtualGroupingMode,
+                ItemSortField: container.ItemSortField,
+                ItemSortDirection: container.ItemSortDirection,
+                TotalItemCount: totals.ItemCount,
+                TotalItemQuantity: totals.TotalQuantity);
         }
 
         var item = await context.Items
@@ -346,6 +612,9 @@ public sealed class TreeQueryService : ITreeQueryService
                 container.ParentContainerId,
                 TypeName = container.ContainerType!.Name,
                 IsSystem = container.ContainerType.IsSystem,
+                container.VirtualGroupingMode,
+                container.ItemSortField,
+                container.ItemSortDirection,
             })
             .ToListAsync(cancellationToken);
 
@@ -355,7 +624,10 @@ public sealed class TreeQueryService : ITreeQueryService
                 row.Name,
                 row.ParentContainerId,
                 row.TypeName,
-                row.IsSystem))
+                row.IsSystem,
+                row.VirtualGroupingMode,
+                row.ItemSortField,
+                row.ItemSortDirection))
             .ToList();
     }
 
@@ -381,41 +653,12 @@ public sealed class TreeQueryService : ITreeQueryService
             .AsNoTracking()
             .CountAsync(item => item.ContainerId == containerId, cancellationToken);
 
-        List<Guid> subtreeIds = await CollectSubtreeIdsAsync(context, containerId, cancellationToken);
+        List<Guid> subtreeIds = await ContainerSubtreeQueries.CollectSubtreeIdsAsync(context, containerId, cancellationToken);
         int itemCount = await context.Items
             .AsNoTracking()
             .CountAsync(item => subtreeIds.Contains(item.ContainerId), cancellationToken);
 
         return new SubtreeSummary(subtreeIds.Count, itemCount, directContainers, directItems);
-    }
-
-    private static async Task<List<Guid>> CollectSubtreeIdsAsync(
-        InventoryDbContext context,
-        Guid rootId,
-        CancellationToken cancellationToken)
-    {
-        List<Guid> ids = [rootId];
-        HashSet<Guid> seen = [rootId];
-
-        for (int index = 0; index < ids.Count; index++)
-        {
-            Guid current = ids[index];
-            List<Guid> children = await context.Containers
-                .AsNoTracking()
-                .Where(container => container.ParentContainerId == current)
-                .Select(container => container.Id)
-                .ToListAsync(cancellationToken);
-
-            foreach (Guid child in children)
-            {
-                if (seen.Add(child))
-                {
-                    ids.Add(child);
-                }
-            }
-        }
-
-        return ids;
     }
 
     public async Task<InventorySearchResult> SearchAsync(
@@ -433,6 +676,9 @@ public sealed class TreeQueryService : ITreeQueryService
 
         List<Guid> idMatches = await FindIdMatchesAsync(context, term, cancellationToken);
 
+        // EF Core's SQLite provider cannot translate string.Contains(string, StringComparison);
+        // ToLower().Contains(term) is required here so the predicate runs in SQL.
+#pragma warning disable CA1862
         var matchingContainers = await context.Containers
             .AsNoTracking()
             .Where(container =>
@@ -455,6 +701,7 @@ public sealed class TreeQueryService : ITreeQueryService
                     entry.ItemId == item.Id &&
                     entry.Text.ToLower().Contains(term)) ||
                 idMatches.Contains(item.Id))
+#pragma warning restore CA1862
             .Select(item => new
             {
                 item.Id,
@@ -764,4 +1011,137 @@ public sealed class TreeQueryService : ITreeQueryService
         string? TypeIconKey,
         bool IsSystem,
         Guid? ParentContainerId);
+
+    private static async Task<Dictionary<Guid, SubtreeItemTotals>> LoadSubtreeItemTotalsAsync(
+        InventoryDbContext context,
+        List<Guid> rootContainerIds,
+        CancellationToken cancellationToken)
+    {
+        if (rootContainerIds.Count == 0)
+        {
+            return [];
+        }
+
+        var containerLinks = await context.Containers
+            .AsNoTracking()
+            .Select(container => new
+            {
+                container.Id,
+                container.ParentContainerId,
+            })
+            .ToListAsync(cancellationToken);
+
+        Dictionary<Guid, List<Guid>> childrenByParent = [];
+        foreach (var link in containerLinks)
+        {
+            if (link.ParentContainerId is not Guid parentId)
+            {
+                continue;
+            }
+
+            if (!childrenByParent.TryGetValue(parentId, out List<Guid>? children))
+            {
+                children = [];
+                childrenByParent[parentId] = children;
+            }
+
+            children.Add(link.Id);
+        }
+
+        var directRows = await context.Items
+            .AsNoTracking()
+            .Where(item =>
+                item.ItemType!.Kind == ItemKind.Food ||
+                item.ItemType!.Kind == ItemKind.Equipment)
+            .GroupBy(item => item.ContainerId)
+            .Select(group => new
+            {
+                ContainerId = group.Key,
+                ItemCount = group.Count(),
+                TotalQuantity = group.Sum(item => item.Quantity),
+            })
+            .ToListAsync(cancellationToken);
+
+        Dictionary<Guid, SubtreeItemTotals> directByContainer = directRows.ToDictionary(
+            row => row.ContainerId,
+            row => new SubtreeItemTotals(row.ItemCount, row.TotalQuantity == 0 ? 0 : row.TotalQuantity));
+
+        Dictionary<Guid, SubtreeItemTotals> result = new(rootContainerIds.Count);
+        foreach (Guid rootId in rootContainerIds)
+        {
+            if (!result.ContainsKey(rootId))
+            {
+                result[rootId] = ComputeSubtreeTotals(rootId, childrenByParent, directByContainer);
+            }
+        }
+
+        return result;
+    }
+
+    private static SubtreeItemTotals ComputeSubtreeTotals(
+        Guid rootId,
+        Dictionary<Guid, List<Guid>> childrenByParent,
+        Dictionary<Guid, SubtreeItemTotals> directByContainer)
+    {
+        Queue<Guid> pending = new();
+        HashSet<Guid> visited = [];
+        if (visited.Add(rootId))
+        {
+            pending.Enqueue(rootId);
+        }
+
+        int itemCount = 0;
+        double totalQuantity = 0;
+
+        while (pending.Count > 0)
+        {
+            Guid current = pending.Dequeue();
+
+            if (directByContainer.TryGetValue(current, out SubtreeItemTotals direct))
+            {
+                itemCount += direct.ItemCount;
+                totalQuantity += direct.TotalQuantity;
+            }
+
+            if (childrenByParent.TryGetValue(current, out List<Guid>? children))
+            {
+                foreach (Guid childId in children)
+                {
+                    if (visited.Add(childId))
+                    {
+                        pending.Enqueue(childId);
+                    }
+                }
+            }
+        }
+
+        return new SubtreeItemTotals(itemCount, totalQuantity == 0 ? 0 : totalQuantity);
+    }
+
+    private readonly record struct SubtreeItemTotals(int ItemCount, double TotalQuantity);
+
+    private sealed record ContainerChildRow(
+        Guid Id,
+        string Name,
+        Guid ContainerTypeId,
+        string TypeName,
+        string? TypeIconKey,
+        bool IsSystem,
+        VirtualGroupingMode VirtualGroupingMode,
+        ContainerItemSortField ItemSortField,
+        ContainerSortDirection ItemSortDirection,
+        int ChildCount);
+
+    private sealed record ItemSummaryRow(
+        Guid Id,
+        string Name,
+        Guid ItemTypeId,
+        string TypeName,
+        string? TypeIconKey,
+        ItemKind Kind,
+        double Quantity,
+        double MinimumQuantity,
+        DateOnly? ExpiryDate,
+        DateOnly? MaintenanceDate,
+        DateTimeOffset CreatedAt);
 }

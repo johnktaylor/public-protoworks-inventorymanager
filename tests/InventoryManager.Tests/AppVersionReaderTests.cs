@@ -11,7 +11,7 @@ namespace InventoryManager.Tests;
 /// </summary>
 public sealed class AppVersionReaderTests
 {
-    private const string ExpectedCurrentVersion = "V1.0a";
+    private const string ExpectedCurrentVersion = "1.0.1-alpha";
 
     [Fact]
     public void HostAssemblies_ReportTheConfiguredCodebaseVersion()
@@ -22,9 +22,9 @@ public sealed class AppVersionReaderTests
     }
 
     [Theory]
-    [InlineData("V1.0a", "1.0.0.0", "V1.0a")]
-    [InlineData("V1.0a+abcdef1234", "1.0.0.0", "V1.0a")]
-    [InlineData("  V1.0a  ", "1.0.0.0", "V1.0a")]
+    [InlineData("1.0.1-alpha", "1.0.1.0", "1.0.1-alpha")]
+    [InlineData("1.0.1-alpha+abcdef1234", "1.0.1.0", "1.0.1-alpha")]
+    [InlineData("  1.0.1-alpha  ", "1.0.1.0", "1.0.1-alpha")]
     [InlineData(null, "1.2.3.4", "1.2.3")]
     [InlineData("   ", "1.2.3.4", "1.2.3")]
     [InlineData("+metadata-only", "2.3.4.0", "2.3.4")]

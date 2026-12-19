@@ -14,6 +14,7 @@
 
   <Window.Resources>
     <conv:IconKeyConverter x:Key="IconKeyConverter" />
+    <conv:PluralIconKeyConverter x:Key="PluralIconKeyConverter" />
   </Window.Resources>
 
   <DockPanel Margin="20">
@@ -159,6 +160,61 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+              <StackPanel
+                  Orientation="Horizontal"
+                  Spacing="16"
+                  Margin="0,4,0,0"
+                  IsVisible="{Binding ShowPluralIconPreview}"
+                  AutomationProperties.Name="Item icon preview">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <TextBlock Text="Single" FontSize="11" Opacity="0.7" VerticalAlignment="Center" />
+                  <PathIcon
+                      Width="16"
+                      Height="16"
+                      Data="{Binding PreviewIconKey, Converter={StaticResource IconKeyConverter}}"
+                      Opacity="0.85"
+                      VerticalAlignment="Center"
+                      AutomationProperties.Name="Single item icon preview" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <TextBlock Text="Grouped" FontSize="11" Opacity="0.7" VerticalAlignment="Center" />
+                  <Panel
+                      Width="16"
+                      Height="16"
+                      VerticalAlignment="Center"
+                      AutomationProperties.Name="Grouped item icon preview">
+                    <PathIcon
+                        x:Name="CustomPluralPreviewIcon"
+                        Width="16"
+                        Height="16"
+                        Data="{Binding PreviewIconKey, Converter={StaticResource PluralIconKeyConverter}}"
+                        IsVisible="{Binding HasCustomPluralPreviewIcon}"
+                        Opacity="0.85"
+                        VerticalAlignment="Center" />
+                    <Panel
+                        x:Name="StackedPluralPreviewIcon"
+                        Width="16"
+                        Height="16"
+                        IsVisible="{Binding !HasCustomPluralPreviewIcon}"
+                        VerticalAlignment="Center">
+                      <PathIcon
+                          Width="11"
+                          Height="11"
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Top"
+                          Data="{Binding PreviewIconKey, Converter={StaticResource IconKeyConverter}}"
+                          Opacity="0.45" />
+                      <PathIcon
+                          Width="12"
+                          Height="12"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Bottom"
+                          Data="{Binding PreviewIconKey, Converter={StaticResource IconKeyConverter}}"
+                          Opacity="0.95" />
+                    </Panel>
+                  </Panel>
+                </StackPanel>
+              </StackPanel>
             </StackPanel>
 
             <TextBlock

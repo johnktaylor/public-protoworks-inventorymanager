@@ -130,6 +130,48 @@
               IsVisible="{Binding IsParentLocked}" />
         </StackPanel>
 
+        <StackPanel Spacing="4">
+          <TextBlock Text="Virtual item grouping" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding VirtualGroupingChoices}"
+              SelectedItem="{Binding SelectedVirtualGroupingChoice, Mode=TwoWay}"
+              AutomationProperties.Name="Virtual item grouping">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:VirtualGroupingChoice">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Item sort" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding ItemSortFieldChoices}"
+              SelectedItem="{Binding SelectedItemSortFieldChoice, Mode=TwoWay}"
+              AutomationProperties.Name="Item sort">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ContainerItemSortFieldChoice">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Sort direction" FontSize="12" Opacity="0.7" />
+          <ComboBox
+              ItemsSource="{Binding ItemSortDirectionChoices}"
+              SelectedItem="{Binding SelectedItemSortDirectionChoice, Mode=TwoWay}"
+              AutomationProperties.Name="Sort direction">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ContainerSortDirectionChoice">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
         <Border
             Background="#22808080"
             Padding="10"

@@ -11,14 +11,13 @@ namespace InventoryManager.Data.Infrastructure;
 /// root is per-user, must not be a symlink/junction, and must be owned by the
 /// current user before it is created, read, or cleaned.
 /// </summary>
-internal static class ImportStaging
+internal static partial class ImportStaging
 {
     private const UnixFileMode PrivateDirectoryMode =
         UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
-    private static readonly Regex ChildNamePattern = new(
-        "^[0-9a-f]{32}\\z",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    [GeneratedRegex("^[0-9a-f]{32}\\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ChildNamePattern();
 
     public static string GetRoot() =>
         Path.Combine(Path.GetTempPath(), $"InventoryManager-import-{GetUserToken()}");
@@ -65,7 +64,7 @@ internal static class ImportStaging
 
     public static bool TryValidateRoot(string root) => EnsureRoot(root);
 
-    public static bool IsValidChildName(string name) => ChildNamePattern.IsMatch(name);
+    public static bool IsValidChildName(string name) => ChildNamePattern().IsMatch(name);
 
     public static bool IsSafeChildDirectory(string path) => IsSafeDirectory(path);
 
@@ -243,12 +242,12 @@ internal static class ImportStaging
 
     private static uint GetEffectiveUserId() => GetEuid();
 
-    [DllImport("libc", EntryPoint = "geteuid")]
-    private static extern uint GetEuid();
+    [LibraryImport("libc", EntryPoint = "geteuid")]
+    private static partial uint GetEuid();
 
-    [DllImport("libc", EntryPoint = "stat", SetLastError = true)]
-    private static extern int Stat(string path, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "stat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Stat(string path, [Out] byte[] buffer);
 
-    [DllImport("libc", EntryPoint = "stat$INODE64", SetLastError = true)]
-    private static extern int StatMacInode64(string path, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "stat$INODE64", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int StatMacInode64(string path, [Out] byte[] buffer);
 }

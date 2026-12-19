@@ -1,16 +1,24 @@
 import { requestJson, requestNoContent } from "./client";
 import type {
+  ContainerChildrenViewDto,
   ContainerChoiceDto,
+  ContainerItemSortField,
   ContainerPathNodeDto,
+  ContainerSortDirection,
   CreateContainerDto,
   CreateItemDto,
   CreatedIdDto,
   DeleteContainerMode,
   DeleteContainerResultDto,
+  DuplicateNodeDto,
+  MoveVirtualGroupDto,
+  MoveVirtualGroupResultDto,
   NodeDetailsDto,
-  NodeSummaryDto,
   UpdateContainerDto,
+  UpdateContainerItemSortDto,
+  UpdateContainerVirtualGroupingDto,
   UpdateItemDto,
+  VirtualGroupingMode,
 } from "./types";
 
 function containerPath(containerId: string): string {
@@ -25,11 +33,55 @@ export async function getContainers(signal?: AbortSignal): Promise<ContainerChoi
   return requestJson<ContainerChoiceDto[]>("/api/containers", { signal });
 }
 
-export async function getContainerChildren(
+export async function getContainerChildrenView(
   containerId: string,
   signal?: AbortSignal,
-): Promise<NodeSummaryDto[]> {
-  return requestJson<NodeSummaryDto[]>(`${containerPath(containerId)}/children`, { signal });
+): Promise<ContainerChildrenViewDto> {
+  return requestJson<ContainerChildrenViewDto>(
+    `${containerPath(containerId)}/children-view`,
+    { signal },
+  );
+}
+
+export async function updateContainerVirtualGrouping(
+  containerId: string,
+  mode: VirtualGroupingMode,
+): Promise<void> {
+  const body: UpdateContainerVirtualGroupingDto = { mode };
+  await requestNoContent(`${containerPath(containerId)}/virtual-grouping`, {
+    method: "PUT",
+    body,
+  });
+}
+
+export async function updateContainerItemSort(
+  containerId: string,
+  field: ContainerItemSortField,
+  direction: ContainerSortDirection,
+): Promise<void> {
+  const body: UpdateContainerItemSortDto = { field, direction };
+  await requestNoContent(`${containerPath(containerId)}/item-sort`, {
+    method: "PUT",
+    body,
+  });
+}
+
+export async function moveVirtualGroup(
+  containerId: string,
+  groupKey: string,
+  targetContainerId: string,
+): Promise<MoveVirtualGroupResultDto> {
+  const body: MoveVirtualGroupDto = {
+    groupKey,
+    containerId: targetContainerId,
+  };
+  return requestJson<MoveVirtualGroupResultDto>(
+    `${containerPath(containerId)}/virtual-groups/move`,
+    {
+      method: "POST",
+      body,
+    },
+  );
 }
 
 export async function getContainerPath(
@@ -72,6 +124,16 @@ export async function moveContainer(containerId: string, targetContainerId: stri
   });
 }
 
+export async function duplicateContainer(
+  containerId: string,
+  body?: DuplicateNodeDto,
+): Promise<CreatedIdDto> {
+  return requestJson<CreatedIdDto>(`${containerPath(containerId)}/duplicate`, {
+    method: "POST",
+    body,
+  });
+}
+
 export async function createItem(body: CreateItemDto): Promise<CreatedIdDto> {
   return requestJson<CreatedIdDto>("/api/items", { method: "POST", body });
 }
@@ -88,5 +150,15 @@ export async function moveItem(itemId: string, targetContainerId: string): Promi
   await requestNoContent(`/api/items/${encodeURIComponent(itemId)}/move`, {
     method: "POST",
     body: { containerId: targetContainerId },
+  });
+}
+
+export async function duplicateItem(
+  itemId: string,
+  body?: DuplicateNodeDto,
+): Promise<CreatedIdDto> {
+  return requestJson<CreatedIdDto>(`/api/items/${encodeURIComponent(itemId)}/duplicate`, {
+    method: "POST",
+    body,
   });
 }

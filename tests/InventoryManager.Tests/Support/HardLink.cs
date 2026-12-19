@@ -7,7 +7,7 @@ namespace InventoryManager.Tests.Support;
 /// different path is recognised as the same file. .NET has no managed API for
 /// this, and the link target is never written to.
 /// </summary>
-internal static class HardLink
+internal static partial class HardLink
 {
     /// <summary>Creates <paramref name="linkPath"/> as another name for <paramref name="targetPath"/>.</summary>
     /// <returns>False when the platform or file system cannot create hard links.</returns>
@@ -28,9 +28,9 @@ internal static class HardLink
         }
     }
 
-    [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateHardLinkW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CreateHardLinkW(
+    private static partial bool CreateHardLinkW(
         string newFileName,
         string existingFileName,
         IntPtr securityAttributes);

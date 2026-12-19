@@ -451,6 +451,13 @@ public sealed class ItemEditorHeadlessTests
             CancellationToken cancellationToken = default) =>
             _inner.MoveItemAsync(itemId, newContainerId, cancellationToken);
 
+        public Task<MoveVirtualGroupResult> MoveVirtualGroupAsync(
+            Guid sourceContainerId,
+            string groupKey,
+            Guid newContainerId,
+            CancellationToken cancellationToken = default) =>
+            _inner.MoveVirtualGroupAsync(sourceContainerId, groupKey, newContainerId, cancellationToken);
+
         public Task<DeleteContainerResult> DeleteContainerAsync(
             Guid containerId,
             ContainerDeleteMode mode,

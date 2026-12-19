@@ -268,7 +268,7 @@
     {
       "name": "Bin or Tote",
       "displayOrder": 5,
-      "iconKey": "box",
+      "iconKey": "storage-bin",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }

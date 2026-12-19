@@ -16,7 +16,7 @@ namespace InventoryManager.Tests;
 /// temporary directory and nothing here touches an inventory database.
 /// </summary>
 [Collection("Real file tests")]
-public sealed class SkiaReportPdfExporterTests : IAsyncLifetime
+public sealed partial class SkiaReportPdfExporterTests : IAsyncLifetime
 {
     private readonly string _directory = Path.Combine(
         Path.GetTempPath(),
@@ -302,10 +302,13 @@ public sealed class SkiaReportPdfExporterTests : IAsyncLifetime
         Assert.Empty(Directory.GetFiles(_directory, "*.tmp-*"));
     }
 
+    [GeneratedRegex(@"/Type\s*/Page[^s]")]
+    private static partial Regex PdfPageObjectRegex();
+
     private static int CountPages(string path)
     {
         string text = File.ReadAllText(path, Encoding.Latin1);
-        return Regex.Matches(text, @"/Type\s*/Page[^s]").Count;
+        return PdfPageObjectRegex().Count(text);
     }
 
     /// <summary>

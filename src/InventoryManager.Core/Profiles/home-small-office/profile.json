@@ -1,0 +1,352 @@
+{
+  "key": "home-small-office",
+  "name": "Home & Small Office",
+  "description": "Workstations, monitors, peripherals, networking hardware, printers and toner, cables and docks, stationery, filing and archive supplies, desk ergonomics, and office pantry consumables.",
+  "displayOrder": 16,
+  "itemTypes": [
+    {
+      "name": "Computers, Laptops and Workstations",
+      "kind": "Equipment",
+      "displayOrder": 1700,
+      "iconKey": "laptop",
+      "fields": [
+        { "name": "Asset tag", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "CPU / RAM / Storage", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Operating system", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Assigned user", "fieldType": "String", "displayOrder": 5 },
+        { "name": "Purchase date", "fieldType": "String", "displayOrder": 6, "helpText": "YYYY-MM-DD" },
+        { "name": "Warranty expiry", "fieldType": "String", "displayOrder": 7, "helpText": "YYYY-MM-DD" },
+        { "name": "Unit cost", "fieldType": "Number", "displayOrder": 8 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 9 }
+      ]
+    },
+    {
+      "name": "Monitors and Display Arms",
+      "kind": "Equipment",
+      "displayOrder": 1701,
+      "iconKey": "desktop-monitor",
+      "fields": [
+        { "name": "Asset tag", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Screen size (in)", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Resolution and inputs", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Mount type", "fieldType": "String", "displayOrder": 5, "helpText": "Desk stand, VESA arm, or wall mount" },
+        { "name": "Warranty expiry", "fieldType": "String", "displayOrder": 6, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Keyboards, Mice and Input Peripherals",
+      "kind": "Equipment",
+      "displayOrder": 1702,
+      "iconKey": "keyboard-mouse",
+      "fields": [
+        { "name": "Peripheral type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Keyboard, mouse, trackpad, webcam, headset" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Connection", "fieldType": "String", "displayOrder": 3, "helpText": "Wired USB, Bluetooth, or 2.4 GHz dongle" },
+        { "name": "Assigned user", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Docks, Hubs, Chargers and Power Bricks",
+      "kind": "Equipment",
+      "displayOrder": 1703,
+      "iconKey": "power-dock",
+      "fields": [
+        { "name": "Device type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. USB-C dock, laptop charger, surge strip, UPS" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Wattage (W)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Connector or ports", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Networking, Routers and Wi-Fi Hardware",
+      "kind": "Equipment",
+      "displayOrder": 1704,
+      "iconKey": "network-router",
+      "fields": [
+        { "name": "Device type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Router, switch, access point, modem, patch panel" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial or MAC address", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Port speed or Wi-Fi spec", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Management IP or VLAN", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Warranty expiry", "fieldType": "String", "displayOrder": 5, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 6 }
+      ]
+    },
+    {
+      "name": "External Drives, NAS and Backup Media",
+      "kind": "Equipment",
+      "displayOrder": 1705,
+      "iconKey": "hard-drive",
+      "fields": [
+        { "name": "Media type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. External SSD, NAS HDD, USB flash drive, optical" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Capacity (GB)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Interface", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Encryption or backup role", "fieldType": "String", "displayOrder": 5 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 6 }
+      ]
+    },
+    {
+      "name": "Printers, Scanners and Shredders",
+      "kind": "Equipment",
+      "displayOrder": 1706,
+      "iconKey": "office-printer",
+      "fields": [
+        { "name": "Device type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Laser printer, inkjet, document scanner, shredder, laminator" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Consumable code", "fieldType": "String", "displayOrder": 3, "helpText": "e.g. Toner or drum cartridge code" },
+        { "name": "Network or IP address", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Warranty expiry", "fieldType": "String", "displayOrder": 5, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 6 }
+      ]
+    },
+    {
+      "name": "Ink, Toner and Printer Consumables",
+      "kind": "Equipment",
+      "displayOrder": 1707,
+      "iconKey": "toner-cartridge",
+      "fields": [
+        { "name": "Cartridge or drum code", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Colour", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. Black, Cyan, Magenta, Yellow, Multipack" },
+        { "name": "Compatible printer", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Original or compatible", "fieldType": "String", "displayOrder": 3, "helpText": "OEM or third-party" },
+        { "name": "Page yield", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 5 },
+        { "name": "Unit cost", "fieldType": "Number", "displayOrder": 6 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Office Paper, Envelopes and Notebooks",
+      "kind": "Equipment",
+      "displayOrder": 1708,
+      "iconKey": "paper-ream",
+      "fields": [
+        { "name": "Paper or stationery type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. A4 copier paper, photo paper, envelopes, pads" },
+        { "name": "Size and weight", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. A4 80 gsm, C5, DL" },
+        { "name": "Pack or sheet count", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Pens, Markers and Desk Stationery",
+      "kind": "Equipment",
+      "displayOrder": 1709,
+      "iconKey": "desk-pen",
+      "fields": [
+        { "name": "Supply type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Ballpoint pens, whiteboard markers, sticky notes, staples, clips" },
+        { "name": "Colour or size", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Binders, Folders and Filing Supplies",
+      "kind": "Equipment",
+      "displayOrder": 1710,
+      "iconKey": "file-folder",
+      "fields": [
+        { "name": "Supply type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Lever arch file, suspension folder, poly pockets, dividers" },
+        { "name": "Paper size", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. A4, Foolscap, Letter" },
+        { "name": "Colour or spine width", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Office Cables, Adapters and Patch Leads",
+      "kind": "Equipment",
+      "displayOrder": 1711,
+      "iconKey": "patch-cable",
+      "fields": [
+        { "name": "Cable or adapter type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. USB-C, HDMI, DisplayPort, Cat6 Ethernet, IEC power" },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Spec or speed", "fieldType": "String", "displayOrder": 2, "helpText": "e.g. 100W PD, HDMI 2.1, Cat6a" },
+        { "name": "Colour", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Office Chairs, Desk Furniture and Ergonomics",
+      "kind": "Equipment",
+      "displayOrder": 1712,
+      "iconKey": "office-chair",
+      "fields": [
+        { "name": "Item type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Task chair, standing desk, footrest, monitor riser, desk lamp" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Assigned workstation", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Purchase date", "fieldType": "String", "displayOrder": 3, "helpText": "YYYY-MM-DD" },
+        { "name": "Warranty expiry", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Cleaning, Breakroom and Office Essentials",
+      "kind": "Equipment",
+      "displayOrder": 1713,
+      "iconKey": "coffee-cup",
+      "fields": [
+        { "name": "Supply type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Screen wipes, compressed air, coffee pods, tissues, batteries" },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Pack size", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Workstation or Desk",
+      "displayOrder": 1700,
+      "iconKey": "office-desk",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Assigned user", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Room or zone", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Filing Cabinet",
+      "displayOrder": 1701,
+      "iconKey": "filing-cabinet",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Drawer count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Lock or key ref", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Retention or category", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Server or Network Rack",
+      "displayOrder": 1702,
+      "iconKey": "server-rack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Rack size (U)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Stationery Cupboard",
+      "displayOrder": 1703,
+      "iconKey": "supply-cupboard",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Cable and Tech Organizer",
+      "displayOrder": 1704,
+      "iconKey": "cable-organizer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Category", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Archive Box or Banker Box",
+      "displayOrder": 1705,
+      "iconKey": "archive-box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Year or retention period", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Contents summary", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Destroy after", "fieldType": "String", "displayOrder": 3, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "IT Spares and Loaner Locker",
+      "displayOrder": 1706,
+      "iconKey": "it-locker",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Lock or key ref", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "storage-bin",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Cabinet or Cupboard",
+      "displayOrder": 9,
+      "iconKey": "cabinet",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Rack",
+      "displayOrder": 10,
+      "iconKey": "rack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

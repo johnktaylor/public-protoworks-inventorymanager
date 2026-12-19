@@ -20,6 +20,12 @@ public sealed class Container
     /// <summary>Null only for Root. Every other container has exactly one parent.</summary>
     public Guid? ParentContainerId { get; set; }
 
+    public VirtualGroupingMode VirtualGroupingMode { get; set; } = VirtualGroupingMode.Inherit;
+
+    public ContainerItemSortField ItemSortField { get; set; } = ContainerItemSortField.Inherit;
+
+    public ContainerSortDirection ItemSortDirection { get; set; } = ContainerSortDirection.Inherit;
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

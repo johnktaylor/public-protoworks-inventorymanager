@@ -187,16 +187,17 @@ public sealed class DomainTreeTests : DatabaseTest
         Assert.Equal(source, await Db.GetContainerOfItemAsync(item));
     }
 
-    public static IEnumerable<object[]> ReservedMoveTargets()
-    {
-        yield return new object[] { ReservedContainers.MainId };
-        yield return new object[] { ReservedContainers.UnallocatedId };
-    }
+    public static TheoryData<string> ReservedMoveTargets() =>
+    [
+        ReservedContainers.MainId.ToString("D"),
+        ReservedContainers.UnallocatedId.ToString("D"),
+    ];
 
     [Theory]
     [MemberData(nameof(ReservedMoveTargets))]
-    public async Task MoveItem_ToAReservedContainer_ChangesOnlyItsContainerAndTimestamp(Guid targetId)
+    public async Task MoveItem_ToAReservedContainer_ChangesOnlyItsContainerAndTimestamp(string targetIdText)
     {
+        Guid targetId = Guid.Parse(targetIdText);
         Guid source = await Db.AddContainerAsync("Source", ReservedContainers.MainId);
         Guid item = await Db.AddItemAsync("Beans", source);
         NodeDetails created = await Db.GetNodeAsync(item);

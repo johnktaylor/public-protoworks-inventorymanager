@@ -34,4 +34,6 @@ public interface IInventoryProfileCatalog
     string? GetDefaultItemIconKey(string typeName);
 
     string? GetDefaultContainerIconKey(string typeName);
+
+    string? ResolveKeywordIconKey(string typeName);
 }

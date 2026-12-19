@@ -7,17 +7,15 @@ namespace InventoryManager.Data.Infrastructure;
 /// known database directories and private external-import copies under the
 /// system temp folder. Cleanup is best effort and never throws into startup.
 /// </summary>
-public static class TemporaryFiles
+public static partial class TemporaryFiles
 {
     // Matches exactly what the exporter writes: "<destination>.tmp-<32 hex>".
     // Anything else in the directory belongs to the user.
-    private static readonly Regex ExportTempPattern = new(
-        @"\.tmp-[0-9a-f]{32}\z",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    [GeneratedRegex(@"\.tmp-[0-9a-f]{32}\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ExportTempPattern();
 
-    private static readonly Regex BackupPartialPattern = new(
-        @"\.bak-\d{17}(?:-\d+)?\.partial\z",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"\.bak-\d{17}(?:-\d+)?\.partial(?:-[0-9a-fA-F]{32})?\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex BackupPartialPattern();
 
     public static void CleanStaleTransferFiles(
         IEnumerable<string> databasePaths,
@@ -108,8 +106,8 @@ public static class TemporaryFiles
             {
                 string fileName = Path.GetFileName(file);
 
-                if (!ExportTempPattern.IsMatch(fileName) &&
-                    !BackupPartialPattern.IsMatch(fileName))
+                if (!ExportTempPattern().IsMatch(fileName) &&
+                    !BackupPartialPattern().IsMatch(fileName))
                 {
                     continue;
                 }

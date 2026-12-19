@@ -6,7 +6,7 @@ import { currentUser } from "./mocks/fixtures";
 import { noContent, problem } from "./mocks/http";
 import { server } from "./mocks/server";
 import { installWorkspace } from "./mocks/workspace";
-import { renderApp, renderSignedIn } from "./helpers/renderApp";
+import { openHeaderControls, renderApp, renderSignedIn } from "./helpers/renderApp";
 
 function anonymousSession(): void {
   server.use(
@@ -16,11 +16,12 @@ function anonymousSession(): void {
   );
 }
 
-async function signIn(userName: string, password: string): Promise<void> {
+async function signIn(userName: string, password: string) {
   const user = userEvent.setup();
   await user.type(await screen.findByRole("textbox", { name: "User name" }), userName);
   await user.type(screen.getByLabelText(/^Password/), password);
   await user.click(screen.getByRole("button", { name: "Sign in" }));
+  return user;
 }
 
 describe("authentication", () => {
@@ -50,11 +51,12 @@ describe("authentication", () => {
     );
     renderApp();
 
-    await signIn("steward", "correct horse battery staple");
+    const user = await signIn("steward", "correct horse battery staple");
 
-    expect(await screen.findByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(await screen.findByRole("region", { name: "Containers" })).toBeInTheDocument();
     expect(screen.getByText("steward")).toBeInTheDocument();
+    await openHeaderControls(user);
+    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(loginBodies).toEqual([
       { userName: "steward", password: "correct horse battery staple" },
     ]);
@@ -111,6 +113,7 @@ describe("authentication", () => {
       ],
     });
 
+    await openHeaderControls(user);
     await user.click(screen.getByRole("button", { name: "Log out" }));
 
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
@@ -126,6 +129,7 @@ describe("authentication", () => {
       ],
     });
 
+    await openHeaderControls(user);
     await user.click(screen.getByRole("button", { name: "Log out" }));
 
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
@@ -135,6 +139,7 @@ describe("authentication", () => {
 describe("change password", () => {
   async function openChangePassword() {
     const user = await renderSignedIn();
+    await openHeaderControls(user);
     await user.click(screen.getByRole("button", { name: "Change password" }));
     return {
       user,
@@ -152,6 +157,7 @@ describe("change password", () => {
         }),
       ],
     });
+    await openHeaderControls(user);
     await user.click(screen.getByRole("button", { name: "Change password" }));
     const dialog = screen.getByRole("dialog", { name: "Change password" });
 
@@ -173,6 +179,7 @@ describe("change password", () => {
         }),
       ],
     });
+    await openHeaderControls(user);
     await user.click(screen.getByRole("button", { name: "Change password" }));
     const dialog = screen.getByRole("dialog", { name: "Change password" });
 
@@ -219,7 +226,7 @@ describe("change password", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "The current password is incorrect.",
     );
-    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Controls/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
@@ -243,17 +250,14 @@ describe("change password", () => {
   });
 
   it("confirms a successful change and sends exactly the documented body", async () => {
+    const { user, dialog } = await openChangePassword();
     const sent: unknown[] = [];
-    const user = await renderSignedIn({
-      handlers: [
-        http.post("/api/auth/change-password", async ({ request }) => {
-          sent.push(await request.json());
-          return noContent();
-        }),
-      ],
-    });
-    await user.click(screen.getByRole("button", { name: "Change password" }));
-    const dialog = screen.getByRole("dialog", { name: "Change password" });
+    server.use(
+      http.post("/api/auth/change-password", async ({ request }) => {
+        sent.push(await request.json());
+        return noContent();
+      }),
+    );
 
     await user.type(within(dialog).getByLabelText(/^Current password/), "old-password");
     await user.type(within(dialog).getByLabelText(/^New password/), "new-password-one");

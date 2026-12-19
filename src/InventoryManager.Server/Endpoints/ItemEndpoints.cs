@@ -19,6 +19,7 @@ internal static class ItemEndpoints
         endpoints.MapPut("/api/items/{id:guid}", UpdateAsync);
         endpoints.MapDelete("/api/items/{id:guid}", DeleteAsync);
         endpoints.MapPost("/api/items/{id:guid}/move", MoveAsync);
+        endpoints.MapPost("/api/items/{id:guid}/duplicate", DuplicateAsync);
     }
 
     private static async Task<IResult> CreateAsync(
@@ -147,6 +148,25 @@ internal static class ItemEndpoints
 
         await inventory.MoveItemAsync(id, request.ContainerId, cancellationToken);
         return Results.NoContent();
+    }
+
+    private static async Task<IResult> DuplicateAsync(
+        Guid id,
+        HttpContext context,
+        IInventoryService inventory,
+        ITreeQueryService tree,
+        CancellationToken cancellationToken)
+    {
+        DuplicateNodeDto? request =
+            await JsonRequest.ReadOptionalAsync<DuplicateNodeDto>(context, cancellationToken);
+
+        if (await FindItemAsync(id, tree, cancellationToken) is null)
+        {
+            return ApiResults.NotFound("The item was not found.");
+        }
+
+        Guid copyId = await inventory.DuplicateItemAsync(id, request?.Name, cancellationToken);
+        return Results.Created($"/api/nodes/{copyId:D}", new CreatedNodeDto(copyId));
     }
 
     private static async Task<NodeDetails?> FindItemAsync(

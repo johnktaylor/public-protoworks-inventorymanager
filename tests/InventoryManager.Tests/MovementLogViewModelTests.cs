@@ -272,7 +272,6 @@ public sealed class MovementLogViewModelTests : DatabaseTest
         Assert.True(viewModel.HasFilter);
         Assert.True(viewModel.IsSubtreeScope);
         Assert.Equal(subtreeId, viewModel.SubtreeContainerId);
-        Assert.Null(viewModel.ScopeNodeId);
         Assert.Equal(
             $"Moves into or out of Kitchen and its current subcontainers · {subtreeId:D}",
             viewModel.FilterText);
@@ -328,7 +327,7 @@ public sealed class MovementLogViewModelTests : DatabaseTest
         await WaitForLoadAsync(viewModel);
         Assert.True(viewModel.IsSubtreeScope);
         Assert.Equal(subtreeId, viewModel.SubtreeContainerId);
-        Assert.Equal(nodeId, viewModel.ScopeNodeId);
+        Assert.Equal(nodeId, log.Queries[0].NodeId);
 
         await viewModel.ClearFilterCommand.ExecuteAsync(null);
         await WaitForLoadAsync(viewModel);
@@ -336,7 +335,6 @@ public sealed class MovementLogViewModelTests : DatabaseTest
         Assert.False(viewModel.HasFilter);
         Assert.False(viewModel.IsSubtreeScope);
         Assert.Null(viewModel.SubtreeContainerId);
-        Assert.Null(viewModel.ScopeNodeId);
         Assert.Equal("All nodes", viewModel.FilterText);
         Assert.Null(log.Queries[^1].NodeId);
         Assert.Null(log.Queries[^1].SubtreeContainerId);

@@ -5,7 +5,12 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { FormField } from "../components/FormField";
 import { useAuth } from "./useAuth";
 
-export function LoginScreen() {
+export interface LoginScreenProps {
+  canInstall?: boolean;
+  onInstall?: () => void;
+}
+
+export function LoginScreen({ canInstall = false, onInstall }: LoginScreenProps = {}) {
   const { login } = useAuth();
   const userNameId = useId();
   const passwordId = useId();
@@ -83,6 +88,17 @@ export function LoginScreen() {
         <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>
           {isSubmitting ? "Signing in…" : "Sign in"}
         </button>
+
+        {canInstall && onInstall !== undefined && (
+          <button
+            type="button"
+            className="btn btn-block auth-install-btn"
+            disabled={isSubmitting}
+            onClick={onInstall}
+          >
+            Install app
+          </button>
+        )}
       </form>
     </main>
   );

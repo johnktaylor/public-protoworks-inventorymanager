@@ -22,7 +22,7 @@ public static class NameRules
     /// The replacement <see cref="ToDisplaySafeText"/> stores in place of a
     /// control or format character.
     /// </summary>
-    private const string ReplacementCharacter = "\uFFFD";
+    private const char ReplacementCharacter = '\uFFFD';
 
     public static string NormalizeNodeName(string? name) =>
         Normalize(name, MaxNodeNameLength, "Name");
@@ -47,7 +47,7 @@ public static class NameRules
         Normalize(name?.Normalize(NormalizationForm.FormC), MaxUserNameLength, "User name");
 
     /// <summary>
-    /// Builds the default name for a duplicate. The source name is truncated
+    /// Builds the default name for a container duplicate. The source name is truncated
     /// when needed so appending the suffix never exceeds the node-name limit.
     /// </summary>
     public static string CreateCopyName(string sourceName)

@@ -491,7 +491,7 @@ public sealed class HeadlessMainWindow : IAsyncDisposable
         }
     }
 
-    public ToggleButton FindExpandChevron(TreeViewItem item)
+    public static ToggleButton FindExpandChevron(TreeViewItem item)
     {
         item.ApplyTemplate();
 

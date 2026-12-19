@@ -16,6 +16,7 @@ public static class InventoryProfileLoader
     public const int MaxExternalProfileFiles = 64;
     public const int MaxTypesPerProfile = 200;
     public const int MaxFieldsPerType = 50;
+    public const int MaxAliasesPerType = 16;
     public const int MaxTotalExternalTypes = 500;
     public const int MaxTotalExternalFields = 5_000;
     public const int MaxProfileKeyLength = DatabaseSettings.MaxProfileKeyLength;
@@ -306,6 +307,7 @@ public static class InventoryProfileLoader
         int totalExternalTypes = 0;
         int totalExternalFields = 0;
         int totalExternalIcons = 0;
+        int totalExternalKeywords = 0;
         int parsedExternalIcons = 0;
 
         foreach (string profileDirectory in profileDirectories)
@@ -387,6 +389,7 @@ public static class InventoryProfileLoader
                 int profileTypes = CountTypes(profile);
                 int profileFields = CountFields(profile);
                 int profileIconCount = profile.Icons.Count;
+                int profileKeywords = CountKeywords(profile);
 
                 if (totalExternalTypes + profileTypes > MaxTotalExternalTypes)
                 {
@@ -406,10 +409,17 @@ public static class InventoryProfileLoader
                         $"External profiles exceed the cumulative limit of {ProfileIconLoader.MaxTotalExternalIcons} icons.");
                 }
 
+                if (totalExternalKeywords + profileKeywords > ProfileIconLoader.MaxTotalExternalKeywords)
+                {
+                    throw new InventoryRuleException(
+                        $"External profiles exceed the cumulative limit of {ProfileIconLoader.MaxTotalExternalKeywords} keywords.");
+                }
+
                 keys.Add(profile.Key);
                 totalExternalTypes += profileTypes;
                 totalExternalFields += profileFields;
                 totalExternalIcons += profileIconCount;
+                totalExternalKeywords += profileKeywords;
                 profiles.Add(profile);
             }
             catch (InventoryRuleException exception)
@@ -454,6 +464,21 @@ public static class InventoryProfileLoader
         foreach (ProfileContainerTypeDefinition type in profile.ContainerTypes)
         {
             count += type.Fields.Count;
+        }
+
+        return count;
+    }
+
+    internal static int CountKeywords(InventoryProfileDefinition profile)
+    {
+        int count = 0;
+
+        foreach (ProfileIconDefinition icon in profile.Icons)
+        {
+            if (icon.Keywords is not null)
+            {
+                count += icon.Keywords.Count;
+            }
         }
 
         return count;
@@ -692,6 +717,11 @@ public static class InventoryProfileLoader
                 "item-field-definition",
                 typeName,
                 typeDoc.Fields);
+            string[] aliases = ValidateAliases(
+                typeName,
+                key,
+                typeDoc.Aliases,
+                rejectReservedContentNames: true);
 
             itemTypes.Add(new ProfileItemTypeDefinition(
                 StableIds.Create("item-type", typeName),
@@ -701,7 +731,8 @@ public static class InventoryProfileLoader
                 iconKey,
                 isBuiltIn,
                 fields,
-                [key]));
+                [key],
+                aliases));
         }
 
         List<ProfileContainerTypeDefinition> containerTypes = [];
@@ -738,6 +769,11 @@ public static class InventoryProfileLoader
                 "container-field-definition",
                 typeName,
                 typeDoc.Fields);
+            string[] aliases = ValidateAliases(
+                typeName,
+                key,
+                typeDoc.Aliases,
+                rejectReservedContentNames: false);
 
             containerTypes.Add(new ProfileContainerTypeDefinition(
                 StableIds.Create("container-type", typeName),
@@ -746,7 +782,8 @@ public static class InventoryProfileLoader
                 iconKey,
                 isBuiltIn,
                 fields,
-                [key]));
+                [key],
+                aliases));
         }
 
         IReadOnlyList<ProfileIconDefinition> icons = profileIcons is null || profileIcons.Count == 0
@@ -769,7 +806,7 @@ public static class InventoryProfileLoader
         };
     }
 
-    private static IReadOnlyList<BuiltInFieldDefinition> ValidateFields(
+    private static List<BuiltInFieldDefinition> ValidateFields(
         string stableCategory,
         string ownerName,
         List<FieldDocument>? fieldDocs)
@@ -839,6 +876,62 @@ public static class InventoryProfileLoader
         }
 
         return fields;
+    }
+
+    private static string[] ValidateAliases(
+        string ownerName,
+        string profileKey,
+        List<string?>? rawAliases,
+        bool rejectReservedContentNames)
+    {
+        if (rawAliases is null || rawAliases.Count == 0)
+        {
+            return [];
+        }
+
+        if (rawAliases.Count > MaxAliasesPerType)
+        {
+            throw new InventoryRuleException(
+                $"Type '{ownerName}' defines more than {MaxAliasesPerType} aliases.");
+        }
+
+        List<string> aliases = new(rawAliases.Count);
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string? rawAlias in rawAliases)
+        {
+            string alias = NameRules.NormalizeTypeName(rawAlias);
+
+            if (rejectReservedContentNames && IsReservedContentTypeName(alias))
+            {
+                throw new InventoryRuleException(
+                    $"Item type '{ownerName}' in profile '{profileKey}' cannot use reserved content type name '{alias}' as an alias.");
+            }
+
+            if (!rejectReservedContentNames &&
+                (string.Equals(alias, ReservedContainerTypes.RootName, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(alias, ReservedContainerTypes.UnallocatedName, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InventoryRuleException(
+                    $"Container type '{ownerName}' in profile '{profileKey}' cannot use reserved system name '{alias}' as an alias.");
+            }
+
+            if (string.Equals(alias, ownerName, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InventoryRuleException(
+                    $"Type '{ownerName}' in profile '{profileKey}' cannot list itself as an alias.");
+            }
+
+            if (!seen.Add(alias))
+            {
+                throw new InventoryRuleException(
+                    $"Type '{ownerName}' in profile '{profileKey}' defines duplicate alias '{alias}'.");
+            }
+
+            aliases.Add(alias);
+        }
+
+        return aliases.ToArray();
     }
 
     private static string? ValidateOptionalIconKey(
@@ -990,6 +1083,8 @@ public static class InventoryProfileLoader
 
         public string? IconKey { get; init; }
 
+        public List<string?>? Aliases { get; init; }
+
         public List<FieldDocument>? Fields { get; init; }
     }
 
@@ -1000,6 +1095,8 @@ public static class InventoryProfileLoader
         public int? DisplayOrder { get; init; }
 
         public string? IconKey { get; init; }
+
+        public List<string?>? Aliases { get; init; }
 
         public List<FieldDocument>? Fields { get; init; }
     }

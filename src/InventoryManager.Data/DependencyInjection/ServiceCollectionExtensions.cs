@@ -36,9 +36,12 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IInventoryService, InventoryService>();
         services.AddTransient<IInventoryTypeService, InventoryTypeService>();
         services.AddTransient<IDatabaseProfileService, DatabaseProfileService>();
+        services.AddTransient<IVirtualGroupingService, VirtualGroupingService>();
+        services.AddTransient<IItemSortService, ItemSortService>();
         services.AddTransient<IItemAttachmentService, ItemAttachmentService>();
         services.AddTransient<IInventoryExportService, JsonLinesExportService>();
         services.AddTransient<IInventoryImportService, InventoryImportService>();
+        services.AddTransient<IDatabaseBackupService, DatabaseBackupService>();
         services.AddTransient<IInventoryReportService, InventoryReportService>();
         services.AddTransient<IMovementLogService, MovementLogService>();
         services.AddTransient<IAppUserService, AppUserService>();

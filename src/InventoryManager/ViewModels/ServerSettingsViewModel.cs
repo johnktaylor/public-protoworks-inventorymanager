@@ -40,6 +40,7 @@ public sealed partial class ServerSettingsViewModel : ObservableObject
         _ = LoadAsync();
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public IReadOnlyList<ServerBindChoice> BindChoices => ServerBindCatalog.All;
 
     public event Action? CloseRequested;
@@ -63,36 +64,36 @@ public sealed partial class ServerSettingsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowCleartextWarning))]
-    private bool _enableServer;
+    public partial bool EnableServer { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowCleartextWarning))]
-    private ServerBindChoice _selectedBind = ServerBindCatalog.Loopback;
+    public partial ServerBindChoice SelectedBind { get; set; } = ServerBindCatalog.Loopback;
 
     /// <summary>Editable as a decimal because the numeric input binds to one.</summary>
     [ObservableProperty]
-    private decimal? _port = ServerSettings.DefaultPort;
+    public partial decimal? Port { get; set; } = ServerSettings.DefaultPort;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowCleartextWarning))]
-    private bool _useHttps;
+    public partial bool UseHttps { get; set; }
 
     [ObservableProperty]
-    private string? _certificatePath;
+    public partial string? CertificatePath { get; set; }
 
     [ObservableProperty]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    private string _statusText = "Stopped";
+    public partial string StatusText { get; set; } = "Stopped";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUrls))]
-    private string _urlsText = string.Empty;
+    public partial string UrlsText { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
+    public partial string? ErrorMessage { get; set; }
 
     [RelayCommand]
     private async Task BrowseCertificateAsync()

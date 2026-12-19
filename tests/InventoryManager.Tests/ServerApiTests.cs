@@ -78,18 +78,26 @@ public sealed class ServerApiTests : DatabaseTest
     [InlineData("GET", "/api/auth/me")]
     [InlineData("GET", "/api/types")]
     [InlineData("PUT", "/api/database/profile")]
+    [InlineData("PUT", "/api/database/virtual-grouping")]
+    [InlineData("PUT", "/api/database/item-sort")]
     [InlineData("GET", "/api/containers")]
     [InlineData("GET", "/api/nodes/5d0b1a8e-0f6a-4f1e-9c3b-000000000002")]
     [InlineData("GET", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/children")]
+    [InlineData("GET", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/children-view")]
     [InlineData("GET", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/path")]
     [InlineData("POST", "/api/containers")]
     [InlineData("PUT", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002")]
+    [InlineData("PUT", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/virtual-grouping")]
+    [InlineData("PUT", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/item-sort")]
     [InlineData("DELETE", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002?mode=cascade")]
     [InlineData("POST", "/api/items")]
     [InlineData("PUT", "/api/items/5d0b1a8e-0f6a-4f1e-9c3b-000000000002")]
     [InlineData("DELETE", "/api/items/5d0b1a8e-0f6a-4f1e-9c3b-000000000002")]
     [InlineData("POST", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/move")]
+    [InlineData("POST", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/virtual-groups/move")]
+    [InlineData("POST", "/api/containers/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/duplicate")]
     [InlineData("POST", "/api/items/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/move")]
+    [InlineData("POST", "/api/items/5d0b1a8e-0f6a-4f1e-9c3b-000000000002/duplicate")]
     [InlineData("POST", "/api/auth/change-password")]
     public async Task ProtectedEndpoints_WithoutASession_Return401(string method, string path)
     {
@@ -415,10 +423,12 @@ public sealed class ServerApiTests : DatabaseTest
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
         Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
-        Assert.Contains(
-            "default-src 'self'",
-            response.Headers.GetValues("Content-Security-Policy").Single(),
-            StringComparison.Ordinal);
+        string csp = response.Headers.GetValues("Content-Security-Policy").Single();
+        Assert.Contains("default-src 'self'", csp, StringComparison.Ordinal);
+        Assert.Contains("style-src 'self'", csp, StringComparison.Ordinal);
+        Assert.DoesNotContain("'unsafe-inline'", csp, StringComparison.Ordinal);
+        Assert.Contains("worker-src 'self'", csp, StringComparison.Ordinal);
+        Assert.Contains("manifest-src 'self'", csp, StringComparison.Ordinal);
         Assert.Equal(
             "same-origin",
             response.Headers.GetValues("Cross-Origin-Resource-Policy").Single());
@@ -527,6 +537,73 @@ public sealed class ServerApiTests : DatabaseTest
         Assert.Equal(ReservedContainers.UnallocatedName, unallocated.Path);
         Assert.False(unallocated.CanEdit);
         Assert.False(unallocated.CanMove);
+        Assert.False(main.CanDuplicate);
+        Assert.False(unallocated.CanDuplicate);
+    }
+
+    [Fact]
+    public async Task CanDuplicateFlags_ReflectReservedContainersOrdinaryContainersAndItems()
+    {
+        Guid box = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        Guid item = await Db.AddItemAsync("Beans", box);
+        Guid note = await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Note",
+            TestInventory.ItemTypeId("Note"),
+            box,
+            0,
+            null,
+            null,
+            [],
+            NoteText: "hello"));
+        Guid list = await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Checklist",
+            TestInventory.ItemTypeId("List"),
+            box,
+            0,
+            null,
+            null,
+            [],
+            ListEntries: [new ItemListEntryInput(null, "Step 1", false)]));
+        ItemAttachmentView attachment = await Db.Attachments.AddAsync(
+            box,
+            "plan.txt",
+            "text/plain",
+            new MemoryStream("payload"u8.ToArray()));
+
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        Assert.False((await GetNodeAsync(harness, ReservedContainers.RootId)).CanDuplicate);
+        Assert.False((await GetNodeAsync(harness, ReservedContainers.MainId)).CanDuplicate);
+        Assert.False((await GetNodeAsync(harness, ReservedContainers.UnallocatedId)).CanDuplicate);
+        Assert.True((await GetNodeAsync(harness, box)).CanDuplicate);
+        Assert.True((await GetNodeAsync(harness, item)).CanDuplicate);
+        Assert.True((await GetNodeAsync(harness, note)).CanDuplicate);
+        Assert.True((await GetNodeAsync(harness, list)).CanDuplicate);
+        Assert.True((await GetNodeAsync(harness, attachment.Id)).CanDuplicate);
+
+        List<ContainerChoiceResponse> choices =
+            await JsonTestOptions.ReadAsync<List<ContainerChoiceResponse>>(
+                await harness.Client.GetAsync("/api/containers"));
+        Assert.False(Assert.Single(choices, c => c.Id == ReservedContainers.MainId).CanDuplicate);
+        Assert.False(Assert.Single(choices, c => c.Id == ReservedContainers.UnallocatedId).CanDuplicate);
+        Assert.True(Assert.Single(choices, c => c.Id == box).CanDuplicate);
+
+        List<NodeSummaryResponse> rootChildren =
+            await JsonTestOptions.ReadAsync<List<NodeSummaryResponse>>(
+                await harness.Client.GetAsync($"/api/containers/{ReservedContainers.RootId:D}/children"));
+        Assert.False(Assert.Single(rootChildren, n => n.Id == ReservedContainers.MainId).CanDuplicate);
+        Assert.False(Assert.Single(rootChildren, n => n.Id == ReservedContainers.UnallocatedId).CanDuplicate);
+
+        List<NodeSummaryResponse> mainChildren =
+            await JsonTestOptions.ReadAsync<List<NodeSummaryResponse>>(
+                await harness.Client.GetAsync($"/api/containers/{ReservedContainers.MainId:D}/children"));
+        Assert.True(Assert.Single(mainChildren, n => n.Id == box).CanDuplicate);
+
+        List<NodeSummaryResponse> boxChildren =
+            await JsonTestOptions.ReadAsync<List<NodeSummaryResponse>>(
+                await harness.Client.GetAsync($"/api/containers/{box:D}/children"));
+        Assert.All(boxChildren, child => Assert.True(child.CanDuplicate));
     }
 
     [Fact]
@@ -969,6 +1046,584 @@ public sealed class ServerApiTests : DatabaseTest
     }
 
     [Fact]
+    public async Task Container_DuplicateWithEmptyBody_DeepCopiesSubtreeAndLeavesSourceUntouched()
+    {
+        Guid box = await Db.AddContainerAsync(
+            "Toolkit",
+            ReservedContainers.MainId,
+            TestInventory.BoxContainerTypeId,
+            [
+                TestInventory.Text(TestInventory.BoxLabelFieldId, "A-01"),
+                TestInventory.Number(TestInventory.BoxVolumeFieldId, 12.5),
+            ]);
+        Guid tray = await Db.AddContainerAsync("Tray", box, TestInventory.ShelfContainerTypeId);
+        Guid battery = await Db.AddItemAsync(
+            "Battery",
+            tray,
+            TestInventory.LightingTypeId,
+            quantity: 4,
+            maintenanceDate: new DateOnly(2027, 8, 1),
+            fieldValues: [TestInventory.Text(TestInventory.LightingModelFieldId, "AA")],
+            minimumQuantity: 2);
+        Guid beans = await Db.AddItemAsync(
+            "Beans",
+            box,
+            TestInventory.CannedFoodTypeId,
+            quantity: 3,
+            expiryDate: new DateOnly(2027, 5, 1),
+            fieldValues: [TestInventory.Text(TestInventory.BrandFieldId, "Acme")],
+            minimumQuantity: 1);
+        Guid note = await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Setup Note",
+            TestInventory.ItemTypeId("Note"),
+            box,
+            0,
+            null,
+            null,
+            [],
+            NoteText: "Keep dry"));
+        Guid list = await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Checks",
+            TestInventory.ItemTypeId("List"),
+            box,
+            0,
+            null,
+            null,
+            [],
+            ListEntries:
+            [
+                new ItemListEntryInput(null, "Inspect seal", true),
+                new ItemListEntryInput(null, "Charge cells", false),
+            ]));
+        byte[] attachmentBytes = Encoding.UTF8.GetBytes("manual pdf bytes");
+        ItemAttachmentView attachment = await Db.Attachments.AddAsync(
+            box,
+            "manual.txt",
+            "text/plain",
+            new MemoryStream(attachmentBytes));
+
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage response =
+            await harness.Client.PostAsync($"/api/containers/{box:D}/duplicate", content: null);
+
+        await AssertStatusAsync(response, HttpStatusCode.Created);
+        Guid copyId = (await JsonTestOptions.ReadAsync<CreatedResponse>(response)).Id;
+        Assert.NotEqual(box, copyId);
+        Assert.Equal($"/api/nodes/{copyId:D}", response.Headers.Location?.OriginalString);
+
+        NodeResponse copiedBox = await GetNodeAsync(harness, copyId);
+        Assert.Equal("Toolkit (copy)", copiedBox.Name);
+        Assert.Equal(ReservedContainers.MainId, copiedBox.ParentContainerId);
+        Assert.Equal(TestInventory.BoxContainerTypeId, copiedBox.TypeId);
+        Assert.Contains(copiedBox.FieldValues, f => f.FieldDefinitionId == TestInventory.BoxLabelFieldId && f.TextValue == "A-01");
+        Assert.Contains(copiedBox.FieldValues, f => f.FieldDefinitionId == TestInventory.BoxVolumeFieldId && f.NumberValue == 12.5);
+
+        List<NodeSummaryResponse> copiedChildren =
+            await JsonTestOptions.ReadAsync<List<NodeSummaryResponse>>(
+                await harness.Client.GetAsync($"/api/containers/{copyId:D}/children"));
+        Assert.Equal(5, copiedChildren.Count);
+
+        NodeSummaryResponse copiedTraySummary = Assert.Single(copiedChildren, n => n.Kind == "Container" && n.Name == "Tray");
+        Assert.NotEqual(tray, copiedTraySummary.Id);
+        List<NodeSummaryResponse> copiedTrayChildren =
+            await JsonTestOptions.ReadAsync<List<NodeSummaryResponse>>(
+                await harness.Client.GetAsync($"/api/containers/{copiedTraySummary.Id:D}/children"));
+        NodeSummaryResponse copiedBatterySummary = Assert.Single(copiedTrayChildren);
+        Assert.NotEqual(battery, copiedBatterySummary.Id);
+        NodeResponse copiedBattery = await GetNodeAsync(harness, copiedBatterySummary.Id);
+        Assert.Equal("Battery", copiedBattery.Name);
+        Assert.Equal(4, copiedBattery.Quantity);
+        Assert.Equal(new DateOnly(2027, 8, 1), copiedBattery.MaintenanceDate);
+        Assert.Contains(copiedBattery.FieldValues, f => f.FieldDefinitionId == TestInventory.LightingModelFieldId && f.TextValue == "AA");
+
+        NodeSummaryResponse copiedBeansSummary = Assert.Single(copiedChildren, n => n.Name == "Beans");
+        Assert.NotEqual(beans, copiedBeansSummary.Id);
+        NodeResponse copiedBeans = await GetNodeAsync(harness, copiedBeansSummary.Id);
+        Assert.Equal(3, copiedBeans.Quantity);
+        Assert.Equal(new DateOnly(2027, 5, 1), copiedBeans.ExpiryDate);
+        Assert.Contains(copiedBeans.FieldValues, f => f.FieldDefinitionId == TestInventory.BrandFieldId && f.TextValue == "Acme");
+
+        NodeSummaryResponse copiedNoteSummary = Assert.Single(copiedChildren, n => n.Name == "Setup Note");
+        Assert.NotEqual(note, copiedNoteSummary.Id);
+        NodeResponse copiedNote = await GetNodeAsync(harness, copiedNoteSummary.Id);
+        Assert.Equal("Keep dry", copiedNote.NoteText);
+
+        NodeSummaryResponse copiedListSummary = Assert.Single(copiedChildren, n => n.Name == "Checks");
+        Assert.NotEqual(list, copiedListSummary.Id);
+        NodeResponse sourceList = await GetNodeAsync(harness, list);
+        NodeResponse copiedList = await GetNodeAsync(harness, copiedListSummary.Id);
+        Assert.NotNull(copiedList.ListEntries);
+        Assert.NotNull(sourceList.ListEntries);
+        Assert.Equal(["Inspect seal", "Charge cells"], copiedList.ListEntries.Select(e => e.Text));
+        Assert.Equal([true, false], copiedList.ListEntries.Select(e => e.IsChecked));
+        Assert.Empty(copiedList.ListEntries.Select(e => e.Id).Intersect(sourceList.ListEntries.Select(e => e.Id)));
+
+        NodeSummaryResponse copiedAttachmentSummary = Assert.Single(copiedChildren, n => n.ItemKind == "Attachment");
+        Assert.NotEqual(attachment.Id, copiedAttachmentSummary.Id);
+        HttpResponseMessage copiedAttachmentRaw = await harness.Client.GetAsync($"/api/nodes/{copiedAttachmentSummary.Id:D}");
+        await AssertStatusAsync(copiedAttachmentRaw, HttpStatusCode.OK);
+        string copiedAttachmentJson = await copiedAttachmentRaw.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(Convert.ToBase64String(attachmentBytes), copiedAttachmentJson, StringComparison.Ordinal);
+        NodeResponse copiedAttachment = await GetNodeAsync(harness, copiedAttachmentSummary.Id);
+        Assert.NotNull(copiedAttachment.Attachment);
+        Assert.Equal("manual.txt", copiedAttachment.Attachment.FileName);
+        Assert.Equal(attachmentBytes.Length, copiedAttachment.Attachment.Length);
+        Assert.Equal(ItemContentRules.ComputeSha256(attachmentBytes), copiedAttachment.Attachment.Sha256);
+
+        using (ItemAttachmentContent content = await Db.Attachments.OpenReadAsync(copiedAttachmentSummary.Id))
+        {
+            using MemoryStream ms = new();
+            await content.Content.CopyToAsync(ms);
+            Assert.Equal(attachmentBytes, ms.ToArray());
+        }
+
+        // Source remains untouched.
+        NodeResponse sourceBox = await GetNodeAsync(harness, box);
+        Assert.Equal("Toolkit", sourceBox.Name);
+        Assert.Equal(5, sourceBox.ChildCount);
+        Assert.Equal("Tray", (await GetNodeAsync(harness, tray)).Name);
+        Assert.Equal("Battery", (await GetNodeAsync(harness, battery)).Name);
+    }
+
+    [Fact]
+    public async Task Container_Duplicate_SupportsExplicitNameEmptyObjectAndNullName()
+    {
+        Guid box = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage custom = await PostJsonAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            new { name = "Custom Name" });
+        await AssertStatusAsync(custom, HttpStatusCode.Created);
+        Guid customId = (await JsonTestOptions.ReadAsync<CreatedResponse>(custom)).Id;
+        Assert.Equal("Custom Name", (await GetNodeAsync(harness, customId)).Name);
+
+        HttpResponseMessage emptyObject = await PostJsonAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            new { });
+        await AssertStatusAsync(emptyObject, HttpStatusCode.Created);
+        Guid emptyObjectId = (await JsonTestOptions.ReadAsync<CreatedResponse>(emptyObject)).Id;
+        Assert.Equal("Box (copy)", (await GetNodeAsync(harness, emptyObjectId)).Name);
+
+        HttpResponseMessage nullName = await PostJsonAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            new { name = (string?)null });
+        await AssertStatusAsync(nullName, HttpStatusCode.Created);
+        Guid nullNameId = (await JsonTestOptions.ReadAsync<CreatedResponse>(nullName)).Id;
+        Assert.Equal("Box (copy)", (await GetNodeAsync(harness, nullNameId)).Name);
+
+        HttpResponseMessage whitespaceName = await PostJsonAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            new { name = "   " });
+        await AssertStatusAsync(whitespaceName, HttpStatusCode.Created);
+        Guid whitespaceNameId = (await JsonTestOptions.ReadAsync<CreatedResponse>(whitespaceName)).Id;
+        Assert.Equal("Box (copy)", (await GetNodeAsync(harness, whitespaceNameId)).Name);
+    }
+
+    [Fact]
+    public async Task Duplicate_WithChunkedTransferEncoding_HandlesValidNonJsonAndEmptyBodies()
+    {
+        Guid box = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        Guid item = await Db.AddItemAsync("Beans", box);
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage validContainer = await PostChunkedAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            """{"name":"Chunked Box"}""",
+            "application/json");
+        await AssertStatusAsync(validContainer, HttpStatusCode.Created);
+        Guid containerCopyId = (await JsonTestOptions.ReadAsync<CreatedResponse>(validContainer)).Id;
+        Assert.Equal("Chunked Box", (await GetNodeAsync(harness, containerCopyId)).Name);
+
+        HttpResponseMessage validItem = await PostChunkedAsync(
+            harness,
+            $"/api/items/{item:D}/duplicate",
+            """{"name":"Chunked Item"}""",
+            "application/json");
+        await AssertStatusAsync(validItem, HttpStatusCode.Created);
+        Guid itemCopyId = (await JsonTestOptions.ReadAsync<CreatedResponse>(validItem)).Id;
+        Assert.Equal("Chunked Item", (await GetNodeAsync(harness, itemCopyId)).Name);
+
+        HttpResponseMessage nonJson = await PostChunkedAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            "{}",
+            "text/plain");
+        await AssertStatusAsync(nonJson, HttpStatusCode.UnsupportedMediaType);
+        await AssertProblemContentTypeAsync(nonJson);
+
+        HttpResponseMessage emptyChunked = await PostChunkedAsync(
+            harness,
+            $"/api/items/{item:D}/duplicate",
+            string.Empty,
+            "application/json");
+        await AssertStatusAsync(emptyChunked, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(emptyChunked);
+    }
+
+    [Theory]
+    [InlineData("5d0b1a8e-0f6a-4f1e-9c3b-000000000001")]
+    [InlineData("5d0b1a8e-0f6a-4f1e-9c3b-000000000002")]
+    [InlineData("5d0b1a8e-0f6a-4f1e-9c3b-000000000003")]
+    public async Task ReservedContainers_CannotBeDuplicated(string id)
+    {
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage response =
+            await harness.Client.PostAsync($"/api/containers/{id}/duplicate", content: null);
+
+        await AssertStatusAsync(response, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(response);
+    }
+
+    [Fact]
+    public async Task Container_Duplicate_RejectsUnknownWrongKindNonJsonAndInvalidBodies()
+    {
+        Guid box = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        Guid item = await Db.AddItemAsync("Beans", box);
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage unknown = await harness.Client.PostAsync(
+            $"/api/containers/{Guid.NewGuid():D}/duplicate",
+            content: null);
+        await AssertStatusAsync(unknown, HttpStatusCode.NotFound);
+        await AssertProblemContentTypeAsync(unknown);
+
+        HttpResponseMessage wrongKind = await harness.Client.PostAsync(
+            $"/api/containers/{item:D}/duplicate",
+            content: null);
+        await AssertStatusAsync(wrongKind, HttpStatusCode.NotFound);
+        await AssertProblemContentTypeAsync(wrongKind);
+
+        HttpResponseMessage nonJson = await harness.Client.PostAsync(
+            $"/api/containers/{box:D}/duplicate",
+            new StringContent("{}", Encoding.UTF8, "text/plain"));
+        await AssertStatusAsync(nonJson, HttpStatusCode.UnsupportedMediaType);
+        await AssertProblemContentTypeAsync(nonJson);
+
+        HttpResponseMessage malformedJson = await harness.Client.PostAsync(
+            $"/api/containers/{box:D}/duplicate",
+            new StringContent("{", Encoding.UTF8, "application/json"));
+        await AssertStatusAsync(malformedJson, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(malformedJson);
+
+        HttpResponseMessage jsonNull = await harness.Client.PostAsync(
+            $"/api/containers/{box:D}/duplicate",
+            new StringContent("null", Encoding.UTF8, "application/json"));
+        await AssertStatusAsync(jsonNull, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(jsonNull);
+
+        HttpResponseMessage unknownMember = await PostJsonAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            new { name = "Copy", extra = true });
+        await AssertStatusAsync(unknownMember, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(unknownMember);
+
+        HttpResponseMessage tooLong = await PostJsonAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            new { name = new string('a', NameRules.MaxNodeNameLength + 1) });
+        await AssertStatusAsync(tooLong, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(tooLong);
+
+        HttpResponseMessage controlChar = await PostJsonAsync(
+            harness,
+            $"/api/containers/{box:D}/duplicate",
+            new { name = "Bad\u0007Name" });
+        await AssertStatusAsync(controlChar, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(controlChar);
+    }
+
+    [Fact]
+    public async Task Item_Duplicate_CopiesOrdinaryNoteListAndAttachmentItemsAndSupportsCustomNames()
+    {
+        Guid box = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        Guid beans = await Db.AddItemAsync(
+            "Beans",
+            box,
+            TestInventory.CannedFoodTypeId,
+            quantity: 4.5,
+            expiryDate: new DateOnly(2027, 3, 15),
+            maintenanceDate: new DateOnly(2027, 6, 1),
+            fieldValues:
+            [
+                TestInventory.Text(TestInventory.BrandFieldId, "Acme"),
+                TestInventory.Number(TestInventory.NetWeightFieldId, 0.4),
+            ],
+            minimumQuantity: 2);
+        Guid note = await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Note",
+            TestInventory.ItemTypeId("Note"),
+            box,
+            0,
+            null,
+            null,
+            [],
+            NoteText: "Line 1\nLine 2"));
+        Guid list = await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Checklist",
+            TestInventory.ItemTypeId("List"),
+            box,
+            0,
+            null,
+            null,
+            [],
+            ListEntries:
+            [
+                new ItemListEntryInput(null, "First", true),
+                new ItemListEntryInput(null, "Second", false),
+            ]));
+        byte[] bytes = Encoding.UTF8.GetBytes("attachment payload");
+        ItemAttachmentView attachment = await Db.Attachments.AddAsync(
+            box,
+            "plan.txt",
+            "text/plain",
+            new MemoryStream(bytes));
+
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        // Ordinary item with empty body
+        HttpResponseMessage beansCopyResp =
+            await harness.Client.PostAsync($"/api/items/{beans:D}/duplicate", content: null);
+        await AssertStatusAsync(beansCopyResp, HttpStatusCode.Created);
+        Guid beansCopyId = (await JsonTestOptions.ReadAsync<CreatedResponse>(beansCopyResp)).Id;
+        Assert.NotEqual(beans, beansCopyId);
+        Assert.Equal($"/api/nodes/{beansCopyId:D}", beansCopyResp.Headers.Location?.OriginalString);
+
+        NodeResponse beansCopy = await GetNodeAsync(harness, beansCopyId);
+        Assert.Equal("Beans", beansCopy.Name);
+        Assert.Equal(box, beansCopy.ParentContainerId);
+        Assert.Equal(TestInventory.CannedFoodTypeId, beansCopy.TypeId);
+        Assert.Equal(4.5, beansCopy.Quantity);
+        Assert.Equal(new DateOnly(2027, 3, 15), beansCopy.ExpiryDate);
+        Assert.Equal(new DateOnly(2027, 6, 1), beansCopy.MaintenanceDate);
+        Assert.Contains(beansCopy.FieldValues, f => f.FieldDefinitionId == TestInventory.BrandFieldId && f.TextValue == "Acme");
+        Assert.Contains(beansCopy.FieldValues, f => f.FieldDefinitionId == TestInventory.NetWeightFieldId && f.NumberValue == 0.4);
+        Assert.Equal(2, (await Db.GetNodeAsync(beansCopyId)).MinimumQuantity);
+
+        // Empty {} and explicit custom name
+        HttpResponseMessage emptyObjResp =
+            await PostJsonAsync(harness, $"/api/items/{beans:D}/duplicate", new { });
+        await AssertStatusAsync(emptyObjResp, HttpStatusCode.Created);
+        Guid emptyObjId = (await JsonTestOptions.ReadAsync<CreatedResponse>(emptyObjResp)).Id;
+        Assert.Equal("Beans", (await GetNodeAsync(harness, emptyObjId)).Name);
+
+        HttpResponseMessage customResp =
+            await PostJsonAsync(harness, $"/api/items/{beans:D}/duplicate", new { name = "Custom Item" });
+        await AssertStatusAsync(customResp, HttpStatusCode.Created);
+        Guid customId = (await JsonTestOptions.ReadAsync<CreatedResponse>(customResp)).Id;
+        Assert.Equal("Custom Item", (await GetNodeAsync(harness, customId)).Name);
+
+        HttpResponseMessage whitespaceResp =
+            await PostJsonAsync(harness, $"/api/items/{beans:D}/duplicate", new { name = "   " });
+        await AssertStatusAsync(whitespaceResp, HttpStatusCode.Created);
+        Guid whitespaceId = (await JsonTestOptions.ReadAsync<CreatedResponse>(whitespaceResp)).Id;
+        Assert.Equal("Beans", (await GetNodeAsync(harness, whitespaceId)).Name);
+
+        // Note item
+        HttpResponseMessage noteCopyResp =
+            await harness.Client.PostAsync($"/api/items/{note:D}/duplicate", content: null);
+        await AssertStatusAsync(noteCopyResp, HttpStatusCode.Created);
+        Guid noteCopyId = (await JsonTestOptions.ReadAsync<CreatedResponse>(noteCopyResp)).Id;
+        NodeResponse noteCopy = await GetNodeAsync(harness, noteCopyId);
+        Assert.Equal("Note", noteCopy.Name);
+        Assert.Equal("Line 1\nLine 2", noteCopy.NoteText);
+
+        // List item
+        HttpResponseMessage listCopyResp =
+            await harness.Client.PostAsync($"/api/items/{list:D}/duplicate", content: null);
+        await AssertStatusAsync(listCopyResp, HttpStatusCode.Created);
+        Guid listCopyId = (await JsonTestOptions.ReadAsync<CreatedResponse>(listCopyResp)).Id;
+        NodeResponse sourceList = await GetNodeAsync(harness, list);
+        NodeResponse listCopy = await GetNodeAsync(harness, listCopyId);
+        Assert.Equal("Checklist", listCopy.Name);
+        Assert.NotNull(sourceList.ListEntries);
+        Assert.NotNull(listCopy.ListEntries);
+        Assert.Equal(["First", "Second"], listCopy.ListEntries.Select(e => e.Text));
+        Assert.Equal([true, false], listCopy.ListEntries.Select(e => e.IsChecked));
+        Assert.Empty(listCopy.ListEntries.Select(e => e.Id).Intersect(sourceList.ListEntries.Select(e => e.Id)));
+
+        // Attachment item (bytes copied server-side, metadata intact, no bytes leaked)
+        HttpResponseMessage attachmentCopyResp =
+            await harness.Client.PostAsync($"/api/items/{attachment.Id:D}/duplicate", content: null);
+        await AssertStatusAsync(attachmentCopyResp, HttpStatusCode.Created);
+        Guid attachmentCopyId = (await JsonTestOptions.ReadAsync<CreatedResponse>(attachmentCopyResp)).Id;
+        Assert.NotEqual(attachment.Id, attachmentCopyId);
+        HttpResponseMessage attachmentCopyGet = await harness.Client.GetAsync($"/api/nodes/{attachmentCopyId:D}");
+        await AssertStatusAsync(attachmentCopyGet, HttpStatusCode.OK);
+        string attachmentJson = await attachmentCopyGet.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(Convert.ToBase64String(bytes), attachmentJson, StringComparison.Ordinal);
+        NodeResponse attachmentCopy = await GetNodeAsync(harness, attachmentCopyId);
+        Assert.Equal("plan.txt", attachmentCopy.Name);
+        Assert.NotNull(attachmentCopy.Attachment);
+        Assert.Equal("plan.txt", attachmentCopy.Attachment.FileName);
+        Assert.Equal("text/plain", attachmentCopy.Attachment.ContentType);
+        Assert.Equal(bytes.Length, attachmentCopy.Attachment.Length);
+        Assert.Equal(ItemContentRules.ComputeSha256(bytes), attachmentCopy.Attachment.Sha256);
+
+        using (ItemAttachmentContent stored = await Db.Attachments.OpenReadAsync(attachmentCopyId))
+        {
+            using MemoryStream ms = new();
+            await stored.Content.CopyToAsync(ms);
+            Assert.Equal(bytes, ms.ToArray());
+        }
+
+        // Source item remains untouched
+        Assert.Equal("Beans", (await GetNodeAsync(harness, beans)).Name);
+        Assert.Equal("Note", (await GetNodeAsync(harness, note)).Name);
+        Assert.Equal("Checklist", (await GetNodeAsync(harness, list)).Name);
+        Assert.Equal("plan.txt", (await GetNodeAsync(harness, attachment.Id)).Name);
+    }
+
+    [Fact]
+    public async Task Item_Duplicate_RejectsWhenContentHeadroomIsFull()
+    {
+        Guid noteBox = await Db.AddContainerAsync("NoteBox", ReservedContainers.MainId);
+        Guid firstNote = Guid.Empty;
+        for (int i = 0; i < ItemContentRules.MaxNoteItemsPerContainer; i++)
+        {
+            Guid id = await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+                $"Note {i}",
+                TestInventory.ItemTypeId("Note"),
+                noteBox,
+                0,
+                null,
+                null,
+                [],
+                NoteText: "text"));
+            if (i == 0)
+            {
+                firstNote = id;
+            }
+        }
+
+        Guid listBox = await Db.AddContainerAsync("ListBox", ReservedContainers.MainId);
+        Guid firstList = Guid.Empty;
+        for (int i = 0; i < ItemContentRules.MaxListItemsPerContainer; i++)
+        {
+            Guid id = await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+                $"List {i}",
+                TestInventory.ItemTypeId("List"),
+                listBox,
+                0,
+                null,
+                null,
+                [],
+                ListEntries: [new ItemListEntryInput(null, "step", false)]));
+            if (i == 0)
+            {
+                firstList = id;
+            }
+        }
+
+        Guid attachmentBox = await Db.AddContainerAsync("AttachmentBox", ReservedContainers.MainId);
+        Guid firstAttachment = Guid.Empty;
+        for (int i = 0; i < ItemContentRules.MaxAttachmentsPerContainer; i++)
+        {
+            ItemAttachmentView view = await Db.Attachments.AddAsync(
+                attachmentBox,
+                $"file-{i}.txt",
+                "text/plain",
+                new MemoryStream("x"u8.ToArray()));
+            if (i == 0)
+            {
+                firstAttachment = view.Id;
+            }
+        }
+
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage noteFull =
+            await harness.Client.PostAsync($"/api/items/{firstNote:D}/duplicate", content: null);
+        await AssertStatusAsync(noteFull, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(noteFull);
+
+        HttpResponseMessage listFull =
+            await harness.Client.PostAsync($"/api/items/{firstList:D}/duplicate", content: null);
+        await AssertStatusAsync(listFull, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(listFull);
+
+        HttpResponseMessage attachmentFull =
+            await harness.Client.PostAsync($"/api/items/{firstAttachment:D}/duplicate", content: null);
+        await AssertStatusAsync(attachmentFull, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(attachmentFull);
+    }
+
+    [Fact]
+    public async Task Item_Duplicate_RejectsUnknownContainerIdNonJsonAndInvalidBodies()
+    {
+        Guid box = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        Guid item = await Db.AddItemAsync("Beans", box);
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage unknown = await harness.Client.PostAsync(
+            $"/api/items/{Guid.NewGuid():D}/duplicate",
+            content: null);
+        await AssertStatusAsync(unknown, HttpStatusCode.NotFound);
+        await AssertProblemContentTypeAsync(unknown);
+
+        HttpResponseMessage wrongKind = await harness.Client.PostAsync(
+            $"/api/items/{box:D}/duplicate",
+            content: null);
+        await AssertStatusAsync(wrongKind, HttpStatusCode.NotFound);
+        await AssertProblemContentTypeAsync(wrongKind);
+
+        HttpResponseMessage nonJson = await harness.Client.PostAsync(
+            $"/api/items/{item:D}/duplicate",
+            new StringContent("{}", Encoding.UTF8, "text/plain"));
+        await AssertStatusAsync(nonJson, HttpStatusCode.UnsupportedMediaType);
+        await AssertProblemContentTypeAsync(nonJson);
+
+        HttpResponseMessage malformedJson = await harness.Client.PostAsync(
+            $"/api/items/{item:D}/duplicate",
+            new StringContent("{", Encoding.UTF8, "application/json"));
+        await AssertStatusAsync(malformedJson, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(malformedJson);
+
+        HttpResponseMessage jsonNull = await harness.Client.PostAsync(
+            $"/api/items/{item:D}/duplicate",
+            new StringContent("null", Encoding.UTF8, "application/json"));
+        await AssertStatusAsync(jsonNull, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(jsonNull);
+
+        HttpResponseMessage unknownMember = await PostJsonAsync(
+            harness,
+            $"/api/items/{item:D}/duplicate",
+            new { name = "Copy", extra = true });
+        await AssertStatusAsync(unknownMember, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(unknownMember);
+
+        HttpResponseMessage tooLong = await PostJsonAsync(
+            harness,
+            $"/api/items/{item:D}/duplicate",
+            new { name = new string('a', NameRules.MaxNodeNameLength + 1) });
+        await AssertStatusAsync(tooLong, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(tooLong);
+
+        HttpResponseMessage controlChar = await PostJsonAsync(
+            harness,
+            $"/api/items/{item:D}/duplicate",
+            new { name = "Bad\u0007Name" });
+        await AssertStatusAsync(controlChar, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(controlChar);
+    }
+
+    [Fact]
     public async Task Children_ReturnContainersAndItems_AndAnItemHasNoChildrenEndpoint()
     {
         Guid box = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
@@ -1076,6 +1731,62 @@ public sealed class ServerApiTests : DatabaseTest
     }
 
     [Fact]
+    public async Task PwaStaticAssets_ServeWithExpectedContentTypesAndCacheHeaders_WhenBuilt()
+    {
+        string webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+        string manifestPath = Path.Combine(webRoot, "manifest.webmanifest");
+        if (!File.Exists(manifestPath))
+        {
+            return;
+        }
+
+        await using WebServerHarness harness = await StartAsync();
+
+        HttpResponseMessage manifestResponse = await harness.Client.GetAsync("/manifest.webmanifest");
+        await AssertStatusAsync(manifestResponse, HttpStatusCode.OK);
+        Assert.Equal("application/manifest+json", manifestResponse.Content.Headers.ContentType?.MediaType);
+        Assert.True(manifestResponse.Headers.CacheControl?.NoCache);
+        using (JsonDocument manifestDoc = JsonDocument.Parse(await manifestResponse.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("standalone", manifestDoc.RootElement.GetProperty("display").GetString());
+            Assert.Equal("/", manifestDoc.RootElement.GetProperty("start_url").GetString());
+            Assert.True(manifestDoc.RootElement.GetProperty("icons").GetArrayLength() > 0);
+        }
+
+        HttpResponseMessage swResponse = await harness.Client.GetAsync("/sw.js");
+        await AssertStatusAsync(swResponse, HttpStatusCode.OK);
+        string? swMediaType = swResponse.Content.Headers.ContentType?.MediaType;
+        Assert.True(
+            swMediaType is "text/javascript" or "application/javascript",
+            $"Expected JS media type but got '{swMediaType}'.");
+        Assert.True(swResponse.Headers.CacheControl?.NoCache);
+        Assert.Equal("/", swResponse.Headers.GetValues("Service-Worker-Allowed").Single());
+
+        HttpResponseMessage iconResponse = await harness.Client.GetAsync("/icons/icon-192.png");
+        await AssertStatusAsync(iconResponse, HttpStatusCode.OK);
+        Assert.Equal("image/png", iconResponse.Content.Headers.ContentType?.MediaType);
+
+        using HttpRequestMessage indexRequest = new(HttpMethod.Get, "/index.html");
+        indexRequest.Headers.Accept.ParseAdd("*/*");
+        HttpResponseMessage indexResponse = await harness.Client.SendAsync(indexRequest);
+        await AssertStatusAsync(indexResponse, HttpStatusCode.OK);
+        Assert.Equal("text/html", indexResponse.Content.Headers.ContentType?.MediaType);
+        Assert.True(indexResponse.Headers.CacheControl?.NoCache);
+
+        string assetsDir = Path.Combine(webRoot, "assets");
+        string? assetFile = Directory.Exists(assetsDir)
+            ? Directory.EnumerateFiles(assetsDir).Select(Path.GetFileName).FirstOrDefault()
+            : null;
+        Assert.NotNull(assetFile);
+
+        HttpResponseMessage assetResponse = await harness.Client.GetAsync($"/assets/{assetFile}");
+        await AssertStatusAsync(assetResponse, HttpStatusCode.OK);
+        string assetCacheControl = string.Join(", ", assetResponse.Headers.GetValues("Cache-Control"));
+        Assert.Contains("max-age=31536000", assetCacheControl, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("immutable", assetCacheControl, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task GetTypes_ReturnsProfilesDefaultProfileKeyAndTypeProfileKeys()
     {
         Guid customItemTypeId = await Db.Types.SaveItemTypeAsync(new SaveItemTypeRequest(
@@ -1109,6 +1820,10 @@ public sealed class ServerApiTests : DatabaseTest
                 "videography-photography",
                 "pest-control",
                 "product-reviewers",
+                "small-retailer",
+                "home-small-office",
+                "tailors-seamstresses",
+                "drones-uavs-submersibles",
                 "emergency-preparation",
             ],
             payload.Profiles.Select(profile => profile.Key).ToArray());
@@ -1125,6 +1840,10 @@ public sealed class ServerApiTests : DatabaseTest
         Assert.Contains("pest-control", box.ProfileKeys);
         Assert.Contains("videography-photography", box.ProfileKeys);
         Assert.Contains("product-reviewers", box.ProfileKeys);
+        Assert.Contains("small-retailer", box.ProfileKeys);
+        Assert.Contains("home-small-office", box.ProfileKeys);
+        Assert.Contains("tailors-seamstresses", box.ProfileKeys);
+        Assert.Contains("drones-uavs-submersibles", box.ProfileKeys);
     }
 
     [Fact]
@@ -1174,7 +1893,7 @@ public sealed class ServerApiTests : DatabaseTest
         await AssertStatusAsync(typesResponse, HttpStatusCode.OK);
         TypesResponse types = await JsonTestOptions.ReadAsync<TypesResponse>(typesResponse);
         Assert.Equal("removed-lab", types.DefaultProfileKey);
-        Assert.Equal(16, types.Profiles.Count);
+        Assert.Equal(20, types.Profiles.Count);
 
         HttpResponseMessage switchResponse = await harness.Client.PutAsync(
             "/api/database/profile",
@@ -1183,6 +1902,576 @@ public sealed class ServerApiTests : DatabaseTest
         DatabaseProfileResponse updated = await JsonTestOptions.ReadAsync<DatabaseProfileResponse>(switchResponse);
         Assert.Equal("electronics-workshop", updated.DefaultProfileKey);
         Assert.Equal("electronics-workshop", await Db.Profiles.GetDefaultProfileKeyAsync());
+    }
+
+    [Fact]
+    public async Task GetTypes_ReturnsVirtualGroupingEnabledFlag_FalseByDefaultAndTrueWhenEnabled()
+    {
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage initialResponse = await harness.Client.GetAsync("/api/types");
+        await AssertStatusAsync(initialResponse, HttpStatusCode.OK);
+        TypesResponse initialTypes = await JsonTestOptions.ReadAsync<TypesResponse>(initialResponse);
+        Assert.False(initialTypes.VirtualGroupingEnabled);
+
+        await Db.VirtualGrouping.SetGlobalEnabledAsync(true);
+
+        HttpResponseMessage updatedResponse = await harness.Client.GetAsync("/api/types");
+        await AssertStatusAsync(updatedResponse, HttpStatusCode.OK);
+        TypesResponse updatedTypes = await JsonTestOptions.ReadAsync<TypesResponse>(updatedResponse);
+        Assert.True(updatedTypes.VirtualGroupingEnabled);
+    }
+
+    [Fact]
+    public async Task UpdateDatabaseVirtualGrouping_TogglesGlobalSettingAndRejectsInvalidBodies()
+    {
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage enable = await harness.Client.PutAsync(
+            "/api/database/virtual-grouping",
+            WebServerHarness.JsonBody(new { enabled = true }));
+        await AssertStatusAsync(enable, HttpStatusCode.OK);
+        DatabaseVirtualGroupingResponse enabledBody =
+            await JsonTestOptions.ReadAsync<DatabaseVirtualGroupingResponse>(enable);
+        Assert.True(enabledBody.VirtualGroupingEnabled);
+        Assert.True(await Db.VirtualGrouping.GetGlobalEnabledAsync());
+
+        HttpResponseMessage disable = await harness.Client.PutAsync(
+            "/api/database/virtual-grouping",
+            WebServerHarness.JsonBody(new { enabled = false }));
+        await AssertStatusAsync(disable, HttpStatusCode.OK);
+        DatabaseVirtualGroupingResponse disabledBody =
+            await JsonTestOptions.ReadAsync<DatabaseVirtualGroupingResponse>(disable);
+        Assert.False(disabledBody.VirtualGroupingEnabled);
+        Assert.False(await Db.VirtualGrouping.GetGlobalEnabledAsync());
+
+        HttpResponseMessage missingEnabled = await harness.Client.PutAsync(
+            "/api/database/virtual-grouping",
+            WebServerHarness.JsonBody(new { }));
+        await AssertStatusAsync(missingEnabled, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(missingEnabled);
+
+        HttpResponseMessage nullEnabled = await harness.Client.PutAsync(
+            "/api/database/virtual-grouping",
+            WebServerHarness.JsonBody(new { enabled = (bool?)null }));
+        await AssertStatusAsync(nullEnabled, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(nullEnabled);
+
+        HttpResponseMessage unknownMember = await harness.Client.PutAsync(
+            "/api/database/virtual-grouping",
+            WebServerHarness.JsonBody(new { enabled = true, extra = 1 }));
+        await AssertStatusAsync(unknownMember, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(unknownMember);
+    }
+
+    [Fact]
+    public async Task UpdateContainerVirtualGrouping_UpdatesModeAndValidatesTargetAndPayload()
+    {
+        Guid boxId = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage enabled = await harness.Client.PutAsync(
+            $"/api/containers/{boxId:D}/virtual-grouping",
+            WebServerHarness.JsonBody(new { mode = "Enabled" }));
+        await AssertStatusAsync(enabled, HttpStatusCode.NoContent);
+        Assert.Equal(VirtualGroupingMode.Enabled, (await GetNodeAsync(harness, boxId)).VirtualGroupingMode);
+
+        HttpResponseMessage disabled = await harness.Client.PutAsync(
+            $"/api/containers/{boxId:D}/virtual-grouping",
+            WebServerHarness.JsonBody(new { mode = "Disabled" }));
+        await AssertStatusAsync(disabled, HttpStatusCode.NoContent);
+        Assert.Equal(VirtualGroupingMode.Disabled, (await GetNodeAsync(harness, boxId)).VirtualGroupingMode);
+
+        HttpResponseMessage missingMode = await harness.Client.PutAsync(
+            $"/api/containers/{boxId:D}/virtual-grouping",
+            WebServerHarness.JsonBody(new { }));
+        await AssertStatusAsync(missingMode, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(missingMode);
+
+        HttpResponseMessage invalidMode = await harness.Client.PutAsync(
+            $"/api/containers/{boxId:D}/virtual-grouping",
+            WebServerHarness.JsonBody(new { mode = "Bogus" }));
+        await AssertStatusAsync(invalidMode, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(invalidMode);
+
+        HttpResponseMessage root = await harness.Client.PutAsync(
+            $"/api/containers/{ReservedContainers.RootId:D}/virtual-grouping",
+            WebServerHarness.JsonBody(new { mode = "Enabled" }));
+        await AssertStatusAsync(root, HttpStatusCode.BadRequest);
+        await AssertProblemContentTypeAsync(root);
+
+        HttpResponseMessage unknown = await harness.Client.PutAsync(
+            $"/api/containers/{Guid.NewGuid():D}/virtual-grouping",
+            WebServerHarness.JsonBody(new { mode = "Enabled" }));
+        await AssertStatusAsync(unknown, HttpStatusCode.NotFound);
+        await AssertProblemContentTypeAsync(unknown);
+    }
+
+    [Fact]
+    public async Task ChildrenView_ReturnsGroupedAndUngroupedViewsAnd404ForMissingOrItemId()
+    {
+        Guid boxId = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        Guid childContainerId = await Db.AddContainerAsync("Sub-box", boxId);
+        Guid beans1 = await Db.AddItemAsync(
+            "Beans",
+            boxId,
+            quantity: 2,
+            minimumQuantity: 1,
+            fieldValues: [TestInventory.Text(TestInventory.BrandFieldId, "Acme")]);
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        Guid beans2 = await Db.AddItemAsync(
+            "Beans",
+            boxId,
+            quantity: 3,
+            minimumQuantity: 1,
+            fieldValues: [TestInventory.Text(TestInventory.BrandFieldId, "Acme")]);
+        Guid rice = await Db.AddItemAsync("Rice", boxId, quantity: 1);
+
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        // Ungrouped initially.
+        HttpResponseMessage ungroupedResponse = await harness.Client.GetAsync($"/api/containers/{boxId:D}/children-view");
+        await AssertStatusAsync(ungroupedResponse, HttpStatusCode.OK);
+        ContainerChildrenViewResponse ungrouped =
+            await JsonTestOptions.ReadAsync<ContainerChildrenViewResponse>(ungroupedResponse);
+
+        Assert.Equal(boxId, ungrouped.ContainerId);
+        Assert.False(ungrouped.GlobalVirtualGroupingEnabled);
+        Assert.Equal(VirtualGroupingMode.Inherit, ungrouped.ContainerVirtualGroupingMode);
+        Assert.False(ungrouped.EffectiveVirtualGroupingEnabled);
+        Assert.Single(ungrouped.Containers, c => c.Id == childContainerId);
+        Assert.Equal(3, ungrouped.Items.Count);
+        Assert.Equal(3, ungrouped.UngroupedItems.Count);
+        Assert.Empty(ungrouped.VirtualGroups);
+
+        // Enable grouping globally and verify grouped view.
+        await AssertStatusAsync(
+            await harness.Client.PutAsync(
+                "/api/database/virtual-grouping",
+                WebServerHarness.JsonBody(new { enabled = true })),
+            HttpStatusCode.OK);
+
+        HttpResponseMessage groupedResponse = await harness.Client.GetAsync($"/api/containers/{boxId:D}/children-view");
+        await AssertStatusAsync(groupedResponse, HttpStatusCode.OK);
+        ContainerChildrenViewResponse grouped =
+            await JsonTestOptions.ReadAsync<ContainerChildrenViewResponse>(groupedResponse);
+
+        Assert.True(grouped.GlobalVirtualGroupingEnabled);
+        Assert.True(grouped.EffectiveVirtualGroupingEnabled);
+        Assert.Equal(3, grouped.Items.Count);
+        Assert.Equal([rice], grouped.UngroupedItems.Select(item => item.Id).ToArray());
+
+        VirtualItemGroupResponse group = Assert.Single(grouped.VirtualGroups);
+        Assert.Equal("Beans", group.Name);
+        Assert.Equal(5, group.TotalQuantity);
+        Assert.Equal(1, group.MinimumQuantity);
+        Assert.Equal([beans1, beans2], group.Members.Select(member => member.Id).ToArray());
+        Assert.Equal("Acme", Assert.Single(group.FieldValues).TextValue);
+
+        await AssertStatusAsync(
+            await harness.Client.GetAsync($"/api/containers/{Guid.NewGuid():D}/children-view"),
+            HttpStatusCode.NotFound);
+        await AssertStatusAsync(
+            await harness.Client.GetAsync($"/api/containers/{rice:D}/children-view"),
+            HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Containers_PostAndPut_PersistVirtualGroupingModeAndPreserveWhenOmitted()
+    {
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage created = await PostJsonAsync(
+            harness,
+            "/api/containers",
+            new
+            {
+                name = "Grouped Crate",
+                containerTypeId = TestInventory.BoxContainerTypeId,
+                parentContainerId = ReservedContainers.MainId,
+                virtualGroupingMode = "Enabled",
+            });
+        await AssertStatusAsync(created, HttpStatusCode.Created);
+        Guid crateId = (await JsonTestOptions.ReadAsync<CreatedResponse>(created)).Id;
+
+        Assert.Equal(VirtualGroupingMode.Enabled, (await GetNodeAsync(harness, crateId)).VirtualGroupingMode);
+
+        // Update with explicit Disabled mode.
+        HttpResponseMessage updateDisabled = await harness.Client.PutAsync(
+            $"/api/containers/{crateId:D}",
+            WebServerHarness.JsonBody(new
+            {
+                name = "Grouped Crate",
+                containerTypeId = TestInventory.BoxContainerTypeId,
+                parentContainerId = ReservedContainers.MainId,
+                virtualGroupingMode = "Disabled",
+            }));
+        await AssertStatusAsync(updateDisabled, HttpStatusCode.NoContent);
+        Assert.Equal(VirtualGroupingMode.Disabled, (await GetNodeAsync(harness, crateId)).VirtualGroupingMode);
+
+        // Update omitting virtualGroupingMode preserves Disabled.
+        HttpResponseMessage updateOmitted = await harness.Client.PutAsync(
+            $"/api/containers/{crateId:D}",
+            WebServerHarness.JsonBody(new
+            {
+                name = "Grouped Crate Renamed",
+                containerTypeId = TestInventory.BoxContainerTypeId,
+                parentContainerId = ReservedContainers.MainId,
+            }));
+        await AssertStatusAsync(updateOmitted, HttpStatusCode.NoContent);
+        NodeResponse afterOmitted = await GetNodeAsync(harness, crateId);
+        Assert.Equal("Grouped Crate Renamed", afterOmitted.Name);
+        Assert.Equal(VirtualGroupingMode.Disabled, afterOmitted.VirtualGroupingMode);
+    }
+
+    [Fact]
+    public async Task GetTypes_AndUpdateDatabaseItemSort_ReadPersistAndValidateGlobalSort()
+    {
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage initialTypesResponse = await harness.Client.GetAsync("/api/types");
+        await AssertStatusAsync(initialTypesResponse, HttpStatusCode.OK);
+        TypesResponse initialTypes = await JsonTestOptions.ReadAsync<TypesResponse>(initialTypesResponse);
+        Assert.Equal(ItemSortField.Name, initialTypes.ItemSortField);
+        Assert.Equal(SortDirection.Ascending, initialTypes.ItemSortDirection);
+
+        HttpResponseMessage update = await harness.Client.PutAsync(
+            "/api/database/item-sort",
+            WebServerHarness.JsonBody(new { field = "ExpiryDate", direction = "Descending" }));
+        await AssertStatusAsync(update, HttpStatusCode.OK);
+        DatabaseItemSortResponse updated = await JsonTestOptions.ReadAsync<DatabaseItemSortResponse>(update);
+        Assert.Equal(ItemSortField.ExpiryDate, updated.ItemSortField);
+        Assert.Equal(SortDirection.Descending, updated.ItemSortDirection);
+
+        GlobalItemSortSettings persisted = await Db.ItemSort.GetGlobalSortAsync();
+        Assert.Equal(ItemSortField.ExpiryDate, persisted.Field);
+        Assert.Equal(SortDirection.Descending, persisted.Direction);
+
+        HttpResponseMessage refreshedTypesResponse = await harness.Client.GetAsync("/api/types");
+        await AssertStatusAsync(refreshedTypesResponse, HttpStatusCode.OK);
+        TypesResponse refreshedTypes = await JsonTestOptions.ReadAsync<TypesResponse>(refreshedTypesResponse);
+        Assert.Equal(ItemSortField.ExpiryDate, refreshedTypes.ItemSortField);
+        Assert.Equal(SortDirection.Descending, refreshedTypes.ItemSortDirection);
+
+        // Validation errors (missing/invalid/unknown JSON members)
+        await AssertStatusAsync(
+            await harness.Client.PutAsync("/api/database/item-sort", WebServerHarness.JsonBody(new { direction = "Ascending" })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync("/api/database/item-sort", WebServerHarness.JsonBody(new { field = "Name" })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync("/api/database/item-sort", WebServerHarness.JsonBody(new { field = "Inherit", direction = "Ascending" })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync("/api/database/item-sort", WebServerHarness.JsonBody(new { field = "Name", direction = "Inherit" })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync("/api/database/item-sort", WebServerHarness.JsonBody(new { field = "Name", direction = "Ascending", extra = 1 })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync("/api/database/item-sort", WebServerHarness.JsonBody(new { field = 1, direction = 1 })),
+            HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task UpdateContainerItemSort_UpdatesOverrideAndValidatesTargetAndPayload()
+    {
+        Guid boxId = await Db.AddContainerAsync("Box", ReservedContainers.MainId);
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage update = await harness.Client.PutAsync(
+            $"/api/containers/{boxId:D}/item-sort",
+            WebServerHarness.JsonBody(new { field = "MaintenanceDate", direction = "Descending" }));
+        await AssertStatusAsync(update, HttpStatusCode.NoContent);
+
+        NodeResponse node = await GetNodeAsync(harness, boxId);
+        Assert.Equal(ContainerItemSortField.MaintenanceDate, node.ItemSortField);
+        Assert.Equal(ContainerSortDirection.Descending, node.ItemSortDirection);
+
+        HttpResponseMessage containersResponse = await harness.Client.GetAsync("/api/containers");
+        await AssertStatusAsync(containersResponse, HttpStatusCode.OK);
+        List<ContainerChoiceResponse> choices =
+            await JsonTestOptions.ReadAsync<List<ContainerChoiceResponse>>(containersResponse);
+        ContainerChoiceResponse choice = Assert.Single(choices, c => c.Id == boxId);
+        Assert.Equal(ContainerItemSortField.MaintenanceDate, choice.ItemSortField);
+        Assert.Equal(ContainerSortDirection.Descending, choice.ItemSortDirection);
+
+        await AssertStatusAsync(
+            await harness.Client.PutAsync($"/api/containers/{boxId:D}/item-sort", WebServerHarness.JsonBody(new { field = "Bogus", direction = "Ascending" })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync($"/api/containers/{boxId:D}/item-sort", WebServerHarness.JsonBody(new { field = "Name", direction = "Bogus" })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync($"/api/containers/{boxId:D}/item-sort", WebServerHarness.JsonBody(new { field = "Name", direction = "Ascending", extra = true })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync($"/api/containers/{boxId:D}/item-sort", WebServerHarness.JsonBody(new { field = 1, direction = 1 })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync($"/api/containers/{ReservedContainers.RootId:D}/item-sort", WebServerHarness.JsonBody(new { field = "Name", direction = "Ascending" })),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await harness.Client.PutAsync($"/api/containers/{Guid.NewGuid():D}/item-sort", WebServerHarness.JsonBody(new { field = "Name", direction = "Ascending" })),
+            HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Containers_PostAndPut_PersistItemSortAndPreserveWhenOmitted()
+    {
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage created = await PostJsonAsync(
+            harness,
+            "/api/containers",
+            new
+            {
+                name = "Sorted Crate",
+                containerTypeId = TestInventory.BoxContainerTypeId,
+                parentContainerId = ReservedContainers.MainId,
+                itemSortField = "ExpiryDate",
+                itemSortDirection = "Descending",
+            });
+        await AssertStatusAsync(created, HttpStatusCode.Created);
+        Guid crateId = (await JsonTestOptions.ReadAsync<CreatedResponse>(created)).Id;
+
+        NodeResponse afterCreate = await GetNodeAsync(harness, crateId);
+        Assert.Equal(ContainerItemSortField.ExpiryDate, afterCreate.ItemSortField);
+        Assert.Equal(ContainerSortDirection.Descending, afterCreate.ItemSortDirection);
+
+        // Put omitting sort fields preserves existing values.
+        HttpResponseMessage updateOmitted = await harness.Client.PutAsync(
+            $"/api/containers/{crateId:D}",
+            WebServerHarness.JsonBody(new
+            {
+                name = "Sorted Crate Renamed",
+                containerTypeId = TestInventory.BoxContainerTypeId,
+                parentContainerId = ReservedContainers.MainId,
+            }));
+        await AssertStatusAsync(updateOmitted, HttpStatusCode.NoContent);
+
+        NodeResponse afterOmitted = await GetNodeAsync(harness, crateId);
+        Assert.Equal(ContainerItemSortField.ExpiryDate, afterOmitted.ItemSortField);
+        Assert.Equal(ContainerSortDirection.Descending, afterOmitted.ItemSortDirection);
+
+        // Explicit Put updates sort fields.
+        HttpResponseMessage updateExplicit = await harness.Client.PutAsync(
+            $"/api/containers/{crateId:D}",
+            WebServerHarness.JsonBody(new
+            {
+                name = "Sorted Crate Renamed",
+                containerTypeId = TestInventory.BoxContainerTypeId,
+                parentContainerId = ReservedContainers.MainId,
+                itemSortField = "MaintenanceDate",
+                itemSortDirection = "Ascending",
+            }));
+        await AssertStatusAsync(updateExplicit, HttpStatusCode.NoContent);
+
+        NodeResponse afterExplicit = await GetNodeAsync(harness, crateId);
+        Assert.Equal(ContainerItemSortField.MaintenanceDate, afterExplicit.ItemSortField);
+        Assert.Equal(ContainerSortDirection.Ascending, afterExplicit.ItemSortDirection);
+    }
+
+    [Fact]
+    public async Task ChildrenView_ReturnsSortedItemsGroupsAndEffectiveSortMetadata()
+    {
+        await Db.VirtualGrouping.SetGlobalEnabledAsync(true);
+        Guid boxId = await Db.AddContainerAsync("Sorted Pantry", ReservedContainers.MainId);
+        await Db.AddItemAsync("Water", boxId, quantity: 1, expiryDate: new DateOnly(2029, 5, 1));
+        await Db.AddItemAsync("Water", boxId, quantity: 1, expiryDate: new DateOnly(2029, 5, 1));
+        await Db.AddItemAsync("Beans", boxId, quantity: 1, expiryDate: new DateOnly(2027, 2, 1));
+        await Db.AddItemAsync("Torch", boxId, typeId: TestInventory.LightingTypeId, quantity: 1, expiryDate: null);
+
+        await Db.ItemSort.SetGlobalSortAsync(ItemSortField.ExpiryDate, SortDirection.Descending);
+        await Db.ItemSort.SetContainerSortAsync(boxId, ContainerItemSortField.Inherit, ContainerSortDirection.Ascending);
+
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        HttpResponseMessage ascResponse = await harness.Client.GetAsync($"/api/containers/{boxId:D}/children-view");
+        await AssertStatusAsync(ascResponse, HttpStatusCode.OK);
+        ContainerChildrenViewResponse ascView =
+            await JsonTestOptions.ReadAsync<ContainerChildrenViewResponse>(ascResponse);
+
+        Assert.Equal(ItemSortField.ExpiryDate, ascView.GlobalItemSortField);
+        Assert.Equal(SortDirection.Descending, ascView.GlobalItemSortDirection);
+        Assert.Equal(ContainerItemSortField.Inherit, ascView.ContainerItemSortField);
+        Assert.Equal(ContainerSortDirection.Ascending, ascView.ContainerItemSortDirection);
+        Assert.Equal(ItemSortField.ExpiryDate, ascView.EffectiveItemSortField);
+        Assert.Equal(SortDirection.Ascending, ascView.EffectiveItemSortDirection);
+
+        // Undated "Torch" stays last in Ascending and Descending.
+        Assert.Equal(["Beans", "Water", "Water", "Torch"], ascView.Items.Select(i => i.Name).ToArray());
+        Assert.Equal(["Beans", "Torch"], ascView.UngroupedItems.Select(i => i.Name).ToArray());
+        Assert.Equal("Water", Assert.Single(ascView.VirtualGroups).Name);
+
+        await Db.ItemSort.SetContainerSortAsync(boxId, ContainerItemSortField.Inherit, ContainerSortDirection.Inherit);
+
+        HttpResponseMessage descResponse = await harness.Client.GetAsync($"/api/containers/{boxId:D}/children-view");
+        await AssertStatusAsync(descResponse, HttpStatusCode.OK);
+        ContainerChildrenViewResponse descView =
+            await JsonTestOptions.ReadAsync<ContainerChildrenViewResponse>(descResponse);
+
+        Assert.Equal(SortDirection.Descending, descView.EffectiveItemSortDirection);
+        Assert.Equal(["Water", "Water", "Beans", "Torch"], descView.Items.Select(i => i.Name).ToArray());
+        Assert.Equal(["Beans", "Torch"], descView.UngroupedItems.Select(i => i.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task MoveVirtualGroup_MovesMembersLogsMovementsAndValidatesErrors()
+    {
+        await Db.VirtualGrouping.SetGlobalEnabledAsync(true);
+        Guid sourceBox = await Db.AddContainerAsync("Source", ReservedContainers.MainId);
+        Guid targetBox = await Db.AddContainerAsync("Target", ReservedContainers.MainId);
+        Guid disabledBox = await Db.AddContainerAsync("Disabled", ReservedContainers.MainId);
+        await Db.VirtualGrouping.SetContainerModeAsync(disabledBox, VirtualGroupingMode.Disabled);
+
+        Guid item1 = await Db.AddItemAsync("Beans", sourceBox, quantity: 2);
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        Guid item2 = await Db.AddItemAsync("Beans", sourceBox, quantity: 3);
+        await Db.AddItemAsync("Beans", disabledBox, quantity: 1);
+        await Db.AddItemAsync("Beans", disabledBox, quantity: 1);
+
+        VirtualItemGroup group = Assert.Single((await Db.Tree.GetContainerChildrenViewAsync(sourceBox)).VirtualGroups);
+        string fakeKey = new string('b', 64);
+
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        // Validation errors: empty containerId, invalid groupKey, unknown source, missing group, disabled container, Root target, unknown JSON member.
+        await AssertStatusAsync(
+            await PostJsonAsync(harness, $"/api/containers/{sourceBox:D}/virtual-groups/move", new { groupKey = group.GroupKey, containerId = Guid.Empty }),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await PostJsonAsync(harness, $"/api/containers/{sourceBox:D}/virtual-groups/move", new { groupKey = "bad", containerId = targetBox }),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await PostJsonAsync(harness, $"/api/containers/{sourceBox:D}/virtual-groups/move", new { groupKey = group.GroupKey, containerId = targetBox, extra = true }),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await PostJsonAsync(harness, $"/api/containers/{Guid.NewGuid():D}/virtual-groups/move", new { groupKey = group.GroupKey, containerId = targetBox }),
+            HttpStatusCode.NotFound);
+        await AssertStatusAsync(
+            await PostJsonAsync(harness, $"/api/containers/{sourceBox:D}/virtual-groups/move", new { groupKey = fakeKey, containerId = targetBox }),
+            HttpStatusCode.NotFound);
+        await AssertStatusAsync(
+            await PostJsonAsync(harness, $"/api/containers/{disabledBox:D}/virtual-groups/move", new { groupKey = group.GroupKey, containerId = targetBox }),
+            HttpStatusCode.BadRequest);
+        await AssertStatusAsync(
+            await PostJsonAsync(harness, $"/api/containers/{sourceBox:D}/virtual-groups/move", new { groupKey = group.GroupKey, containerId = ReservedContainers.RootId }),
+            HttpStatusCode.BadRequest);
+
+        HttpResponseMessage rootSource = await PostJsonAsync(
+            harness,
+            $"/api/containers/{ReservedContainers.RootId:D}/virtual-groups/move",
+            new { groupKey = group.GroupKey, containerId = targetBox });
+        await AssertStatusAsync(rootSource, HttpStatusCode.BadRequest);
+        ProblemResponse rootProblem = await JsonTestOptions.ReadAsync<ProblemResponse>(rootSource);
+        Assert.Equal("Root cannot hold items.", rootProblem.Detail);
+
+        // Same-container move succeeds with 0 moved items.
+        HttpResponseMessage sameContainer = await PostJsonAsync(
+            harness,
+            $"/api/containers/{sourceBox:D}/virtual-groups/move",
+            new { groupKey = group.GroupKey, containerId = sourceBox });
+        await AssertStatusAsync(sameContainer, HttpStatusCode.OK);
+        MoveVirtualGroupResponse samePayload = await JsonTestOptions.ReadAsync<MoveVirtualGroupResponse>(sameContainer);
+        Assert.Equal(0, samePayload.MovedItems);
+        Assert.Equal(item1, samePayload.FirstMovedItemId);
+        Assert.Equal(group.GroupKey, samePayload.DestinationGroupKey);
+
+        // Valid move to targetBox.
+        HttpResponseMessage moved = await PostJsonAsync(
+            harness,
+            $"/api/containers/{sourceBox:D}/virtual-groups/move",
+            new { groupKey = group.GroupKey, containerId = targetBox });
+        await AssertStatusAsync(moved, HttpStatusCode.OK);
+        MoveVirtualGroupResponse movedPayload = await JsonTestOptions.ReadAsync<MoveVirtualGroupResponse>(moved);
+        Assert.Equal(2, movedPayload.MovedItems);
+        Assert.Equal(item1, movedPayload.FirstMovedItemId);
+        Assert.NotNull(movedPayload.DestinationGroupKey);
+        Assert.NotEqual(group.GroupKey, movedPayload.DestinationGroupKey);
+
+        ContainerChildrenView targetView = await Db.Tree.GetContainerChildrenViewAsync(targetBox);
+        VirtualItemGroup targetGroup = Assert.Single(targetView.VirtualGroups);
+        Assert.Equal(movedPayload.DestinationGroupKey, targetGroup.GroupKey);
+        Assert.Equal([item1, item2], targetGroup.Members.Select(m => m.Id).ToArray());
+
+        // Move into a container where virtual grouping is disabled returns DestinationGroupKey == null.
+        HttpResponseMessage movedToDisabled = await PostJsonAsync(
+            harness,
+            $"/api/containers/{targetBox:D}/virtual-groups/move",
+            new { groupKey = targetGroup.GroupKey, containerId = disabledBox });
+        await AssertStatusAsync(movedToDisabled, HttpStatusCode.OK);
+        MoveVirtualGroupResponse disabledPayload =
+            await JsonTestOptions.ReadAsync<MoveVirtualGroupResponse>(movedToDisabled);
+        Assert.Equal(2, disabledPayload.MovedItems);
+        Assert.Equal(item1, disabledPayload.FirstMovedItemId);
+        Assert.Null(disabledPayload.DestinationGroupKey);
+
+        MovementLogPage logPage = await Db.MovementLog.GetEntriesAsync(new MovementLogQuery(Limit: 10));
+        Assert.Equal(4, logPage.Entries.Count);
+        Assert.True((await Db.MovementLog.VerifyAsync()).IsIntact);
+    }
+
+    [Fact]
+    public async Task ContainerEndpoints_ReturnRecursiveSubtreeItemTotalsExcludingContentItems()
+    {
+        await using WebServerHarness harness = await StartAsync();
+        await SignInAsync(harness);
+
+        Guid garage = await Db.AddContainerAsync("Garage", ReservedContainers.MainId);
+        Guid shelf = await Db.AddContainerAsync("Shelf", garage);
+        await Db.AddItemAsync("Beans", garage, TestInventory.CannedFoodTypeId, quantity: 2.5);
+        await Db.AddItemAsync(
+            "Torch",
+            shelf,
+            TestInventory.LightingTypeId,
+            quantity: 3.5,
+            fieldValues: [TestInventory.Text(TestInventory.LightingModelFieldId, "T1")]);
+        await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Garage note",
+            BuiltInTypes.NoteItemTypeId,
+            shelf,
+            Quantity: 1,
+            ExpiryDate: null,
+            MaintenanceDate: null,
+            FieldValues: [],
+            NoteText: "Stored"));
+
+        NodeResponse garageNode = await GetNodeAsync(harness, garage);
+        Assert.Equal(2, garageNode.ChildCount);
+        Assert.Equal(2, garageNode.TotalItemCount);
+        Assert.Equal(6.0, garageNode.TotalItemQuantity, 6);
+
+        HttpResponseMessage childrenResponse =
+            await harness.Client.GetAsync($"/api/containers/{ReservedContainers.MainId:D}/children");
+        await AssertStatusAsync(childrenResponse, HttpStatusCode.OK);
+        List<NodeSummaryResponse> mainChildren =
+            await JsonTestOptions.ReadAsync<List<NodeSummaryResponse>>(childrenResponse);
+        NodeSummaryResponse garageChild = Assert.Single(mainChildren, node => node.Id == garage);
+        Assert.Equal(2, garageChild.TotalItemCount);
+        Assert.Equal(6.0, garageChild.TotalItemQuantity, 6);
+
+        HttpResponseMessage viewResponse =
+            await harness.Client.GetAsync($"/api/containers/{ReservedContainers.MainId:D}/children-view");
+        await AssertStatusAsync(viewResponse, HttpStatusCode.OK);
+        ContainerChildrenViewResponse mainView =
+            await JsonTestOptions.ReadAsync<ContainerChildrenViewResponse>(viewResponse);
+        Assert.Equal(2, mainView.TotalItemCount);
+        Assert.Equal(6.0, mainView.TotalItemQuantity, 6);
+        NodeSummaryResponse viewGarage = Assert.Single(mainView.Containers, node => node.Id == garage);
+        Assert.Equal(2, viewGarage.TotalItemCount);
+        Assert.Equal(6.0, viewGarage.TotalItemQuantity, 6);
     }
 
     private Task<WebServerHarness> StartAsync() => WebServerHarness.StartAsync(Db, Clock);
@@ -1203,6 +2492,40 @@ public sealed class ServerApiTests : DatabaseTest
         string path,
         object body) =>
         harness.Client.PostAsync(path, WebServerHarness.JsonBody(body));
+
+    private static Task<HttpResponseMessage> PostChunkedAsync(
+        WebServerHarness harness,
+        string path,
+        string body,
+        string mediaType)
+    {
+        HttpRequestMessage request = new(HttpMethod.Post, path)
+        {
+            Content = new ChunkedStringContent(body, mediaType),
+        };
+        request.Headers.TransferEncodingChunked = true;
+        return harness.Client.SendAsync(request);
+    }
+
+    private sealed class ChunkedStringContent : HttpContent
+    {
+        private readonly byte[] _bytes;
+
+        public ChunkedStringContent(string content, string mediaType)
+        {
+            _bytes = Encoding.UTF8.GetBytes(content);
+            Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(mediaType);
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            stream.WriteAsync(_bytes, 0, _bytes.Length);
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
 
     private static Task<HttpResponseMessage> UpdateItemAsync(
         WebServerHarness harness,
@@ -1289,7 +2612,13 @@ public sealed class ServerApiTests : DatabaseTest
         int Depth,
         bool CanEdit,
         bool CanMove,
-        bool CanDelete);
+        bool CanDelete,
+        bool CanDuplicate,
+        VirtualGroupingMode VirtualGroupingMode,
+        ContainerItemSortField ItemSortField = ContainerItemSortField.Inherit,
+        ContainerSortDirection ItemSortDirection = ContainerSortDirection.Inherit,
+        int TotalItemCount = 0,
+        double TotalItemQuantity = 0);
 
     private sealed record PathNodeResponse(Guid Id, string Name, Guid TypeId, string TypeName, bool IsSystem);
 
@@ -1304,12 +2633,51 @@ public sealed class ServerApiTests : DatabaseTest
         bool CanEdit,
         bool CanMove,
         bool CanDelete,
+        bool CanDuplicate,
         double? Quantity,
         DateOnly? ExpiryDate,
         DateOnly? MaintenanceDate,
         Guid? ParentContainerId,
         string? TypeIconKey,
-        string? ItemKind);
+        string? ItemKind,
+        VirtualGroupingMode VirtualGroupingMode,
+        ContainerItemSortField ItemSortField = ContainerItemSortField.Inherit,
+        ContainerSortDirection ItemSortDirection = ContainerSortDirection.Inherit,
+        int TotalItemCount = 0,
+        double TotalItemQuantity = 0);
+
+    private sealed record VirtualItemGroupResponse(
+        string GroupKey,
+        Guid ContainerId,
+        string Name,
+        Guid ItemTypeId,
+        string TypeName,
+        string? TypeIconKey,
+        string ItemKind,
+        double TotalQuantity,
+        double MinimumQuantity,
+        DateOnly? ExpiryDate,
+        DateOnly? MaintenanceDate,
+        List<FieldValueResponse> FieldValues,
+        List<NodeSummaryResponse> Members);
+
+    private sealed record ContainerChildrenViewResponse(
+        Guid ContainerId,
+        bool GlobalVirtualGroupingEnabled,
+        VirtualGroupingMode ContainerVirtualGroupingMode,
+        bool EffectiveVirtualGroupingEnabled,
+        List<NodeSummaryResponse> Containers,
+        List<NodeSummaryResponse> Items,
+        List<NodeSummaryResponse> UngroupedItems,
+        List<VirtualItemGroupResponse> VirtualGroups,
+        ItemSortField GlobalItemSortField = ItemSortField.Name,
+        SortDirection GlobalItemSortDirection = SortDirection.Ascending,
+        ContainerItemSortField ContainerItemSortField = ContainerItemSortField.Inherit,
+        ContainerSortDirection ContainerItemSortDirection = ContainerSortDirection.Inherit,
+        ItemSortField EffectiveItemSortField = ItemSortField.Name,
+        SortDirection EffectiveItemSortDirection = SortDirection.Ascending,
+        int TotalItemCount = 0,
+        double TotalItemQuantity = 0);
 
     private sealed record NodeResponse(
         Guid Id,
@@ -1322,6 +2690,7 @@ public sealed class ServerApiTests : DatabaseTest
         bool CanEdit,
         bool CanMove,
         bool CanDelete,
+        bool CanDuplicate,
         double? Quantity,
         DateOnly? ExpiryDate,
         DateOnly? MaintenanceDate,
@@ -1333,7 +2702,12 @@ public sealed class ServerApiTests : DatabaseTest
         List<FieldValueResponse> FieldValues,
         string? NoteText,
         List<ListEntryResponse>? ListEntries,
-        AttachmentResponse? Attachment);
+        AttachmentResponse? Attachment,
+        VirtualGroupingMode VirtualGroupingMode,
+        ContainerItemSortField ItemSortField = ContainerItemSortField.Inherit,
+        ContainerSortDirection ItemSortDirection = ContainerSortDirection.Inherit,
+        int TotalItemCount = 0,
+        double TotalItemQuantity = 0);
 
     private sealed record FieldValueResponse(
         Guid FieldDefinitionId,
@@ -1362,7 +2736,19 @@ public sealed class ServerApiTests : DatabaseTest
         List<ItemTypeResponse> ItemTypes,
         List<ContainerTypeResponse> ContainerTypes,
         List<ProfileResponse> Profiles,
-        string DefaultProfileKey);
+        string DefaultProfileKey,
+        bool VirtualGroupingEnabled,
+        ItemSortField ItemSortField = ItemSortField.Name,
+        SortDirection ItemSortDirection = SortDirection.Ascending);
+
+    private sealed record DatabaseItemSortResponse(
+        ItemSortField ItemSortField,
+        SortDirection ItemSortDirection);
+
+    private sealed record MoveVirtualGroupResponse(
+        int MovedItems,
+        Guid? FirstMovedItemId,
+        string? DestinationGroupKey);
 
     private sealed record ProfileResponse(
         string Key,
@@ -1372,6 +2758,8 @@ public sealed class ServerApiTests : DatabaseTest
         bool IsBuiltIn);
 
     private sealed record DatabaseProfileResponse(string DefaultProfileKey);
+
+    private sealed record DatabaseVirtualGroupingResponse(bool VirtualGroupingEnabled);
 
     private sealed record ItemTypeResponse(
         Guid Id,

@@ -12,6 +12,14 @@ public interface ITreeQueryService
         Guid parentContainerId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Direct children of a container together with its effective virtual-grouping
+    /// state and partitioned virtual item groups.
+    /// </summary>
+    Task<ContainerChildrenView> GetContainerChildrenViewAsync(
+        Guid parentContainerId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Ancestors of a container, root first, excluding the container itself.</summary>
     Task<IReadOnlyList<ContainerPathNode>> GetAncestorsAsync(
         Guid containerId,

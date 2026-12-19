@@ -21,7 +21,7 @@ Dependencies always point inward toward `InventoryManager.Core`:
                  src/InventoryManager.Data  (SQLite, services, import/export, settings)
                                             │
                                             ▼
-                 src/InventoryManager.Core  (domain models, rules, 16 profiles & icons)
+                 src/InventoryManager.Core  (domain models, rules, 20 profiles & icons)
 ```
 
 Because every interface calls the same services in `Data` through interfaces defined in `Core`:
@@ -34,7 +34,7 @@ Because every interface calls the same services in `Data` through interfaces def
 
 | Project | What it is for | Key places to start |
 | --- | --- | --- |
-| `src/InventoryManager.Core` | The heart of the app: entities, request/response models, validation rules, service interfaces, and the 16 built-in profiles and icons. | `Domain/`, `Abstractions/`, `Profiles/`, `Validation/` |
+| `src/InventoryManager.Core` | The heart of the app: entities, request/response models, validation rules, service interfaces, and the 20 built-in profiles and icons. | `Domain/`, `Abstractions/`, `Profiles/`, `Validation/` |
 | `src/InventoryManager.Data` | Everything that reads or writes the SQLite inventory file: table mappings, migrations, default seeding, tree/search/report/log queries, backups, JSON Lines & database transfer, and `settings.json`. | `InventoryDbContext.cs`, `Services/`, `Configuration/`, `Transfer/` |
 | `src/InventoryManager` | The cross-platform Avalonia desktop app: main window, dialogs, view models, theme/zoom handling, icons, and printable PDF reports. | `Program.cs`, `App.axaml.cs`, `Views/`, `ViewModels/`, `Services/` |
 | `src/InventoryManager.Server` | The shared local web server library (HTTP API, login sessions, opt-in reverse-proxy trust) plus the React + TypeScript browser app, hosted by both the desktop app and `InventoryManager.Web`. | `Hosting/`, `Endpoints/`, `Web/src/` |

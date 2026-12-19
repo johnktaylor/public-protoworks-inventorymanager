@@ -27,9 +27,6 @@ public sealed class DatabaseSeeder
         _profileCatalog = profileCatalog ?? InventoryProfileCatalog.BuiltIn;
     }
 
-    public Task EnsureSeededAsync(CancellationToken cancellationToken = default) =>
-        EnsureSeededAsync(defaultProfileKey: null, cancellationToken);
-
     public async Task EnsureSeededAsync(
         string? defaultProfileKey,
         CancellationToken cancellationToken = default)

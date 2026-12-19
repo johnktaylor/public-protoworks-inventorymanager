@@ -17,10 +17,6 @@ internal sealed class SpaContent
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <title>Inventory Manager web app</title>
-          <style>
-            body { font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 40rem; padding: 0 1rem; line-height: 1.5; }
-            code { background: rgba(127,127,127,.15); padding: .1rem .3rem; border-radius: .2rem; }
-          </style>
         </head>
         <body>
           <h1>Inventory Manager web app</h1>
@@ -85,7 +81,7 @@ internal sealed class SpaContent
         }
 
         context.Response.ContentType = "text/html; charset=utf-8";
-        context.Response.Headers["Cache-Control"] = "no-store";
+        context.Response.Headers.CacheControl = "no-store";
 
         if (HasIndex)
         {

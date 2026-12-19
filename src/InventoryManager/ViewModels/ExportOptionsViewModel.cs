@@ -18,7 +18,7 @@ public sealed partial class ExportOptionsViewModel : ObservableObject
     public string DestinationPath { get; }
 
     [ObservableProperty]
-    private bool _includeAttachments;
+    public partial bool IncludeAttachments { get; set; }
 
     /// <summary>
     /// <c>true</c> or <c>false</c> when confirmed (whether to include attachments);

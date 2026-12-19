@@ -14,6 +14,7 @@
 
   <Window.Resources>
     <conv:IconKeyConverter x:Key="IconKeyConverter" />
+    <conv:PluralIconKeyConverter x:Key="PluralIconKeyConverter" />
     <conv:ZoomToTransformConverter x:Key="ZoomToTransformConverter" />
   </Window.Resources>
 
@@ -104,6 +105,7 @@
         <Separator />
         <MenuItem Header="Database _profile…" Command="{Binding ChangeDatabaseProfileCommand}" />
         <Separator />
+        <MenuItem Header="_Back up database…" Command="{Binding BackupDatabaseCommand}" />
         <MenuItem Header="_Export JSON Lines…" Command="{Binding ExportJsonLinesCommand}" />
         <MenuItem Header="_Import JSON Lines…" Command="{Binding ImportJsonLinesCommand}" />
         <MenuItem Header="Import _database…" Command="{Binding ImportDatabaseCommand}" />
@@ -141,6 +143,113 @@
         <Separator />
         <MenuItem Header="Manage _types…" Command="{Binding ManageTypesCommand}" InputGesture="Ctrl+T">
           <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.tag}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem
+            Header="Group _identical items (global)"
+            ToggleType="CheckBox"
+            IsChecked="{Binding GlobalVirtualGroupingEnabled, Mode=OneWay}"
+            Command="{Binding ToggleGlobalVirtualGroupingCommand}" />
+        <MenuItem
+            Header="Virtual _grouping"
+            IsVisible="{Binding CanConfigureContainerVirtualGrouping}">
+          <MenuItem
+              Header="{Binding InheritGlobalGroupingMenuLabel}"
+              ToggleType="Radio"
+              GroupName="InventoryContainerVirtualGrouping"
+              IsChecked="{Binding IsSelectedContainerGroupingInherit, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerGroupingInheritCommand}" />
+          <MenuItem
+              Header="Always group"
+              ToggleType="Radio"
+              GroupName="InventoryContainerVirtualGrouping"
+              IsChecked="{Binding IsSelectedContainerGroupingEnabled, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerGroupingEnabledCommand}" />
+          <MenuItem
+              Header="Never group"
+              ToggleType="Radio"
+              GroupName="InventoryContainerVirtualGrouping"
+              IsChecked="{Binding IsSelectedContainerGroupingDisabled, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerGroupingDisabledCommand}" />
+        </MenuItem>
+        <MenuItem Header="Sort items (_global)">
+          <MenuItem
+              Header="Name"
+              ToggleType="Radio"
+              GroupName="InventoryGlobalItemSortField"
+              IsChecked="{Binding IsGlobalSortByName, Mode=OneWay}"
+              Command="{Binding SetGlobalItemSortFieldNameCommand}" />
+          <MenuItem
+              Header="Expiry date"
+              ToggleType="Radio"
+              GroupName="InventoryGlobalItemSortField"
+              IsChecked="{Binding IsGlobalSortByExpiry, Mode=OneWay}"
+              Command="{Binding SetGlobalItemSortFieldExpiryCommand}" />
+          <MenuItem
+              Header="Maintenance date"
+              ToggleType="Radio"
+              GroupName="InventoryGlobalItemSortField"
+              IsChecked="{Binding IsGlobalSortByMaintenance, Mode=OneWay}"
+              Command="{Binding SetGlobalItemSortFieldMaintenanceCommand}" />
+          <Separator />
+          <MenuItem
+              Header="Ascending"
+              ToggleType="Radio"
+              GroupName="InventoryGlobalItemSortDirection"
+              IsChecked="{Binding IsGlobalSortAscending, Mode=OneWay}"
+              Command="{Binding SetGlobalItemSortDirectionAscendingCommand}" />
+          <MenuItem
+              Header="Descending"
+              ToggleType="Radio"
+              GroupName="InventoryGlobalItemSortDirection"
+              IsChecked="{Binding IsGlobalSortDescending, Mode=OneWay}"
+              Command="{Binding SetGlobalItemSortDirectionDescendingCommand}" />
+        </MenuItem>
+        <MenuItem
+            Header="Sort items"
+            IsVisible="{Binding CanConfigureContainerVirtualGrouping}">
+          <MenuItem
+              Header="{Binding InheritGlobalSortFieldMenuLabel}"
+              ToggleType="Radio"
+              GroupName="InventoryContainerItemSortField"
+              IsChecked="{Binding IsSelectedContainerSortInherit, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerItemSortInheritCommand}" />
+          <MenuItem
+              Header="Name"
+              ToggleType="Radio"
+              GroupName="InventoryContainerItemSortField"
+              IsChecked="{Binding IsSelectedContainerSortName, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerItemSortNameCommand}" />
+          <MenuItem
+              Header="Expiry date"
+              ToggleType="Radio"
+              GroupName="InventoryContainerItemSortField"
+              IsChecked="{Binding IsSelectedContainerSortExpiry, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerItemSortExpiryCommand}" />
+          <MenuItem
+              Header="Maintenance date"
+              ToggleType="Radio"
+              GroupName="InventoryContainerItemSortField"
+              IsChecked="{Binding IsSelectedContainerSortMaintenance, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerItemSortMaintenanceCommand}" />
+          <Separator />
+          <MenuItem
+              Header="{Binding InheritGlobalSortDirectionMenuLabel}"
+              ToggleType="Radio"
+              GroupName="InventoryContainerItemSortDirection"
+              IsChecked="{Binding IsSelectedContainerSortDirectionInherit, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerItemSortDirectionInheritCommand}" />
+          <MenuItem
+              Header="Ascending"
+              ToggleType="Radio"
+              GroupName="InventoryContainerItemSortDirection"
+              IsChecked="{Binding IsSelectedContainerSortDirectionAscending, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerItemSortDirectionAscendingCommand}" />
+          <MenuItem
+              Header="Descending"
+              ToggleType="Radio"
+              GroupName="InventoryContainerItemSortDirection"
+              IsChecked="{Binding IsSelectedContainerSortDirectionDescending, Mode=OneWay}"
+              Command="{Binding SetSelectedContainerItemSortDirectionDescendingCommand}" />
         </MenuItem>
         <MenuItem Header="_Refresh" Command="{Binding RefreshTreeCommand}" InputGesture="F5">
           <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.refresh}" /></MenuItem.Icon>
@@ -423,36 +532,77 @@
           Grid.Column="0"
           BorderThickness="0,0,1,0"
           BorderBrush="#22808080">
-        <Grid RowDefinitions="Auto,*">
-          <StackPanel
-              Grid.Row="0"
-              Orientation="Horizontal"
-              Spacing="4"
-              Margin="4"
-              HorizontalAlignment="Right">
-            <Button
-                Command="{Binding TreeZoomOutCommand}"
-                Content="−"
-                Padding="6,1"
-                AutomationProperties.Name="Zoom tree out"
-                ToolTip.Tip="Zoom tree out (Ctrl+-)" />
-            <TextBlock
-                Text="{Binding TreeZoom, StringFormat='{}{0:P0}'}"
-                VerticalAlignment="Center"
-                MinWidth="40"
-                TextAlignment="Center" />
-            <Button
-                Command="{Binding TreeZoomInCommand}"
-                Content="+"
-                Padding="6,1"
-                AutomationProperties.Name="Zoom tree in"
-                ToolTip.Tip="Zoom tree in (Ctrl++)" />
-            <Button
-                Command="{Binding TreeZoomResetCommand}"
-                Content="Reset"
-                Padding="6,1"
-                AutomationProperties.Name="Reset tree zoom"
-                ToolTip.Tip="Reset tree zoom (Ctrl+0)" />
+        <Grid RowDefinitions="Auto,*" >
+          <StackPanel Grid.Row="0" Spacing="4" Margin="4">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <ToggleButton
+                  Grid.Column="0"
+                  Content="Group items"
+                  Padding="8,2"
+                  FontSize="11"
+                  IsChecked="{Binding GlobalVirtualGroupingEnabled, Mode=OneWay}"
+                  Command="{Binding ToggleGlobalVirtualGroupingCommand}"
+                  AutomationProperties.Name="Group identical items globally"
+                  ToolTip.Tip="Group identical items inside containers (database-wide)" />
+              <StackPanel
+                  Grid.Column="2"
+                  Orientation="Horizontal"
+                  Spacing="4">
+                <Button
+                    Command="{Binding TreeZoomOutCommand}"
+                    Content="−"
+                    Padding="6,1"
+                    AutomationProperties.Name="Zoom tree out"
+                    ToolTip.Tip="Zoom tree out (Ctrl+-)" />
+                <TextBlock
+                    Text="{Binding TreeZoom, StringFormat='{}{0:P0}'}"
+                    VerticalAlignment="Center"
+                    MinWidth="40"
+                    TextAlignment="Center" />
+                <Button
+                    Command="{Binding TreeZoomInCommand}"
+                    Content="+"
+                    Padding="6,1"
+                    AutomationProperties.Name="Zoom tree in"
+                    ToolTip.Tip="Zoom tree in (Ctrl++)" />
+                <Button
+                    Command="{Binding TreeZoomResetCommand}"
+                    Content="Reset"
+                    Padding="6,1"
+                    AutomationProperties.Name="Reset tree zoom"
+                    ToolTip.Tip="Reset tree zoom (Ctrl+0)" />
+              </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsEnabled="{Binding HasDatabase}">
+              <TextBlock
+                  Text="Sort"
+                  FontSize="11"
+                  Opacity="0.75"
+                  VerticalAlignment="Center" />
+              <ComboBox
+                  Grid.Column="1"
+                  HorizontalAlignment="Stretch"
+                  FontSize="11"
+                  Padding="8,3"
+                  ItemsSource="{Binding GlobalItemSortFieldChoices}"
+                  SelectedItem="{Binding SelectedGlobalItemSortFieldChoice, Mode=TwoWay}"
+                  ToolTip.Tip="Default item sort field across containers"
+                  AutomationProperties.Name="Global item sort">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:GlobalItemSortFieldChoice">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Button
+                  Grid.Column="2"
+                  Content="{Binding GlobalSortDirectionLabel}"
+                  Padding="8,2"
+                  FontSize="11"
+                  Command="{Binding ToggleGlobalItemSortDirectionCommand}"
+                  ToolTip.Tip="{Binding GlobalSortDirectionTooltip}"
+                  AutomationProperties.Name="Toggle global sort direction" />
+            </Grid>
           </StackPanel>
 
           <TreeView
@@ -511,6 +661,75 @@
                 <MenuItem Header="Manage types…" Command="{Binding ManageTypesCommand}">
                   <MenuItem.Icon><PathIcon Classes="menu-icon" Width="16" Height="16" Data="{StaticResource icon.tag}" /></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem
+                    Header="Virtual grouping"
+                    IsVisible="{Binding CanConfigureContainerVirtualGrouping}">
+                  <MenuItem
+                      Header="{Binding InheritGlobalGroupingMenuLabel}"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerVirtualGrouping"
+                      IsChecked="{Binding IsSelectedContainerGroupingInherit, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerGroupingInheritCommand}" />
+                  <MenuItem
+                      Header="Always group"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerVirtualGrouping"
+                      IsChecked="{Binding IsSelectedContainerGroupingEnabled, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerGroupingEnabledCommand}" />
+                  <MenuItem
+                      Header="Never group"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerVirtualGrouping"
+                      IsChecked="{Binding IsSelectedContainerGroupingDisabled, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerGroupingDisabledCommand}" />
+                </MenuItem>
+                <MenuItem
+                    Header="Sort items"
+                    IsVisible="{Binding CanConfigureContainerVirtualGrouping}">
+                  <MenuItem
+                      Header="{Binding InheritGlobalSortFieldMenuLabel}"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerItemSortField"
+                      IsChecked="{Binding IsSelectedContainerSortInherit, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerItemSortInheritCommand}" />
+                  <MenuItem
+                      Header="Name"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerItemSortField"
+                      IsChecked="{Binding IsSelectedContainerSortName, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerItemSortNameCommand}" />
+                  <MenuItem
+                      Header="Expiry date"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerItemSortField"
+                      IsChecked="{Binding IsSelectedContainerSortExpiry, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerItemSortExpiryCommand}" />
+                  <MenuItem
+                      Header="Maintenance date"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerItemSortField"
+                      IsChecked="{Binding IsSelectedContainerSortMaintenance, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerItemSortMaintenanceCommand}" />
+                  <Separator />
+                  <MenuItem
+                      Header="{Binding InheritGlobalSortDirectionMenuLabel}"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerItemSortDirection"
+                      IsChecked="{Binding IsSelectedContainerSortDirectionInherit, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerItemSortDirectionInheritCommand}" />
+                  <MenuItem
+                      Header="Ascending"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerItemSortDirection"
+                      IsChecked="{Binding IsSelectedContainerSortDirectionAscending, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerItemSortDirectionAscendingCommand}" />
+                  <MenuItem
+                      Header="Descending"
+                      ToggleType="Radio"
+                      GroupName="ContextContainerItemSortDirection"
+                      IsChecked="{Binding IsSelectedContainerSortDirectionDescending, Mode=OneWay}"
+                      Command="{Binding SetSelectedContainerItemSortDirectionDescendingCommand}" />
+                </MenuItem>
               </ContextMenu>
             </TreeView.ContextMenu>
 
@@ -562,9 +781,49 @@
                           Width="16"
                           Height="16"
                           Data="{Binding IconKey, Converter={StaticResource IconKeyConverter}}"
+                          IsVisible="{Binding !IsVirtualGroup}"
                           Foreground="{Binding $parent[TreeViewItem].Foreground}"
                           Opacity="0.85"
                           VerticalAlignment="Center" />
+                      <Panel
+                          Grid.Column="0"
+                          Width="16"
+                          Height="16"
+                          IsVisible="{Binding IsVirtualGroup}"
+                          VerticalAlignment="Center">
+                        <PathIcon
+                            x:Name="CustomPluralNodeIcon"
+                            Width="16"
+                            Height="16"
+                            Data="{Binding IconKey, Converter={StaticResource PluralIconKeyConverter}}"
+                            IsVisible="{Binding HasCustomPluralIcon}"
+                            Foreground="{Binding $parent[TreeViewItem].Foreground}"
+                            Opacity="0.85"
+                            VerticalAlignment="Center" />
+                        <Panel
+                            x:Name="StackedPluralNodeIcon"
+                            Width="16"
+                            Height="16"
+                            IsVisible="{Binding !HasCustomPluralIcon}"
+                            VerticalAlignment="Center">
+                          <PathIcon
+                              Width="11"
+                              Height="11"
+                              HorizontalAlignment="Right"
+                              VerticalAlignment="Top"
+                              Data="{Binding IconKey, Converter={StaticResource IconKeyConverter}}"
+                              Foreground="{Binding $parent[TreeViewItem].Foreground}"
+                              Opacity="0.45" />
+                          <PathIcon
+                              Width="12"
+                              Height="12"
+                              HorizontalAlignment="Left"
+                              VerticalAlignment="Bottom"
+                              Data="{Binding IconKey, Converter={StaticResource IconKeyConverter}}"
+                              Foreground="{Binding $parent[TreeViewItem].Foreground}"
+                              Opacity="0.95" />
+                        </Panel>
+                      </Panel>
                       <StackPanel Grid.Column="1" Spacing="0">
                         <TextBlock
                             Text="{Binding Name}"
@@ -587,6 +846,9 @@
                       </Border>
                       <Border Grid.Column="3" Classes="badge" IsVisible="{Binding ShowChildCount}">
                         <TextBlock Text="{Binding ChildCount}" />
+                      </Border>
+                      <Border Grid.Column="3" Classes="badge" IsVisible="{Binding ShowGroupBadge}">
+                        <TextBlock Text="{Binding GroupBadgeText}" />
                       </Border>
                     </Grid>
                   </Border>
@@ -667,9 +929,19 @@
                   IsVisible="{Binding IsSelectedSystemNode}">
                 <TextBlock Text="SYSTEM NODE" />
               </Border>
+              <Border
+                  Classes="badge"
+                  HorizontalAlignment="Left"
+                  IsVisible="{Binding IsVirtualGroupSelected}">
+                <TextBlock Text="VIRTUAL GROUP" />
+              </Border>
             </StackPanel>
 
-            <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+            <Grid
+                ColumnDefinitions="160,*"
+                RowDefinitions="Auto,Auto,Auto"
+                RowSpacing="6"
+                IsVisible="{Binding IsStandardNodeSelected}">
               <TextBlock Text="Created" Opacity="0.65" FontSize="12" />
               <TextBlock Grid.Column="1" Text="{Binding SelectedCreatedText}" FontSize="12" />
               <TextBlock Grid.Row="1" Text="Updated" Opacity="0.65" FontSize="12" />
@@ -687,6 +959,34 @@
             <StackPanel Spacing="6" IsVisible="{Binding IsContainerSelected}">
               <TextBlock Text="Structure" FontWeight="SemiBold" />
               <TextBlock Text="{Binding SelectedChildCountText}" FontSize="12" Opacity="0.75" />
+              <TextBlock Text="{Binding SelectedTotalItemsText}" FontSize="12" Opacity="0.75" />
+              <TextBlock Text="{Binding SelectedTotalQuantityText}" FontSize="12" Opacity="0.75" />
+              <TextBlock
+                  Text="{Binding SelectedContainerGroupingSummaryText}"
+                  FontSize="12"
+                  Opacity="0.75"
+                  IsVisible="{Binding CanConfigureContainerVirtualGrouping}" />
+              <TextBlock
+                  Text="{Binding SelectedContainerSortSummaryText}"
+                  FontSize="12"
+                  Opacity="0.75"
+                  IsVisible="{Binding CanConfigureContainerVirtualGrouping}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding IsVirtualGroupSelected}">
+              <TextBlock Text="Virtual group" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                <TextBlock Text="Items in group" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Column="1" Text="{Binding SelectedGroupMemberCountText}" FontSize="12" />
+                <TextBlock Grid.Row="1" Text="Total quantity" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedGroupTotalQuantityText}" FontSize="12" />
+                <TextBlock Grid.Row="2" Text="Minimum" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedMinimumQuantityText}" FontSize="12" />
+                <TextBlock Grid.Row="3" Text="Expiry date" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedExpiryText}" FontSize="12" />
+                <TextBlock Grid.Row="4" Text="Maintenance date" Opacity="0.65" FontSize="12" />
+                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedMaintenanceText}" FontSize="12" />
+              </Grid>
             </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding HasSelectedNotes}">
@@ -766,6 +1066,52 @@
               </ItemsControl>
             </StackPanel>
 
+            <StackPanel Spacing="6" IsVisible="{Binding IsVirtualGroupSelected}">
+              <TextBlock Text="Grouped items" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding SelectedGroupMembers}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:VirtualGroupMemberViewModel">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10" Margin="0,2,0,0">
+                      <TextBlock Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding QuantityText}" FontSize="12" Opacity="0.8" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding ShortIdText}" FontSize="11" Opacity="0.55" VerticalAlignment="Center" />
+                      <Button Grid.Column="3" Content="Select" Padding="8,2" FontSize="11" Command="{Binding SelectCommand}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding IsVirtualGroupSelected}">
+              <TextBlock Text="Move group" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    PlaceholderText="Destination container"
+                    ItemsSource="{Binding VirtualGroupMoveTargets}"
+                    SelectedItem="{Binding SelectedVirtualGroupMoveTarget, Mode=TwoWay}"
+                    AutomationProperties.Name="Destination container">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ParentOption">
+                      <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button
+                    Grid.Column="1"
+                    Content="Move"
+                    Command="{Binding MoveSelectedVirtualGroupCommand}"
+                    AutomationProperties.Name="Move virtual group" />
+              </Grid>
+            </StackPanel>
+
+            <TextBlock
+                Text="Virtual groups combine identical items for display. Drag the group in the tree or choose a destination above to move all grouped items together, or expand the group to edit, consume, move, or delete an individual item."
+                FontSize="11"
+                Opacity="0.55"
+                TextWrapping="Wrap"
+                IsVisible="{Binding IsVirtualGroupSelected}" />
+
             <TextBlock
                 Text="Root and Unallocated are system nodes and cannot be changed. The main container can be edited but not moved or deleted."
                 FontSize="11"
@@ -773,7 +1119,7 @@
                 TextWrapping="Wrap"
                 IsVisible="{Binding IsSelectedSystemNode}" />
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsStandardNodeSelected}">
               <Button
                   Content="Edit"
                   Command="{Binding EditCommand}"

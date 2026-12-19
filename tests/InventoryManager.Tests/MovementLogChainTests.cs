@@ -78,7 +78,7 @@ public sealed class MovementLogChainTests
     [Fact]
     public async Task VerifyAsync_WithAnIntactChain_ReportsEveryEntry()
     {
-        IReadOnlyList<MovementLogEntry> chain = BuildChain(3);
+        List<MovementLogEntry> chain = BuildChain(3);
 
         MovementLogVerification verification = await MovementLogChain.VerifyAsync(StreamAsync(chain));
 
@@ -186,7 +186,7 @@ public sealed class MovementLogChainTests
         Assert.Contains("more than this window can verify", verification.Reason);
     }
 
-    private static IReadOnlyList<MovementLogEntry> BuildChain(int count)
+    private static List<MovementLogEntry> BuildChain(int count)
     {
         List<MovementLogEntry> entries = new(count);
         string previousHash = MovementLogChain.GenesisHash;

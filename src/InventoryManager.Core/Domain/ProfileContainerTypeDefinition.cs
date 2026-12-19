@@ -10,4 +10,5 @@ public sealed record ProfileContainerTypeDefinition(
     string? IconKey,
     bool IsBuiltIn,
     IReadOnlyList<BuiltInFieldDefinition> Fields,
-    IReadOnlyList<string> ProfileKeys);
+    IReadOnlyList<string> ProfileKeys,
+    IReadOnlyList<string>? Aliases = null);

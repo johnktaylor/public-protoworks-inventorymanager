@@ -111,7 +111,7 @@ internal sealed class ImportWriter
         int containersAdded = AddContainers(document, containerMap, containerTypeMap);
         await _context.SaveChangesAsync(cancellationToken);
 
-        await EnsureContentBudgetsFitAsync(document, containerMap, itemMap, target.ContainerIds, cancellationToken);
+        await EnsureContentBudgetsFitAsync(document, containerMap, target.ContainerIds, cancellationToken);
 
         int itemsAdded = AddItems(document, containerMap, itemMap, itemTypeMap);
         await _context.SaveChangesAsync(cancellationToken);
@@ -429,7 +429,7 @@ internal sealed class ImportWriter
     }
 
     private static Dictionary<Guid, HashSet<Guid>> BuildEffectiveRequiredDefinitions(
-        IReadOnlyDictionary<Guid, Guid> targetOwners,
+        Dictionary<Guid, Guid> targetOwners,
         IReadOnlyDictionary<Guid, bool> targetRequired,
         IEnumerable<(Guid Id, Guid TypeId, bool IsRequired)> sourceDefinitions,
         Dictionary<Guid, Guid> typeMap,
@@ -500,8 +500,8 @@ internal sealed class ImportWriter
         ImportDocument document,
         Dictionary<Guid, Guid> containerTypeMap,
         Dictionary<Guid, Guid> definitionMap,
-        IReadOnlyDictionary<Guid, FieldType> fieldTypes,
-        IReadOnlyDictionary<Guid, HashSet<Guid>> requiredByType,
+        Dictionary<Guid, FieldType> fieldTypes,
+        Dictionary<Guid, HashSet<Guid>> requiredByType,
         IReadOnlyDictionary<Guid, string> fieldNames)
     {
         Dictionary<(Guid OwnerId, Guid DefinitionId), ImportedContainerFieldValue> values = [];
@@ -549,8 +549,8 @@ internal sealed class ImportWriter
         ImportDocument document,
         Dictionary<Guid, Guid> itemTypeMap,
         Dictionary<Guid, Guid> definitionMap,
-        IReadOnlyDictionary<Guid, FieldType> fieldTypes,
-        IReadOnlyDictionary<Guid, HashSet<Guid>> requiredByType,
+        Dictionary<Guid, FieldType> fieldTypes,
+        Dictionary<Guid, HashSet<Guid>> requiredByType,
         IReadOnlyDictionary<Guid, string> fieldNames)
     {
         Dictionary<(Guid OwnerId, Guid DefinitionId), ImportedItemFieldValue> values = [];
@@ -885,7 +885,6 @@ internal sealed class ImportWriter
     private async Task EnsureContentBudgetsFitAsync(
         ImportDocument document,
         Dictionary<Guid, Guid> containerMap,
-        Dictionary<Guid, Guid> itemMap,
         HashSet<Guid> existingContainerIds,
         CancellationToken cancellationToken)
     {

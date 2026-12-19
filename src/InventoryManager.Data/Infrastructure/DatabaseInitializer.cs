@@ -152,7 +152,7 @@ public sealed class DatabaseInitializer
 
         bool databaseHasContent = !isNewlyCreated && HasAnyContent(databasePath);
 
-        IReadOnlyList<string> pendingMigrations =
+        List<string> pendingMigrations =
             (await context.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
 
         if (pendingMigrations.Count > 0 && databaseHasContent)

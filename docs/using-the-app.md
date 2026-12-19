@@ -9,6 +9,7 @@ Each inventory is stored in a single file on your computer (by default `%LOCALAP
 - **Create a new inventory file:** Choose **File → New database…** (`Ctrl+N`), pick where to save the file, and select its default **inventory profile** (such as *Electronics Workshop Storeroom* or *Emergency Preparation*).
 - **Open or switch files:** Choose **File → Open database…** (`Ctrl+O`), or pick from your last ten files under **File → Open recent**. The active file path and profile name are shown in the status bar at the bottom of the window.
 - **Change the default profile anytime:** Choose **File → Database profile…**. Changing the profile only updates which types are shown first in the Add/Edit dialogs — it never hides or deletes items or types from other profiles.
+- **Back up your active file anytime:** Choose **File → Back up database…** to save a complete backup copy of your open inventory file (including attachments, logs, and web user accounts) to another folder. The save dialog suggests a dated `.db` file name, and your current working file stays open with your recent files list unchanged.
 - **Automatic safety backups:** Whenever Inventory Manager upgrades an existing file or runs an import, it first saves a backup copy beside your inventory file (named `<file>.bak-...`). Backups are never deleted automatically, so you can keep them for peace of mind or remove old ones yourself.
 - **Automatic refresh:** If another program (such as a connected AI assistant) updates your open inventory file, the window detects the change, refreshes your view in place while keeping your open folders and selection, and shows a notice banner. You can also press `F5` anytime to refresh manually.
 
@@ -19,16 +20,31 @@ Your inventory is arranged as a tree on the left, with details for the selected 
 - **`Root`** sits at the very top of the tree. Beneath it are two parallel containers:
   - **`Storage`** — your main top-level container for organized rooms, shelves, racks, toolboxes, and cases. You can rename it or change its type (for example, to *Main Workshop* or *Home*), though it cannot be moved or deleted.
   - **`Unallocated`** — a system catch-all container for newly added items that do not have a home yet, imported items, or items kept when a container is deleted.
-- **Containers** hold other containers and items. Collapsed containers show a direct child count so you can see at a glance how much is inside.
+- **Containers** hold other containers and items. Each container shows a direct child count badge for what sits directly inside it, and when that container or its sub-containers hold inventory items, it also shows the combined item count and total quantity across the whole branch (excluding notes, checklists, and file attachments). Selecting a container shows both the direct child count and those sub-container totals in the details pane.
 - **Items** live inside containers and never contain other items.
 
 `Root` and `Unallocated` are marked with a `SYS` badge and cannot be renamed, moved, duplicated, or deleted.
+
+### Grouping identical items
+
+If a container holds several identical batches or units of the same item, you can collapse them into a single expandable group row for tidier browsing:
+
+- **Turn grouping on or off for the whole file:** Click **Group items** at the top of the tree pane, or choose **Inventory → Group identical items (global)** (off by default).
+- **Override grouping for one container:** Right-click any container (except `Root`) and choose **Virtual grouping** (or open **Inventory → Virtual grouping**), then pick **Inherit global**, **Always group**, or **Never group**. You can also set **Virtual item grouping** when adding or editing a container.
+- **What must match:** Grouping only combines standard Food or Equipment items in the **same container** when they match exactly on **name** (including uppercase and lowercase), **item type**, **expiry date**, **maintenance date**, **minimum quantity**, and all **custom field values**. Notes, checklists, file attachments, and single items are never grouped.
+- **Working with grouped items:** A group row shows a layered plural icon (or a custom grouped icon when provided by a profile) so it stands out visually from individual items, along with an item count badge (such as `2 items`) and the combined total quantity (`×5 total`), while the container's own child count still reflects the true number of items and containers inside. You can move an entire group to another container by dragging the group row onto a container in the tree, or by selecting the group and using **Move group** in the details pane. To edit, consume, duplicate, or delete, expand the group in the tree to select an individual item, or click the group and choose **Select** next to any entry under **Grouped items** in the details pane. When you add, duplicate, or move an item into a group, the tree expands the group automatically and selects it.
+
+### Sorting items
+
+- **Set the default sort for the whole file:** Use the **Sort** picker and **Asc** / **Desc** button at the top of the tree pane — or **Inventory → Sort items (global)** — to sort items and groups by **Name**, **Expiry date**, or **Maintenance date**, in **Ascending** or **Descending** order.
+- **Override sorting for one container:** Right-click any container (except `Root`) and choose **Sort items** (or open **Inventory → Sort items**) to pick **Inherit global**, **Name**, **Expiry date**, or **Maintenance date**, and **Inherit global**, **Ascending**, or **Descending**. You can also set **Item sort** and **Sort direction** when adding or editing a container.
+- **Undated items stay last:** When sorting by expiry date or maintenance date, items without a date always appear at the end in both ascending and descending order.
 
 ## Adding, editing, moving, and deleting
 
 ### Adding containers and items
 
-- **Add a container:** Select the parent container where it belongs, then click **Add container** (`Ctrl+Shift+C`). Give it a name, pick a container type, fill in any custom fields, and click **Save**.
+- **Add a container:** Select the parent container where it belongs, then click **Add container** (`Ctrl+Shift+C`). Give it a name, pick a container type, optionally choose its **Virtual item grouping**, **Item sort**, and **Sort direction** settings, fill in any custom fields, and click **Save**.
 - **Add an item:** Select the container that holds it, then click **Add item** (`Ctrl+I`). Pick a kind:
   - **Food** or **Equipment** — standard inventory items with a type, quantity, optional desired minimum quantity (leave at `0` for no minimum), optional expiry date, optional maintenance date, and any custom fields for that type.
   - **Note**, **List**, or **Attachment** — content items stored inside the container (see [Notes, checklists, and file attachments](#notes-checklists-and-file-attachments)).
@@ -37,12 +53,12 @@ Your inventory is arranged as a tree on the left, with details for the selected 
 ### Editing and duplicating
 
 - **Edit (`F2`):** Select any item or container and click **Edit** to change its name, type, parent container, quantity, dates, fields, or content. If you switch to a different type that does not have some of the old fields, the app warns you before discarding those values. Use **Clear** next to an expiry or maintenance date to remove it.
-- **Duplicate (`Ctrl+D`):** Copies the selected item — or a container along with everything inside it — into the same parent as `<name> (copy)`.
+- **Duplicate (`Ctrl+D`):** Copies the selected item into the same container while keeping its name (so matching copies group together when virtual grouping is enabled), or copies a container along with everything inside it into the same parent as `<name> (copy)`.
 
 ### Moving items and containers
 
-- **Drag and drop:** Drag any item or container onto another container (including `Storage` or `Unallocated`) to move it. Valid targets highlight in green. Dragging near the top or bottom edge of the tree scrolls it automatically so you can move items across large inventories without letting go.
-- **Keyboard alternative:** Open **Edit** (`F2`) and choose a new parent from the **Parent** dropdown.
+- **Drag and drop:** Drag any item, container, or virtual group onto another container (including `Storage` or `Unallocated`) to move it. Valid targets highlight in green. Dragging near the top or bottom edge of the tree scrolls it automatically so you can move items across large inventories without letting go.
+- **Keyboard alternative:** For items and containers, open **Edit** (`F2`) and choose a new parent from the **Parent** dropdown. For virtual groups, select the group and use **Move group** in the details pane.
 
 Moving a container moves everything inside it together. You cannot drop items onto other items, move anything directly under `Root`, or move a container into itself.
 
@@ -100,7 +116,7 @@ Choose any report from the **Reports** menu (or press `Ctrl+R` / click **Reports
 Tips for using reports:
 - The four inventory reports cover the **selected container and everything inside it** (or the whole file when nothing or `Root` is selected). The Consumption log always covers the whole file.
 - Switch between all five reports using the dropdown at the top of the Reports window.
-- Click any column header to sort (click again to reverse), drag column dividers to resize, and click **Export PDF…** to save a formatted A4 PDF matching your current sort order.
+- Click any column header to sort (click again to reverse) — including **Status** on the maintenance and expiry reports (ordered by urgency from overdue or expired to upcoming) and **Consumed at** on the consumption log. Drag a column's right-edge divider to resize it, or double-click the divider to auto-fit the column to its header and contents. Click **Export PDF…** to save a formatted A4 PDF matching your current sort order.
 
 ## Customizing types, fields, icons, and profiles
 
@@ -108,7 +124,7 @@ Tips for using reports:
 
 Choose **Inventory → Manage types…** (`Ctrl+T`) to customize the item and container types in your inventory:
 
-- **Edit any type:** Rename types, pick from over 150 monochrome icons (or leave it on **Automatic**), and add, reorder, or remove custom fields (`Number`, `String`, or `Text`, with optional **Required** flags and help text). Renaming a field preserves all existing values; removing a field asks for confirmation before deleting its stored values.
+- **Edit any type:** Rename types, pick from over 260 monochrome icons (or leave it on **Automatic**), preview both the **Single** and **Grouped** icon appearance for item types, and add, reorder, or remove custom fields (`Number`, `String`, or `Text`, with optional **Required** flags and help text). Renaming a field preserves all existing values; removing a field asks for confirmation before deleting its stored values.
 - **Create custom types:** Click **New item type** (Food or Equipment) or **New container type**, add any fields you want, and click **Save**.
 - **Delete custom types:** Unused custom types can be deleted (built-in types can be edited but not deleted).
 
@@ -153,8 +169,8 @@ On Windows, the folder is `%LOCALAPPDATA%\InventoryManager\profiles`.
 }
 ```
 
-3. *(Optional)* Add custom monochrome icon JSON files in `icons/<icon-name>.json`, then reference `<icon-name>` as the `iconKey` in your `profile.json`.
-4. Restart Inventory Manager. Your profile will appear alongside the 16 built-in profiles in **File → New database…**, **File → Database profile…**, and every profile filter.
+3. *(Optional)* Add custom monochrome icon JSON files in `icons/<icon-name>.json` (with an optional grouped icon path if you want a custom grouped icon, plus optional `"keywords"` and `"keywordPriority"` for automatic icon matching on custom types), then reference `<icon-name>` as the `iconKey` in your `profile.json`. Types in `profile.json` can also list optional `"aliases"` for automatic icon matching.
+4. Restart Inventory Manager. Your profile will appear alongside the 20 built-in profiles in **File → New database…**, **File → Database profile…**, and every profile filter.
 
 ## Moving data between inventory files
 

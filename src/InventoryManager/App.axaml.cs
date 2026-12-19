@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using InventoryManager.Core.Abstractions;
 using InventoryManager.Core.Models;
 using InventoryManager.Data.DependencyInjection;
 using InventoryManager.Server;

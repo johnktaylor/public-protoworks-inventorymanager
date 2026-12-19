@@ -1,0 +1,16 @@
+{
+  "label": "UAV payload",
+  "viewBox": 24,
+  "path": "M 5 3.5 L 19 3.5 L 19 5.5 L 15.5 5.5 L 15.5 8 L 19.5 8 L 20.5 9 L 20.5 19.5 L 19.5 20.5 L 4.5 20.5 L 3.5 19.5 L 3.5 9 L 4.5 8 L 8.5 8 L 8.5 5.5 L 5 5.5 Z M 10.5 5.5 L 10.5 8 L 13.5 8 L 13.5 5.5 Z M 12 10 A 4.2 4.2 0 1 0 12 18.4 A 4.2 4.2 0 1 0 12 10 Z M 12 12.2 A 2 2 0 1 1 12 16.2 A 2 2 0 1 1 12 12.2 Z",
+  "keywords": [
+    "uav payload",
+    "uav payloads",
+    "aerial payload",
+    "aerial payloads",
+    "thermal camera",
+    "thermal cameras",
+    "multispectral",
+    "lidar scanner",
+    "lidar scanners"
+  ]
+}

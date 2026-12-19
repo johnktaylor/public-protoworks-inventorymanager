@@ -28,6 +28,7 @@ export function Modal({
   getReturnFocus,
 }: ModalProps) {
   const titleId = useId();
+  const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const handleClose = useCallback(() => {
@@ -46,15 +47,26 @@ export function Modal({
     };
   }, []);
 
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    if (overlay === null) {
+      return;
+    }
+
+    const handleMouseDown = (event: MouseEvent): void => {
+      if (event.target === overlay) {
+        handleClose();
+      }
+    };
+
+    overlay.addEventListener("mousedown", handleMouseDown);
+    return () => {
+      overlay.removeEventListener("mousedown", handleMouseDown);
+    };
+  }, [handleClose]);
+
   return createPortal(
-    <div
-      className="modal-overlay"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          handleClose();
-        }
-      }}
-    >
+    <div ref={overlayRef} className="modal-overlay">
       <div
         ref={dialogRef}
         className={wide ? "modal modal-wide" : "modal"}

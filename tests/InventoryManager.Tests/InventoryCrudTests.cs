@@ -475,7 +475,7 @@ public sealed class InventoryCrudTests : DatabaseTest
         NodeDetails source = await Db.GetNodeAsync(itemId);
         NodeDetails copy = await Db.GetNodeAsync(copyId);
 
-        Assert.Equal("Beans (copy)", copy.Name);
+        Assert.Equal("Beans", copy.Name);
         Assert.Equal(source.ParentContainerId, copy.ParentContainerId);
         Assert.Equal(source.TypeId, copy.TypeId);
         Assert.Equal(source.Quantity, copy.Quantity);

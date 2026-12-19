@@ -16,6 +16,7 @@ namespace InventoryManager.Tests;
 
 public sealed class McpServerTests : DatabaseTest
 {
+    private static readonly string[] ExpectedRemovedNotesFieldNames = ["Notes"];
     [Fact]
     public async Task ListTools_ExposesReadWriteAndTransferTools()
     {
@@ -92,7 +93,7 @@ public sealed class McpServerTests : DatabaseTest
     }
 
     [Fact]
-    public async Task ListProfiles_ReturnsAllSixteenBuiltInProfilesAndTheDefaultProfileKey()
+    public async Task ListProfiles_ReturnsAllNineteenBuiltInProfilesAndTheDefaultProfileKey()
     {
         await Db.Profiles.SetDefaultProfileAsync("plumbers-storeroom");
         await using McpTestHost host = await McpTestHost.CreateAsync(Db);
@@ -120,6 +121,10 @@ public sealed class McpServerTests : DatabaseTest
                 "videography-photography",
                 "pest-control",
                 "product-reviewers",
+                "small-retailer",
+                "home-small-office",
+                "tailors-seamstresses",
+                "drones-uavs-submersibles",
                 "emergency-preparation",
             ],
             catalog.Profiles.Select(profile => profile.Key).ToArray());
@@ -689,8 +694,22 @@ public sealed class McpServerTests : DatabaseTest
 
         Assert.False(duplicated.IsError ?? false);
         Assert.NotEqual(itemId, copy.Id);
+        Assert.Equal("Beans", copyDetails.Name);
         Assert.Equal("Acme", Assert.Single(copyDetails.FieldValues).TextValue);
         Assert.Equal(ReservedContainers.MainId, copyDetails.ParentContainerId);
+
+        CallToolResult customDuplicated = await host.CallAsync(
+            "duplicate_item",
+            new Dictionary<string, object?>
+            {
+                ["itemId"] = itemId,
+                ["newName"] = "Spare Beans",
+            });
+
+        NodeLocation customCopy = McpTestHost.Read<NodeLocation>(customDuplicated);
+        Assert.False(customDuplicated.IsError ?? false);
+        Assert.NotEqual(itemId, customCopy.Id);
+        Assert.Equal("Spare Beans", (await Db.GetNodeAsync(customCopy.Id)).Name);
     }
 
     [Fact]
@@ -1186,7 +1205,7 @@ public sealed class McpServerTests : DatabaseTest
                     },
                     confirmRemoveFields = true,
                 }),
-                ("expectedRemovedFieldNames", new[] { "Notes" })));
+                ("expectedRemovedFieldNames", ExpectedRemovedNotesFieldNames)));
 
         SavedType saved = McpTestHost.Read<SavedType>(confirmed);
 

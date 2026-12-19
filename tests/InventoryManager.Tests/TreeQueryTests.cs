@@ -435,4 +435,92 @@ public sealed class TreeQueryTests : DatabaseTest
         await Assert.ThrowsAsync<InventoryRuleException>(
             () => Db.Tree.GetSubtreeSummaryAsync(Guid.NewGuid()));
     }
+
+    [Fact]
+    public async Task ContainerTotals_SumOrdinaryItemsAcrossSubContainers_AndExcludeContentItems()
+    {
+        Guid garage = await Db.AddContainerAsync("Garage", ReservedContainers.MainId);
+        Guid shelf = await Db.AddContainerAsync("Shelf", garage);
+        Guid bin = await Db.AddContainerAsync("Bin", shelf);
+        Guid emptyBox = await Db.AddContainerAsync("Empty Box", ReservedContainers.MainId);
+        Guid notesOnlyBox = await Db.AddContainerAsync("Notes Only", ReservedContainers.MainId);
+
+        await Db.AddItemAsync("Beans", garage, TestInventory.CannedFoodTypeId, quantity: 2.5);
+        await Db.AddItemAsync(
+            "Lantern",
+            shelf,
+            TestInventory.LightingTypeId,
+            quantity: 1.5,
+            fieldValues: [TestInventory.Text(TestInventory.LightingModelFieldId, "L-1")]);
+        await Db.AddItemAsync("Batteries", bin, TestInventory.CannedFoodTypeId, quantity: 4);
+        await Db.AddItemAsync("Zero-count spare", bin, TestInventory.CannedFoodTypeId, quantity: 0);
+
+        await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Shelf note",
+            BuiltInTypes.NoteItemTypeId,
+            shelf,
+            Quantity: 1,
+            ExpiryDate: null,
+            MaintenanceDate: null,
+            FieldValues: [],
+            NoteText: "Keep dry"));
+        await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Box checklist",
+            BuiltInTypes.ListItemTypeId,
+            notesOnlyBox,
+            Quantity: 1,
+            ExpiryDate: null,
+            MaintenanceDate: null,
+            FieldValues: [],
+            ListEntries: [new ItemListEntryInput(null, "Check seal", false)]));
+        await using MemoryStream attachmentStream = new([1, 2, 3, 4]);
+        await Db.Attachments.AddAsync(
+            notesOnlyBox,
+            "manual.pdf",
+            "application/pdf",
+            attachmentStream,
+            itemName: "Manual");
+
+        NodeDetails garageDetails = (await Db.Tree.GetNodeAsync(garage))!;
+        Assert.Equal(2, garageDetails.ChildCount);
+        Assert.Equal(4, garageDetails.TotalItemCount);
+        Assert.Equal(8.0, garageDetails.TotalItemQuantity, 6);
+
+        NodeDetails shelfDetails = (await Db.Tree.GetNodeAsync(shelf))!;
+        Assert.Equal(3, shelfDetails.ChildCount);
+        Assert.Equal(3, shelfDetails.TotalItemCount);
+        Assert.Equal(5.5, shelfDetails.TotalItemQuantity, 6);
+
+        NodeDetails emptyDetails = (await Db.Tree.GetNodeAsync(emptyBox))!;
+        Assert.Equal(0, emptyDetails.ChildCount);
+        Assert.Equal(0, emptyDetails.TotalItemCount);
+        Assert.Equal(0.0, emptyDetails.TotalItemQuantity, 6);
+
+        NodeDetails notesOnlyDetails = (await Db.Tree.GetNodeAsync(notesOnlyBox))!;
+        Assert.Equal(2, notesOnlyDetails.ChildCount);
+        Assert.Equal(0, notesOnlyDetails.TotalItemCount);
+        Assert.Equal(0.0, notesOnlyDetails.TotalItemQuantity, 6);
+
+        IReadOnlyList<NodeSummary> mainChildren = await Db.Tree.GetChildrenAsync(ReservedContainers.MainId);
+        NodeSummary garageSummary = Assert.Single(mainChildren, node => node.Id == garage);
+        NodeSummary emptySummary = Assert.Single(mainChildren, node => node.Id == emptyBox);
+        NodeSummary notesOnlySummary = Assert.Single(mainChildren, node => node.Id == notesOnlyBox);
+        Assert.Equal(4, garageSummary.TotalItemCount);
+        Assert.Equal(8.0, garageSummary.TotalItemQuantity, 6);
+        Assert.Equal(0, emptySummary.TotalItemCount);
+        Assert.Equal(0.0, emptySummary.TotalItemQuantity, 6);
+        Assert.Equal(0, notesOnlySummary.TotalItemCount);
+        Assert.Equal(0.0, notesOnlySummary.TotalItemQuantity, 6);
+
+        ContainerChildrenView mainView = await Db.Tree.GetContainerChildrenViewAsync(ReservedContainers.MainId);
+        Assert.Equal(4, mainView.TotalItemCount);
+        Assert.Equal(8.0, mainView.TotalItemQuantity, 6);
+        NodeSummary mainViewGarage = Assert.Single(mainView.Containers, node => node.Id == garage);
+        Assert.Equal(4, mainViewGarage.TotalItemCount);
+        Assert.Equal(8.0, mainViewGarage.TotalItemQuantity, 6);
+
+        ContainerChildrenView binView = await Db.Tree.GetContainerChildrenViewAsync(bin);
+        Assert.Equal(2, binView.TotalItemCount);
+        Assert.Equal(4.0, binView.TotalItemQuantity, 6);
+    }
 }

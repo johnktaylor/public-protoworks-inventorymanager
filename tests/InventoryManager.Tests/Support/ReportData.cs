@@ -81,6 +81,20 @@ public static class ReportData
         int containerId = 1) =>
         Row(name, IdText(itemId), type, quantity, minimum, shortfall, container, IdText(containerId));
 
+    /// <summary>
+    /// A row of the consumption-log shape: consumed at, item, item id, type,
+    /// quantity, container, container id.
+    /// </summary>
+    public static ReportRow ConsumptionRow(
+        string consumedAt,
+        string item,
+        string type,
+        string quantity,
+        string container,
+        int itemId = 1,
+        int containerId = 1) =>
+        Row(consumedAt, item, IdText(itemId), type, quantity, container, IdText(containerId));
+
     /// <summary>A lower-case GUID whose text order follows <paramref name="value"/>.</summary>
     public static string IdText(int value) =>
         Guid.Parse($"00000000-0000-4000-8000-{value:D12}").ToString("D");
@@ -137,7 +151,7 @@ public static class ReportData
             new ReportColumn("Container", 2.2),
             new ReportColumn("Container ID", 2.4),
             new ReportColumn("Maintenance date", 1.1),
-            new ReportColumn("Status", 1.4, CanSort: false),
+            new ReportColumn("Status", 1.4, SortKind: ReportColumnSortKind.Status),
         ],
         ReportKind.ExpiringSoon =>
         [
@@ -148,7 +162,7 @@ public static class ReportData
             new ReportColumn("Container", 2.2),
             new ReportColumn("Container ID", 2.4),
             new ReportColumn("Expiry date", 1.1),
-            new ReportColumn("Status", 1.4, CanSort: false),
+            new ReportColumn("Status", 1.4, SortKind: ReportColumnSortKind.Status),
         ],
         ReportKind.ItemResupply =>
         [
@@ -163,7 +177,7 @@ public static class ReportData
         ],
         ReportKind.ConsumptionLog =>
         [
-            new ReportColumn("Consumed at", 5.5),
+            new ReportColumn("Consumed at", 5.5, SortKind: ReportColumnSortKind.DateTimeOffset),
             new ReportColumn("Item", 2.4),
             new ReportColumn("Item ID", 2.4),
             new ReportColumn("Type", 1.4),

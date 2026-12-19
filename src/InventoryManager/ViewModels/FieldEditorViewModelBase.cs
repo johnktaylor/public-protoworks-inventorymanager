@@ -16,6 +16,9 @@ namespace InventoryManager.ViewModels;
 /// </summary>
 public abstract partial class FieldEditorViewModelBase : ObservableObject
 {
+    protected const string OverwriteConflictNotice =
+        "Your edits are still here; saving again will overwrite the newer version.";
+
     private readonly Dictionary<Guid, CachedFieldValue> _valueCache = [];
     private bool _initialized;
 
@@ -23,7 +26,7 @@ public abstract partial class FieldEditorViewModelBase : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDiscardWarning))]
-    private string? _discardWarning;
+    public partial string? DiscardWarning { get; set; }
 
     public bool HasDiscardWarning => !string.IsNullOrWhiteSpace(DiscardWarning);
 
@@ -112,6 +115,47 @@ public abstract partial class FieldEditorViewModelBase : ObservableObject
         {
             // A failed prompt must not close the editor or lose the user's work.
             return false;
+        }
+    }
+
+    protected static async Task<string> ResolveSaveFailureAsync(
+        InventoryRuleException exception,
+        ITreeQueryService? tree,
+        Guid? existingNodeId,
+        NodeKind expectedKind,
+        Action<DateTimeOffset> rebase)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        ArgumentNullException.ThrowIfNull(rebase);
+
+        if (!exception.IsConflict || tree is null || existingNodeId is not Guid nodeId)
+        {
+            return exception.Message;
+        }
+
+        try
+        {
+            NodeDetails? current = await tree.GetNodeAsync(nodeId, CancellationToken.None);
+
+            if (current is not null && current.Kind == expectedKind)
+            {
+                rebase(current.UpdatedAt);
+                return $"{exception.Message} {OverwriteConflictNotice}";
+            }
+
+            return expectedKind == NodeKind.Container
+                ? "The container was not found."
+                : "The item was not found.";
+        }
+        catch (InventoryRuleException reloadRule)
+        {
+            return reloadRule.Message;
+        }
+        catch (Exception)
+        {
+            return expectedKind == NodeKind.Container
+                ? "The container could not be reloaded. Close this dialog and try again."
+                : "The item could not be reloaded. Close this dialog and try again.";
         }
     }
 

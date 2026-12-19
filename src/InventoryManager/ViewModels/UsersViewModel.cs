@@ -47,34 +47,34 @@ public sealed partial class UsersViewModel : ObservableObject
     public bool IsEmpty => !IsBusy && !HasUsers;
 
     [ObservableProperty]
-    private AppUserRowViewModel? _selectedUser;
+    public partial AppUserRowViewModel? SelectedUser { get; set; }
 
     [ObservableProperty]
-    private string? _newUserName;
+    public partial string? NewUserName { get; set; }
 
     [ObservableProperty]
-    private string? _newPassword;
+    public partial string? NewPassword { get; set; }
 
     [ObservableProperty]
-    private string? _renameUserName;
+    public partial string? RenameUserName { get; set; }
 
     [ObservableProperty]
-    private string? _resetPassword;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
-    private bool _isBusy;
+    public partial string? ResetPassword { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
-    private bool _hasUsers;
+    public partial bool IsBusy { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    public partial bool HasUsers { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
+    public partial string? ErrorMessage { get; set; }
 
     [ObservableProperty]
-    private string _statusMessage = string.Empty;
+    public partial string StatusMessage { get; set; } = string.Empty;
 
     partial void OnSelectedUserChanged(AppUserRowViewModel? value)
     {

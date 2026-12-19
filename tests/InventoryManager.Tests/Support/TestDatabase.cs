@@ -66,6 +66,10 @@ public sealed class TestDatabase : IAsyncDisposable
 
     public DatabaseProfileService Profiles => new(Contexts, Clock, _profileCatalog);
 
+    public VirtualGroupingService VirtualGrouping => new(Contexts, Clock);
+
+    public ItemSortService ItemSort => new(Contexts, Clock);
+
     public AppUserService AppUsers => new(Contexts, Clock);
 
     public ItemAttachmentService Attachments => new(Contexts, Clock);
@@ -73,6 +77,8 @@ public sealed class TestDatabase : IAsyncDisposable
     public InventoryReportService ReportService => new(Contexts, Clock);
 
     public MovementLogService MovementLog => new(Contexts);
+
+    public DatabaseBackupService BackupService => new(Locator);
 
     public JsonLinesExportService Exporter => new(Contexts, Locator, Clock, _transferOptions);
 

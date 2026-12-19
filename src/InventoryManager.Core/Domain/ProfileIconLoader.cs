@@ -19,6 +19,12 @@ public static class ProfileIconLoader
     public const int MaxIconsPerProfile = 200;
     public const int MaxTotalExternalIcons = 500;
     public const int ExpectedIconViewBox = 24;
+    public const int MinKeywordLength = 2;
+    public const int MaxKeywordLength = 64;
+    public const int MaxKeywordsPerIcon = 32;
+    public const int MinKeywordPriority = -100;
+    public const int MaxKeywordPriority = 100;
+    public const int MaxTotalExternalKeywords = 2_000;
 
     private static readonly JsonSerializerOptions _serializerOptions = CreateSerializerOptions();
 
@@ -89,6 +95,11 @@ public static class ProfileIconLoader
         }
 
         string pathData = ValidatePathData(document.Path, canonicalKey);
+        string? pluralPathData = document.PluralPath is null
+            ? null
+            : ValidatePathData(document.PluralPath, canonicalKey);
+        int keywordPriority = ValidateKeywordPriority(document.KeywordPriority, canonicalKey);
+        string[] keywords = ValidateKeywords(document.Keywords, canonicalKey);
 
         return new ProfileIconDefinition(
             canonicalKey,
@@ -96,7 +107,78 @@ public static class ProfileIconLoader
             viewBox,
             pathData,
             normalizedProfileKey,
-            isBuiltIn);
+            isBuiltIn,
+            pluralPathData,
+            keywords,
+            keywordPriority);
+    }
+
+    private static int ValidateKeywordPriority(int? rawPriority, string iconKey)
+    {
+        int priority = rawPriority ?? 0;
+        if (priority < MinKeywordPriority || priority > MaxKeywordPriority)
+        {
+            throw new InventoryRuleException(
+                $"Icon '{iconKey}' keywordPriority must be between {MinKeywordPriority} and {MaxKeywordPriority}.");
+        }
+
+        return priority;
+    }
+
+    private static string[] ValidateKeywords(List<string?>? rawKeywords, string iconKey)
+    {
+        if (rawKeywords is null || rawKeywords.Count == 0)
+        {
+            return [];
+        }
+
+        if (rawKeywords.Count > MaxKeywordsPerIcon)
+        {
+            throw new InventoryRuleException(
+                $"Icon '{iconKey}' defines more than {MaxKeywordsPerIcon} keywords.");
+        }
+
+        List<string> validated = new(rawKeywords.Count);
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string? rawKeyword in rawKeywords)
+        {
+            string trimmed = rawKeyword?.Trim() ?? string.Empty;
+            if (trimmed.Length == 0)
+            {
+                throw new InventoryRuleException(
+                    $"Icon '{iconKey}' contains an empty or whitespace keyword.");
+            }
+
+            if (!string.Equals(NameRules.ToDisplaySafeText(trimmed), trimmed, StringComparison.Ordinal))
+            {
+                throw new InventoryRuleException(
+                    $"Icon '{iconKey}' keyword contains control or format characters.");
+            }
+
+            if (trimmed.Length < MinKeywordLength || trimmed.Length > MaxKeywordLength)
+            {
+                throw new InventoryRuleException(
+                    $"Icon '{iconKey}' keyword '{NameRules.FormatForMessage(trimmed)}' must be between " +
+                    $"{MinKeywordLength} and {MaxKeywordLength} characters.");
+            }
+
+            if (!trimmed.Any(char.IsLetterOrDigit))
+            {
+                throw new InventoryRuleException(
+                    $"Icon '{iconKey}' keyword '{NameRules.FormatForMessage(trimmed)}' must contain a letter or digit.");
+            }
+
+            if (!seen.Add(trimmed))
+            {
+                throw new InventoryRuleException(
+                    $"Icon '{iconKey}' defines duplicate keyword '{NameRules.FormatForMessage(trimmed)}'.");
+            }
+
+            validated.Add(trimmed);
+        }
+
+        return validated.ToArray();
     }
 
     private static string ValidatePathData(string? value, string iconKey)
@@ -369,5 +451,11 @@ public static class ProfileIconLoader
         public int? ViewBox { get; init; }
 
         public string? Path { get; init; }
+
+        public string? PluralPath { get; init; }
+
+        public List<string?>? Keywords { get; init; }
+
+        public int? KeywordPriority { get; init; }
     }
 }

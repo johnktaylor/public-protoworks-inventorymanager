@@ -175,6 +175,12 @@ public sealed class DialogService : IDialogService, IConfirmationService
         {
             iconConverter.GeometryCache = _iconGeometryCache;
         }
+
+        if (window.Resources.TryGetValue("PluralIconKeyConverter", out object? pluralResource) &&
+            pluralResource is PluralIconKeyConverter pluralConverter)
+        {
+            pluralConverter.GeometryCache = _iconGeometryCache;
+        }
     }
 
     private static void CloseIfOpen(Window window, object? dialogResult)

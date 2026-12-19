@@ -18,8 +18,17 @@ public sealed class RecordingTreeQueryService : ITreeQueryService
         _inner = inner;
     }
 
-    /// <summary>Parent ids passed to <see cref="GetChildrenAsync"/>, in order.</summary>
+    /// <summary>
+    /// Parent ids passed to <see cref="GetChildrenAsync"/> or
+    /// <see cref="GetContainerChildrenViewAsync"/>, in order.
+    /// </summary>
     public List<Guid> ChildQueries { get; } = [];
+
+    /// <summary>Node ids passed to <see cref="GetNodeAsync"/>, in order.</summary>
+    public List<Guid> NodeQueries { get; } = [];
+
+    /// <summary>When set, <see cref="GetNodeAsync"/> delegates to this hook.</summary>
+    public Func<Guid, CancellationToken, Task<NodeDetails?>>? OnGetNode { get; set; }
 
     /// <summary>When set, <see cref="GetNodeAsync"/> fails with it.</summary>
     public Exception? GetNodeFailure { get; set; }
@@ -34,7 +43,11 @@ public sealed class RecordingTreeQueryService : ITreeQueryService
         _nextGetNodeFailures.Enqueue((nodeId, failure));
     }
 
-    public void Clear() => ChildQueries.Clear();
+    public void Clear()
+    {
+        ChildQueries.Clear();
+        NodeQueries.Clear();
+    }
 
     public Task<IReadOnlyList<NodeSummary>> GetChildrenAsync(
         Guid parentContainerId,
@@ -42,6 +55,14 @@ public sealed class RecordingTreeQueryService : ITreeQueryService
     {
         ChildQueries.Add(parentContainerId);
         return _inner.GetChildrenAsync(parentContainerId, cancellationToken);
+    }
+
+    public Task<ContainerChildrenView> GetContainerChildrenViewAsync(
+        Guid parentContainerId,
+        CancellationToken cancellationToken = default)
+    {
+        ChildQueries.Add(parentContainerId);
+        return _inner.GetContainerChildrenViewAsync(parentContainerId, cancellationToken);
     }
 
     public Task<IReadOnlyList<ContainerPathNode>> GetAncestorsAsync(
@@ -56,6 +77,8 @@ public sealed class RecordingTreeQueryService : ITreeQueryService
 
     public Task<NodeDetails?> GetNodeAsync(Guid nodeId, CancellationToken cancellationToken = default)
     {
+        NodeQueries.Add(nodeId);
+
         if (_nextGetNodeFailures.Count > 0)
         {
             (Guid? targetNodeId, Exception failure) = _nextGetNodeFailures.Peek();
@@ -67,8 +90,13 @@ public sealed class RecordingTreeQueryService : ITreeQueryService
             }
         }
 
-        return GetNodeFailure is not null
-            ? Task.FromException<NodeDetails?>(GetNodeFailure)
+        if (GetNodeFailure is not null)
+        {
+            return Task.FromException<NodeDetails?>(GetNodeFailure);
+        }
+
+        return OnGetNode is not null
+            ? OnGetNode(nodeId, cancellationToken)
             : _inner.GetNodeAsync(nodeId, cancellationToken);
     }
 

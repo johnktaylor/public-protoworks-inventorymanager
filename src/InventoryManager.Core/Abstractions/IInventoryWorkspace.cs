@@ -40,7 +40,6 @@ public interface IInventoryWorkspace
 
     /// <summary>Opens an existing database; missing files are an error.</summary>
     /// <param name="databasePath">The database file to open.</param>
-    /// <param name="cancellationToken">Cancels the open.</param>
     /// <param name="remember">
     /// When true, update the last-opened path and recent list. Headless hosts pass
     /// false so they never write application settings.
@@ -50,11 +49,12 @@ public interface IInventoryWorkspace
     /// and backups are skipped, and a database that still needs a migration is
     /// rejected instead of being upgraded in place.
     /// </param>
+    /// <param name="cancellationToken">Cancels the open.</param>
     Task OpenAsync(
         string databasePath,
-        CancellationToken cancellationToken = default,
         bool remember = true,
-        bool readOnly = false);
+        bool readOnly = false,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Creates a new database at a path that must not already exist.</summary>
     Task CreateAsync(string databasePath, CancellationToken cancellationToken = default);

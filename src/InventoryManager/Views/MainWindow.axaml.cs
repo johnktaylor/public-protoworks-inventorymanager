@@ -88,6 +88,12 @@ public partial class MainWindow : Window
         {
             converter.GeometryCache = cache;
         }
+
+        if (Resources.TryGetValue("PluralIconKeyConverter", out object? pluralResource) &&
+            pluralResource is PluralIconKeyConverter pluralConverter)
+        {
+            pluralConverter.GeometryCache = cache;
+        }
     }
 
     protected override void OnOpened(EventArgs e)
@@ -141,7 +147,8 @@ public partial class MainWindow : Window
         InventoryNodeViewModel source,
         InventoryNodeViewModel target) =>
         TreeDragPayload.Matches(data, source) &&
-        ViewModel?.CanMoveNode(source, target) == true;
+        ViewModel is not null &&
+        MainWindowViewModel.CanMoveNode(source, target);
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -296,7 +303,8 @@ public partial class MainWindow : Window
             _dragPayloadMatches &&
             _dragSource is not null &&
             target is not null &&
-            ViewModel?.CanMoveNode(_dragSource, target) == true;
+            ViewModel is not null &&
+            MainWindowViewModel.CanMoveNode(_dragSource, target);
 
         if (valid && target is not null)
         {
@@ -308,7 +316,7 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private InventoryNodeViewModel? FindNode(object? eventSource)
+    private static InventoryNodeViewModel? FindNode(object? eventSource)
     {
         if (eventSource is not Visual visual)
         {

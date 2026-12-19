@@ -193,7 +193,7 @@ public sealed class MainWindowChevronHeadlessTests
 
         InventoryNodeViewModel boxNode = app.FindNode(box)!;
         TreeViewItem boxItem = harness.FindItem(boxNode);
-        ToggleButton chevron = harness.FindExpandChevron(boxItem);
+        ToggleButton chevron = HeadlessMainWindow.FindExpandChevron(boxItem);
 
         Assert.True(chevron.IsVisible);
         Assert.Equal(24.0, chevron.Bounds.Width);
@@ -231,13 +231,13 @@ public sealed class MainWindowChevronHeadlessTests
         // a container row, so the wider widget never shifts content. Comparing
         // the rows avoids pinning the theme's exact indents.
         TreeViewItem itemItem = harness.FindItem(app.FindNode(item)!);
-        ToggleButton itemChevron = harness.FindExpandChevron(itemItem);
+        ToggleButton itemChevron = HeadlessMainWindow.FindExpandChevron(itemItem);
         Assert.False(itemChevron.IsVisible);
         double leafSlot = Assert.IsType<Panel>(itemChevron.Parent).Bounds.Width;
         double leafHeaderOffset = HeaderOffset(itemItem);
 
         TreeViewItem emptyItem = harness.FindItem(app.FindNode(empty)!);
-        ToggleButton emptyChevron = harness.FindExpandChevron(emptyItem);
+        ToggleButton emptyChevron = HeadlessMainWindow.FindExpandChevron(emptyItem);
         Assert.False(emptyChevron.IsVisible);
         double emptySlot = Assert.IsType<Panel>(emptyChevron.Parent).Bounds.Width;
         double emptyHeaderOffset = HeaderOffset(emptyItem);
@@ -263,7 +263,7 @@ public sealed class MainWindowChevronHeadlessTests
         await harness.PumpAsync();
 
         InventoryNodeViewModel boxNode = app.FindNode(box)!;
-        ToggleButton chevron = harness.FindExpandChevron(harness.FindItem(boxNode));
+        ToggleButton chevron = HeadlessMainWindow.FindExpandChevron(harness.FindItem(boxNode));
         Assert.False(boxNode.IsExpanded);
 
         // Horizontal edges at mid height plus every corner of the 24×24 box, so
@@ -316,7 +316,7 @@ public sealed class MainWindowChevronHeadlessTests
         app.ViewModel.TreeZoom = zoom;
         await harness.PumpAsync();
 
-        ToggleButton chevron = harness.FindExpandChevron(harness.FindItem(boxNode));
+        ToggleButton chevron = HeadlessMainWindow.FindExpandChevron(harness.FindItem(boxNode));
         Assert.Equal(24.0, chevron.Bounds.Width);
         Assert.Equal(24.0, chevron.Bounds.Height);
 

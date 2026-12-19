@@ -1,5 +1,6 @@
 import type {
   AttachmentMetadataDto,
+  ContainerChildrenViewDto,
   ContainerChoiceDto,
   ContainerPathNodeDto,
   ContainerTypeDto,
@@ -11,6 +12,7 @@ import type {
   NodeSummaryDto,
   ProfileDto,
   TypeCatalogDto,
+  VirtualItemGroupDto,
 } from "../../api/types";
 
 /**
@@ -182,6 +184,9 @@ export function profiledTypeCatalog(overrides: Partial<TypeCatalogDto> = {}): Ty
   return {
     profiles: defaultProfiles(),
     defaultProfileKey: "emergency-preparation",
+    virtualGroupingEnabled: false,
+    itemSortField: "Name",
+    itemSortDirection: "Ascending",
     itemTypes: [
       itemType({
         id: ids.foodType,
@@ -245,6 +250,8 @@ export function profiledTypeCatalog(overrides: Partial<TypeCatalogDto> = {}): Ty
 
 export function typeCatalog(overrides: Partial<TypeCatalogDto> = {}): TypeCatalogDto {
   return {
+    itemSortField: "Name",
+    itemSortDirection: "Ascending",
     itemTypes: [
       itemType({
         id: ids.foodType,
@@ -262,7 +269,7 @@ export function typeCatalog(overrides: Partial<TypeCatalogDto> = {}): TypeCatalo
   };
 }
 
-export function containerChoice(
+function containerChoice(
   overrides: Partial<ContainerChoiceDto> = {},
 ): ContainerChoiceDto {
   return {
@@ -276,6 +283,10 @@ export function containerChoice(
     canEdit: true,
     canMove: true,
     canDelete: true,
+    canDuplicate: true,
+    virtualGroupingMode: "Inherit",
+    itemSortField: "Inherit",
+    itemSortDirection: "Inherit",
     ...overrides,
   };
 }
@@ -297,6 +308,7 @@ export function defaultContainers(): ContainerChoiceDto[] {
       canEdit: true,
       canMove: false,
       canDelete: false,
+      canDuplicate: false,
     }),
     containerChoice({
       id: ids.kitchen,
@@ -325,11 +337,12 @@ export function defaultContainers(): ContainerChoiceDto[] {
       canEdit: false,
       canMove: false,
       canDelete: false,
+      canDuplicate: false,
     }),
   ];
 }
 
-export function containerPathNode(
+function containerPathNode(
   overrides: Partial<ContainerPathNodeDto> & Pick<ContainerPathNodeDto, "id" | "name">,
 ): ContainerPathNodeDto {
   return {
@@ -384,12 +397,18 @@ export function nodeSummary(overrides: Partial<NodeSummaryDto> = {}): NodeSummar
     canEdit: true,
     canMove: true,
     canDelete: true,
+    canDuplicate: true,
     quantity: null,
     expiryDate: null,
     maintenanceDate: null,
     parentContainerId: ids.home,
     typeIconKey: null,
     itemKind: null,
+    virtualGroupingMode: "Inherit",
+    itemSortField: "Inherit",
+    itemSortDirection: "Inherit",
+    totalItemCount: 0,
+    totalItemQuantity: 0,
     ...overrides,
   };
 }
@@ -422,6 +441,38 @@ export function attachmentItem(overrides: Partial<NodeSummaryDto> = {}): NodeSum
     maintenanceDate: null,
     parentContainerId: ids.home,
     itemKind: "Attachment",
+    ...overrides,
+  });
+}
+
+export function noteItem(overrides: Partial<NodeSummaryDto> = {}): NodeSummaryDto {
+  return nodeSummary({
+    id: ids.note,
+    kind: "Item",
+    name: "Gate code",
+    typeId: ids.noteType,
+    typeName: "Note",
+    quantity: null,
+    expiryDate: null,
+    maintenanceDate: null,
+    parentContainerId: ids.home,
+    itemKind: "Note",
+    ...overrides,
+  });
+}
+
+export function listItem(overrides: Partial<NodeSummaryDto> = {}): NodeSummaryDto {
+  return nodeSummary({
+    id: ids.shoppingList,
+    kind: "Item",
+    name: "Shopping",
+    typeId: ids.listType,
+    typeName: "List",
+    quantity: null,
+    expiryDate: null,
+    maintenanceDate: null,
+    parentContainerId: ids.home,
+    itemKind: "List",
     ...overrides,
   });
 }
@@ -461,6 +512,51 @@ export function attachmentMetadata(
     length: 2048,
     sha256: "a3f1c2d4e5b6a7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
     createdAt: "2026-03-04T09:30:00.000Z",
+    ...overrides,
+  };
+}
+
+export function virtualItemGroup(
+  overrides: Partial<VirtualItemGroupDto> = {},
+): VirtualItemGroupDto {
+  return {
+    groupKey: "group-key-1",
+    containerId: ids.home,
+    name: "Beans",
+    itemTypeId: ids.foodType,
+    typeName: "Canned Food",
+    typeIconKey: null,
+    itemKind: "Food",
+    totalQuantity: 4,
+    minimumQuantity: 0,
+    expiryDate: null,
+    maintenanceDate: null,
+    fieldValues: [],
+    members: [],
+    ...overrides,
+  };
+}
+
+export function childrenView(
+  overrides: Partial<ContainerChildrenViewDto> = {},
+): ContainerChildrenViewDto {
+  return {
+    containerId: ids.home,
+    globalVirtualGroupingEnabled: false,
+    containerVirtualGroupingMode: "Inherit",
+    effectiveVirtualGroupingEnabled: false,
+    globalItemSortField: "Name",
+    globalItemSortDirection: "Ascending",
+    containerItemSortField: "Inherit",
+    containerItemSortDirection: "Inherit",
+    effectiveItemSortField: "Name",
+    effectiveItemSortDirection: "Ascending",
+    containers: [],
+    items: [],
+    ungroupedItems: [],
+    virtualGroups: [],
+    totalItemCount: 0,
+    totalItemQuantity: 0,
     ...overrides,
   };
 }

@@ -28,6 +28,7 @@ public sealed partial class ItemListEntryEditorViewModel : ObservableObject
     /// <summary>The stored entry id, or null for an entry that has not been saved yet.</summary>
     public Guid? Id { get; }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public int TextMaxLength => ItemContentRules.MaxListItemTextLength;
 
     /// <summary>
@@ -47,10 +48,10 @@ public sealed partial class ItemListEntryEditorViewModel : ObservableObject
     private int Position => _owner.IndexOfListItem(this) + 1;
 
     [ObservableProperty]
-    private string _text = string.Empty;
+    public partial string Text { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private bool _isChecked;
+    public partial bool IsChecked { get; set; }
 
     internal void NotifyAutomationNamesChanged()
     {

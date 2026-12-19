@@ -42,25 +42,26 @@ public sealed partial class FieldDefinitionEditorViewModel : ObservableObject
 
     public bool CanChangeFieldType => !HasValues;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public IReadOnlyList<FieldTypeChoice> FieldTypes => FieldTypeChoice.All;
 
     [ObservableProperty]
-    private string _name = string.Empty;
+    public partial string Name { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private FieldTypeChoice? _selectedFieldType;
+    public partial FieldTypeChoice? SelectedFieldType { get; set; }
 
     [ObservableProperty]
-    private bool _isRequired;
+    public partial bool IsRequired { get; set; }
 
     [ObservableProperty]
-    private string? _helpText;
+    public partial string? HelpText { get; set; }
 
     [ObservableProperty]
-    private bool _canMoveUp;
+    public partial bool CanMoveUp { get; set; }
 
     [ObservableProperty]
-    private bool _canMoveDown;
+    public partial bool CanMoveDown { get; set; }
 
     [RelayCommand]
     private Task RemoveAsync() => _removeRequested(this);

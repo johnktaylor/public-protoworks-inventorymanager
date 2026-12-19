@@ -153,9 +153,9 @@ public sealed class StubWorkspace : IInventoryWorkspace
 
     public Task OpenAsync(
         string databasePath,
-        CancellationToken cancellationToken = default,
         bool remember = true,
-        bool readOnly = false)
+        bool readOnly = false,
+        CancellationToken cancellationToken = default)
     {
         CurrentDatabasePath = databasePath;
         return Task.CompletedTask;
@@ -302,6 +302,8 @@ public sealed class WebServerHarness : IAsyncDisposable
         HttpClient client,
         ServerStatus status,
         string baseUrl,
+        string userName,
+        string password,
         bool trustAnyCertificate,
         string scheme,
         int port)
@@ -312,6 +314,8 @@ public sealed class WebServerHarness : IAsyncDisposable
         Client = client;
         Status = status;
         BaseUrl = baseUrl;
+        UserName = userName;
+        Password = password;
         _trustAnyCertificate = trustAnyCertificate;
         _scheme = scheme;
         _port = port;
@@ -329,9 +333,9 @@ public sealed class WebServerHarness : IAsyncDisposable
 
     public string BaseUrl { get; }
 
-    public string UserName => DefaultUserName;
+    public string UserName { get; }
 
-    public string Password => DefaultPassword;
+    public string Password { get; }
 
     public static async Task<WebServerHarness> StartAsync(
         TestDatabase database,
@@ -378,7 +382,7 @@ public sealed class WebServerHarness : IAsyncDisposable
         // The addresses feature reports the bound address (for 0.0.0.0 that is
         // not a connectable host on every platform), so the harness builds the
         // client URL from the requested host and the real port.
-        Uri bound = new(status.Urls.First());
+        Uri bound = new(status.Urls[0]);
         string host = connectHost ?? ServerSettings.LoopbackAddress;
         string scheme = bound.Scheme;
         string baseUrl = $"{scheme}://{host}:{bound.Port}/";
@@ -392,6 +396,8 @@ public sealed class WebServerHarness : IAsyncDisposable
             new HttpClient(handler) { BaseAddress = new Uri(baseUrl) },
             status,
             baseUrl,
+            userName,
+            password,
             trustAnyCertificate,
             scheme,
             bound.Port);
@@ -521,7 +527,7 @@ public sealed class GatedRequestContent : HttpContent
 /// </summary>
 public sealed class ControllablePasswordHasher : IPasswordHasher
 {
-    private readonly IPasswordHasher _inner = new PasswordHasherService();
+    private readonly PasswordHasherService _inner = new();
     private readonly TaskCompletionSource<bool> _verifyStarted =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _verifyRelease =

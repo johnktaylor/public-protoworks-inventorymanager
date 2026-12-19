@@ -67,7 +67,11 @@ internal static class WebHostRunner
         try
         {
             string databasePath = options.DatabasePath ?? await ResolveDatabasePathAsync(provider, cancellationToken);
-            await workspace.OpenAsync(databasePath, cancellationToken, remember: false, readOnly: false);
+            await workspace.OpenAsync(
+                databasePath,
+                remember: false,
+                readOnly: false,
+                cancellationToken: cancellationToken);
 
             return options.Command switch
             {

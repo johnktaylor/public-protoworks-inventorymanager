@@ -4,10 +4,22 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { deferred } from "./mocks/http";
 import { problem } from "./mocks/http";
-import { ids, nodeSummary, foodItem } from "./mocks/fixtures";
+import {
+  attachmentItem,
+  childrenView,
+  foodItem,
+  ids,
+  nodeSummary,
+  noteItem,
+} from "./mocks/fixtures";
 import { server } from "./mocks/server";
 import { installWorkspace } from "./mocks/workspace";
-import { renderApp, renderSignedIn, waitForContainerPicker } from "./helpers/renderApp";
+import {
+  openHeaderControls,
+  renderApp,
+  renderSignedIn,
+  waitForContainerPicker,
+} from "./helpers/renderApp";
 
 function optionLabels(select: HTMLElement): string[] {
   return within(select)
@@ -17,9 +29,9 @@ function optionLabels(select: HTMLElement): string[] {
 
 describe("container browsing", () => {
   it("lists containers parents-first and starts on the organised inventory", async () => {
-    await renderSignedIn();
+    const user = await renderSignedIn();
 
-    const picker = await waitForContainerPicker();
+    const picker = await waitForContainerPicker(user);
 
     expect(picker).toHaveValue(ids.home);
     expect(optionLabels(picker)).toEqual(["Home", "Kitchen", "Pantry", "Unallocated"]);
@@ -46,12 +58,12 @@ describe("container browsing", () => {
         ],
       },
     });
-    const picker = await waitForContainerPicker();
+    const picker = await waitForContainerPicker(user);
 
     await user.selectOptions(picker, ids.kitchen);
 
     await waitFor(() => {
-      expect(log).toContain(`GET /api/containers/${ids.kitchen}/children`);
+      expect(log).toContain(`GET /api/containers/${ids.kitchen}/children-view`);
     });
     const breadcrumb = screen.getByRole("navigation", { name: "Container path" });
     await waitFor(() => {
@@ -91,18 +103,74 @@ describe("container browsing", () => {
     expect(screen.queryByRole("region", { name: "Items" })).not.toBeInTheDocument();
   });
 
+  it("displays recursive item counts and total quantities for containers and excludes content items", async () => {
+    await renderSignedIn({
+      children: {
+        [ids.home]: [
+          nodeSummary({
+            id: ids.kitchen,
+            name: "Kitchen",
+            typeName: "Box",
+            childCount: 2,
+          }),
+          nodeSummary({
+            id: "00000000-0000-0000-0000-000000000099",
+            name: "Docs",
+            typeName: "Box",
+            childCount: 1,
+          }),
+          foodItem({ id: "00000000-0000-0000-0000-000000000051", name: "Rice", quantity: 2.5 }),
+        ],
+        [ids.kitchen]: [
+          nodeSummary({
+            id: ids.pantry,
+            name: "Pantry",
+            typeId: ids.shelfType,
+            typeName: "Shelf",
+            parentContainerId: ids.kitchen,
+            childCount: 2,
+          }),
+          foodItem({ id: ids.beans, name: "Beans", parentContainerId: ids.kitchen, quantity: 4 }),
+        ],
+        [ids.pantry]: [
+          foodItem({
+            id: "00000000-0000-0000-0000-000000000052",
+            name: "Soup",
+            parentContainerId: ids.pantry,
+            quantity: 3.5,
+          }),
+          noteItem({ parentContainerId: ids.pantry }),
+        ],
+        ["00000000-0000-0000-0000-000000000099"]: [
+          attachmentItem({ parentContainerId: "00000000-0000-0000-0000-000000000099" }),
+        ],
+      },
+    });
+
+    const containers = await screen.findByRole("region", { name: "Containers" });
+    expect(
+      within(containers).getByText("Box · 2 children inside · 2 items (×7.5 total)"),
+    ).toBeInTheDocument();
+    expect(within(containers).getByText("Box · 1 child inside")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "3 direct children · 3 total items · Total quantity 10 (including items in sub-containers)",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows a loading state until the children arrive", async () => {
     const pending = deferred<void>();
-    await renderSignedIn({
+    const user = await renderSignedIn({
       handlers: [
-        http.get("/api/containers/:containerId/children", async () => {
+        http.get("/api/containers/:containerId/children-view", async ({ params }) => {
           await pending.promise;
-          return HttpResponse.json([]);
+          return HttpResponse.json(childrenView({ containerId: String(params.containerId) }));
         }),
       ],
     });
 
-    await waitForContainerPicker();
+    await waitForContainerPicker(user);
 
     expect(await screen.findByText("Loading contents…")).toBeInTheDocument();
 
@@ -170,27 +238,33 @@ describe("container browsing", () => {
     const user = await renderSignedIn({
       children: { [ids.home]: [foodItem()] },
       handlers: [
-        http.get("/api/containers/:containerId/children", async ({ params }) => {
+        http.get("/api/containers/:containerId/children-view", async ({ params }) => {
           const containerId = String(params.containerId);
           if (containerId === ids.kitchen) {
             await kitchenChildren.promise;
-            return HttpResponse.json([
-              nodeSummary({
-                id: ids.pantry,
-                name: "Pantry",
-                typeId: ids.shelfType,
-                typeName: "Shelf",
-                parentContainerId: ids.kitchen,
+            return HttpResponse.json(
+              childrenView({
+                containerId,
+                containers: [
+                  nodeSummary({
+                    id: ids.pantry,
+                    name: "Pantry",
+                    typeId: ids.shelfType,
+                    typeName: "Shelf",
+                    parentContainerId: ids.kitchen,
+                  }),
+                ],
               }),
-            ]);
+            );
           }
-          return HttpResponse.json([foodItem()]);
+          const items = [foodItem()];
+          return HttpResponse.json(childrenView({ containerId, items, ungroupedItems: items }));
         }),
       ],
     });
     await screen.findByRole("region", { name: "Items" });
     expect(screen.getByText("Beans")).toBeInTheDocument();
-    const picker = await waitForContainerPicker();
+    const picker = await waitForContainerPicker(user);
 
     await user.selectOptions(picker, ids.kitchen);
 
@@ -210,19 +284,24 @@ describe("container browsing", () => {
     const user = await renderSignedIn({
       children: { [ids.home]: [] },
       handlers: [
-        http.get("/api/containers/:containerId/children", async ({ params }) => {
+        http.get("/api/containers/:containerId/children-view", async ({ params }) => {
           const containerId = String(params.containerId);
           if (containerId === ids.kitchen) {
             await kitchenChildren.promise;
-            return HttpResponse.json([
-              nodeSummary({
-                id: ids.pantry,
-                name: "Pantry",
-                typeId: ids.shelfType,
-                typeName: "Shelf",
-                parentContainerId: ids.kitchen,
+            return HttpResponse.json(
+              childrenView({
+                containerId,
+                containers: [
+                  nodeSummary({
+                    id: ids.pantry,
+                    name: "Pantry",
+                    typeId: ids.shelfType,
+                    typeName: "Shelf",
+                    parentContainerId: ids.kitchen,
+                  }),
+                ],
               }),
-            ]);
+            );
           }
           return HttpResponse.error();
         }),
@@ -231,7 +310,7 @@ describe("container browsing", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Cannot reach the server. Check your connection and try again.",
     );
-    const picker = await waitForContainerPicker();
+    const picker = await waitForContainerPicker(user);
 
     await user.selectOptions(picker, ids.kitchen);
 
@@ -244,5 +323,56 @@ describe("container browsing", () => {
     expect(
       within(await screen.findByRole("region", { name: "Containers" })).getByText("Pantry"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("header controls panel", () => {
+  it("starts collapsed, toggles open/closed with matching aria-controls, closes on Escape restoring focus, and collapses on Change password", async () => {
+    const user = await renderSignedIn();
+
+    const toggle = screen.getByRole("button", { name: /^Controls/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const controlsId = toggle.getAttribute("aria-controls");
+    expect(controlsId).toBeTruthy();
+
+    // Header controls are absent from the DOM while collapsed.
+    expect(screen.queryByRole("combobox", { name: "Container" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Group items" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Sort" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Change password" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
+
+    // Expand via click.
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const panel = document.getElementById(controlsId!);
+    expect(panel).not.toBeNull();
+    expect(screen.getByRole("combobox", { name: "Container" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Group items" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Sort" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change password" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+
+    // Collapse by clicking Controls again.
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
+
+    // Re-open, focus a control inside, and press Escape -> closes panel and restores focus to Controls toggle.
+    await openHeaderControls(user);
+    const sortSelect = screen.getByRole("combobox", { name: "Sort" });
+    sortSelect.focus();
+    expect(document.activeElement).toBe(sortSelect);
+    await user.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("combobox", { name: "Sort" })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(toggle);
+
+    // Re-open and click Change password -> opens modal and collapses Controls panel.
+    await openHeaderControls(user);
+    await user.click(screen.getByRole("button", { name: "Change password" }));
+    expect(screen.getByRole("dialog", { name: "Change password" })).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
   });
 });

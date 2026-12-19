@@ -34,7 +34,6 @@ export interface RequestOptions {
 }
 
 export interface ApiErrorOptions {
-  problem?: ProblemDetails | null;
   timedOut?: boolean;
 }
 
@@ -44,19 +43,13 @@ export interface ApiErrorOptions {
  */
 export class ApiError extends Error {
   readonly status: number;
-  readonly problem: ProblemDetails | null;
   readonly timedOut: boolean;
 
   constructor(status: number, message: string, options: ApiErrorOptions = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
-    this.problem = options.problem ?? null;
     this.timedOut = options.timedOut ?? false;
-  }
-
-  get isNetworkError(): boolean {
-    return this.status === 0;
   }
 
   get isUnauthorized(): boolean {
@@ -147,7 +140,7 @@ async function throwIfNotOk(response: Response, options: RequestOptions): Promis
   if (response.status === 401 && options.notifySessionExpiry !== false) {
     notifySessionExpired();
   }
-  throw new ApiError(response.status, describeProblem(response.status, problem), { problem });
+  throw new ApiError(response.status, describeProblem(response.status, problem));
 }
 
 /** Performs a request whose successful response carries a JSON body. */

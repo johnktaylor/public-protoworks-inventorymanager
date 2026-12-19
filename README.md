@@ -2,12 +2,12 @@
 
 Inventory Manager is a cross-platform desktop application for keeping track of workshop parts, trade storerooms, creative gear, and emergency supplies. Everything lives in a single local file on your computer — no cloud account, subscription, or internet connection required.
 
-It runs on Windows, macOS, and Linux, and comes ready to use with **16 built-in inventory profiles** tailored for different trades, workshops, creative media, and household needs.
+It runs on Windows, macOS, and Linux, and comes ready to use with **20 built-in inventory profiles** tailored for different trades, workshops, retail storerooms, creative media, office, tailoring, unmanned vehicles, and household needs.
 
 ## Key features
 
 - **Nested container tree:** Organize your supplies the way you actually store them — rooms, shelves, racks, bins, and cases inside `Storage`, plus an `Unallocated` area for items waiting to be put away.
-- **16 built-in profiles (plus custom profiles):** Pick a starting profile when you create an inventory file so the most relevant item and container types appear first, while still mixing types from any profile whenever you need.
+- **20 built-in profiles (plus custom profiles):** Pick a starting profile when you create an inventory file so the most relevant item and container types appear first, while still mixing types from any profile whenever you need.
 - **Expiry, maintenance, and low-stock tracking:** Set expiry dates, maintenance dates, and desired minimum quantities so you always know what is due or running low.
 - **5 printable PDF reports:** Generate clean A4 reports for **Items by container**, **Upcoming maintenance**, **Upcoming expiry**, **Item resupply**, and **Consumption log**.
 - **Notes, checklists, and file attachments:** Store plain-text notes, checkable lists, and files (such as manuals, receipts, or calibration sheets) directly inside your inventory file.
@@ -18,7 +18,7 @@ It runs on Windows, macOS, and Linux, and comes ready to use with **16 built-in 
 
 ## Built-in profiles
 
-Every inventory file lets you pick a default profile (which you can change at any time). The 16 built-in profiles are:
+Every inventory file lets you pick a default profile (which you can change at any time). The 20 built-in profiles are:
 
 1. **Electronics Workshop Storeroom** — Electronic components, SMD reels, PCBs, ESD-safe storage, soldering tools, and bench test gear.
 2. **Electricians Storeroom** — Electrical cabling, breakers, outlets, conduit, enclosures, relays, meters, and trade tools.
@@ -35,7 +35,11 @@ Every inventory file lets you pick a default profile (which you can change at an
 13. **Videography & Photography Storeroom** — Camera bodies, lenses, filters, tripods, gimbals, studio lighting, audio gear, monitors, storage media, batteries, drones, and set consumables.
 14. **Pest Control Storeroom** — Rodenticides, insecticides, traps, bait stations, proofing materials, sprayers, inspection tools, and chemical PPE.
 15. **Product Reviewers Storeroom** — Review loaners, embargoed press samples, forwarding queues, seeded gear, test bench instruments, original packaging, and shipping supplies for video and print reviewers.
-16. **Emergency Preparation** *(default)* — Household emergency food stores, water, medical supplies, and preparedness gear.
+16. **Small Retailer & Online Seller Storeroom** — Retail shop merchandise, eBay and online marketplace listings, pre-owned and graded resale stock, bundles, customer returns, packing materials, shipping labels, POS supplies, and display fixtures.
+17. **Home & Small Office** — Workstations, monitors, peripherals, networking hardware, printers and toner, cables and docks, stationery, filing and archive supplies, desk ergonomics, and office pantry consumables.
+18. **Tailors & Seamstresses** — Fabrics and bolts, linings and interfacings, threads, zips, buttons and haberdashery, needles, shears, patterns, pressing equipment, sewing machines, and client alteration garments.
+19. **Drones, UAVs & Submersibles** — Multirotor and fixed-wing UAVs, underwater ROVs and AUVs, propellers, thrusters, flight controllers, ESCs, radio links, FPV goggles, LiPo batteries and chargers, payloads, pressure hulls, tethers, and sonar.
+20. **Emergency Preparation** *(default)* — Household emergency food stores, water, medical supplies, and preparedness gear.
 
 You can also add your own custom profiles and icons in your local profiles folder — see [Using the App](docs/using-the-app.md#custom-profiles).
 

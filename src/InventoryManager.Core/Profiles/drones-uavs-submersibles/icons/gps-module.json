@@ -1,0 +1,16 @@
+{
+  "label": "GPS module",
+  "viewBox": 24,
+  "path": "M 12 3 A 9 9 0 1 1 11.99 3 Z M 12 5.2 A 6.8 6.8 0 1 0 12.01 5.2 Z M 11.2 7.5 L 12.8 7.5 L 12.8 11.2 L 16.5 11.2 L 16.5 12.8 L 12.8 12.8 L 12.8 16.5 L 11.2 16.5 L 11.2 12.8 L 7.5 12.8 L 7.5 11.2 L 11.2 11.2 Z",
+  "keywords": [
+    "rtk gnss",
+    "gps module",
+    "gps modules",
+    "gnss module",
+    "gnss modules",
+    "optical flow",
+    "pitot",
+    "airspeed sensor",
+    "airspeed sensors"
+  ]
+}

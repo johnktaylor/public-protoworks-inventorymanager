@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { toApiError } from "../api/client";
 import { ErrorNotice } from "../components/ErrorNotice";
@@ -11,6 +11,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const currentId = useId();
   const newId = useId();
   const confirmId = useId();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -19,6 +20,12 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDone, setIsDone] = useState(false);
+
+  useEffect(() => {
+    if (isDone) {
+      closeButtonRef.current?.focus();
+    }
+  }, [isDone]);
 
   async function submit(): Promise<void> {
     const nextErrors: Record<string, string> = {};
@@ -67,7 +74,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
         footer={
           // The submit button that had focus is gone with the form, so the
           // success view takes focus explicitly instead of dropping it to body.
-          <button type="button" className="btn btn-primary" onClick={onClose} autoFocus>
+          <button ref={closeButtonRef} type="button" className="btn btn-primary" onClick={onClose}>
             Close
           </button>
         }

@@ -106,7 +106,10 @@ public sealed class AttachmentDestinationGuardTests
             "inventory-guard-tests",
             $"notes-{Guid.NewGuid():N}.db");
 
-        AttachmentDestinationGuard.EnsureSafe(destination, ActiveDatabase, [RecentDatabase]);
+        Exception? exception = Record.Exception(
+            () => AttachmentDestinationGuard.EnsureSafe(destination, ActiveDatabase, [RecentDatabase]));
+
+        Assert.Null(exception);
     }
 
     [Theory]
@@ -334,6 +337,9 @@ public sealed class AttachmentDestinationGuardTests
             "inventory-guard-tests",
             "attachment.txt");
 
-        AttachmentDestinationGuard.EnsureSafe(destination, ActiveDatabase, [RecentDatabase]);
+        Exception? exception = Record.Exception(
+            () => AttachmentDestinationGuard.EnsureSafe(destination, ActiveDatabase, [RecentDatabase]));
+
+        Assert.Null(exception);
     }
 }

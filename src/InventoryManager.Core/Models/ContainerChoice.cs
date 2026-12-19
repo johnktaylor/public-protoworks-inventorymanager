@@ -1,3 +1,5 @@
+using InventoryManager.Core.Domain;
+
 namespace InventoryManager.Core.Models;
 
 /// <summary>
@@ -9,4 +11,7 @@ public sealed record ContainerChoice(
     string Name,
     Guid? ParentContainerId,
     string TypeName,
-    bool IsSystem);
+    bool IsSystem,
+    VirtualGroupingMode VirtualGroupingMode = VirtualGroupingMode.Inherit,
+    ContainerItemSortField ItemSortField = ContainerItemSortField.Inherit,
+    ContainerSortDirection ItemSortDirection = ContainerSortDirection.Inherit);

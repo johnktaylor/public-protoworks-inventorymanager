@@ -337,12 +337,19 @@ public sealed class WorkspaceTests : DatabaseTest
         await Db.Workspace.OpenAsync(Db.DatabasePath, readOnly: true);
         await Db.Workspace.CloseAsync();
 
+        Assert.Null(Db.Workspace.CurrentDatabasePath);
+
         // On Windows a leaked pooled connection holds a file handle, so a rename
         // fails. Read-only opens are unpooled, but a writable context from the
         // test setup may still be pooled; closing must clear that pool.
         string moved = Db.DatabasePath + ".moved";
         File.Move(Db.DatabasePath, moved);
+        Assert.True(File.Exists(moved));
+        Assert.False(File.Exists(Db.DatabasePath));
+
         File.Move(moved, Db.DatabasePath);
+        Assert.True(File.Exists(Db.DatabasePath));
+        Assert.False(File.Exists(moved));
     }
 
     [Fact]
@@ -693,7 +700,9 @@ public sealed class WorkspaceTests : DatabaseTest
     public async Task OpenAsync_WithAnUnknownPreReleaseMigrationHistory_IsRejectedWithoutChangingTheFile()
     {
         await Db.ExecuteSqlAsync(
-            "UPDATE __EFMigrationsHistory SET MigrationId = '20261029211817_LegacyPreRelease';");
+            "DELETE FROM __EFMigrationsHistory; " +
+            "INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) " +
+            "VALUES ('20261029211817_LegacyPreRelease', '10.0.0');");
         await Db.Workspace.CloseAsync();
         SqliteTestPools.ClearPool(Db.DatabasePath);
 
@@ -1113,6 +1122,44 @@ public sealed class WorkspaceTests : DatabaseTest
         Assert.True(File.Exists(userFile));
         Assert.True(File.Exists(userPartial));
         Assert.True(File.Exists(real));
+    }
+
+    [Fact]
+    public void CleanStaleTransferFiles_RemovesAgedRandomizedBackupPartials_WhilePreservingFreshAndUnrelatedFiles()
+    {
+        string directory = Path.Combine(Db.Directory, "backup-partials");
+        Directory.CreateDirectory(directory);
+
+        string agedRandomized = Path.Combine(directory, "inventory.db.bak-20261029100000000.partial-" + new string('a', 32));
+        string agedSuffixed = Path.Combine(directory, "inventory.db.bak-20261029100000000-2.partial-" + new string('B', 32));
+        string freshRandomized = Path.Combine(directory, "inventory.db.bak-20261029120000000.partial-" + new string('c', 32));
+        string agedShortHex = Path.Combine(directory, "inventory.db.bak-20261029100000000.partial-" + new string('d', 31));
+        string agedOtherDb = Path.Combine(directory, "other.db.bak-20261029100000000.partial-" + new string('e', 32));
+        string agedUserFile = Path.Combine(directory, "notes.partial-" + new string('f', 32));
+
+        foreach (string file in new[] { agedRandomized, agedSuffixed, freshRandomized, agedShortHex, agedOtherDb, agedUserFile })
+        {
+            File.WriteAllText(file, "partial");
+        }
+
+        DateTime staleTime = Clock.GetUtcNow().AddHours(-2).UtcDateTime;
+        File.SetLastWriteTimeUtc(agedRandomized, staleTime);
+        File.SetLastWriteTimeUtc(agedSuffixed, staleTime);
+        File.SetLastWriteTimeUtc(freshRandomized, Clock.GetUtcNow().UtcDateTime);
+        File.SetLastWriteTimeUtc(agedShortHex, staleTime);
+        File.SetLastWriteTimeUtc(agedOtherDb, staleTime);
+        File.SetLastWriteTimeUtc(agedUserFile, staleTime);
+
+        TemporaryFiles.CleanStaleTransferFiles(
+            [Path.Combine(directory, "inventory.db")],
+            Clock);
+
+        Assert.False(File.Exists(agedRandomized));
+        Assert.False(File.Exists(agedSuffixed));
+        Assert.True(File.Exists(freshRandomized));
+        Assert.True(File.Exists(agedShortHex));
+        Assert.True(File.Exists(agedOtherDb));
+        Assert.True(File.Exists(agedUserFile));
     }
 
     [Fact]

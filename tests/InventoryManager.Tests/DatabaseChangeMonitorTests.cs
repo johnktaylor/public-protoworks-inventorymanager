@@ -30,6 +30,7 @@ public sealed class DatabaseChangeMonitorTests : IDisposable
         await File.AppendAllTextAsync(databasePath, "external");
 
         await raised.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(raised.Task.IsCompletedSuccessfully);
     }
 
     [Fact]
@@ -78,6 +79,7 @@ public sealed class DatabaseChangeMonitorTests : IDisposable
 
         await File.AppendAllTextAsync(databasePath, "external");
         await raised.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(raised.Task.IsCompletedSuccessfully);
     }
 
     [Fact]
@@ -112,6 +114,7 @@ public sealed class DatabaseChangeMonitorTests : IDisposable
         await File.AppendAllTextAsync(databasePath, "external");
 
         await raised.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(raised.Task.IsCompletedSuccessfully);
     }
 
     [Fact]

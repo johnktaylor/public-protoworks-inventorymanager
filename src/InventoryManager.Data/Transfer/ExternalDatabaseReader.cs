@@ -97,7 +97,7 @@ internal static class ExternalDatabaseReader
                     fullPath,
                     temporaryPath,
                     DatabaseBackupSource.ExternalSource,
-                    cancellationToken);
+                    cancellationToken: cancellationToken);
             }
             catch (SqliteException exception)
             {
@@ -253,8 +253,17 @@ internal static class ExternalDatabaseReader
                     Line: 0));
             }
 
-            await foreach (Container container in context.Containers
+            await foreach (var container in context.Containers
                                .AsNoTracking()
+                               .Select(c => new
+                               {
+                                   c.Id,
+                                   c.Name,
+                                   c.ContainerTypeId,
+                                   c.ParentContainerId,
+                                   c.CreatedAt,
+                                   c.UpdatedAt
+                               })
                                .AsAsyncEnumerable()
                                .WithCancellation(cancellationToken))
             {
@@ -698,8 +707,14 @@ internal static class ExternalDatabaseReader
             context, "ItemTypes", "Kind", 32, cumulative, limits, cancellationToken);
         cumulative = await AddRawTextColumnAsync(
             context, "ContainerFieldDefinitions", "FieldType", 32, cumulative, limits, cancellationToken);
-        await AddRawTextColumnAsync(
+        cumulative = await AddRawTextColumnAsync(
             context, "ItemFieldDefinitions", "FieldType", 32, cumulative, limits, cancellationToken);
+        cumulative = await AddRawTextColumnAsync(
+            context, "Containers", "VirtualGroupingMode", 32, cumulative, limits, cancellationToken);
+        cumulative = await AddRawTextColumnAsync(
+            context, "Containers", "ItemSortField", 32, cumulative, limits, cancellationToken);
+        await AddRawTextColumnAsync(
+            context, "Containers", "ItemSortDirection", 32, cumulative, limits, cancellationToken);
     }
 
     private static async Task<long> AddRawTextColumnAsync(

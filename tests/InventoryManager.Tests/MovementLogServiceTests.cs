@@ -5,6 +5,7 @@ using InventoryManager.Core.Abstractions;
 using InventoryManager.Core.Domain;
 using InventoryManager.Core.Models;
 using InventoryManager.Data;
+using InventoryManager.Data.Services;
 using InventoryManager.Tests.Support;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -911,8 +912,8 @@ public sealed class MovementLogServiceTests : DatabaseTest
 
         // Separate service instances and contexts, started together so the two
         // writer transactions overlap when the scheduler allows it.
-        IInventoryService firstService = Db.Inventory;
-        IInventoryService secondService = Db.Inventory;
+        InventoryService firstService = Db.Inventory;
+        InventoryService secondService = Db.Inventory;
         Task first = firstService.MoveItemAsync(beans, shelf);
         Task second = secondService.MoveItemAsync(rice, shelf);
 

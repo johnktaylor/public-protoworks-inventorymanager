@@ -2,7 +2,7 @@
   "key": "emergency-preparation",
   "name": "Emergency Preparation",
   "description": "Household emergency food stores, water, medical supplies, and preparedness gear.",
-  "displayOrder": 15,
+  "displayOrder": 19,
   "itemTypes": [
     {
       "name": "Canned Food",
@@ -19,7 +19,7 @@
       "name": "Conserves",
       "kind": "Food",
       "displayOrder": 1,
-      "iconKey": "jar",
+      "iconKey": "conserves",
       "fields": [
         { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -92,7 +92,7 @@
       "name": "Condiments, Sauces, and Oils",
       "kind": "Food",
       "displayOrder": 8,
-      "iconKey": "bottle",
+      "iconKey": "condiment",
       "fields": [
         { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -102,7 +102,7 @@
       "name": "Spices and Seasoning",
       "kind": "Food",
       "displayOrder": 9,
-      "iconKey": "bottle",
+      "iconKey": "spice-jar",
       "fields": [
         { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -112,7 +112,7 @@
       "name": "Emergency Rations",
       "kind": "Food",
       "displayOrder": 10,
-      "iconKey": "box",
+      "iconKey": "rations",
       "fields": [
         { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
         { "name": "Net weight (kg)", "fieldType": "Number", "displayOrder": 1 },
@@ -123,7 +123,7 @@
       "name": "Baby Food and Formula",
       "kind": "Food",
       "displayOrder": 11,
-      "iconKey": "bottle",
+      "iconKey": "baby-bottle",
       "fields": [
         { "name": "Brand", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -144,7 +144,7 @@
       "name": "Water Storage and Filtration",
       "kind": "Equipment",
       "displayOrder": 0,
-      "iconKey": "drop",
+      "iconKey": "water-jug",
       "fields": [
         { "name": "Model", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -154,7 +154,7 @@
       "name": "Cooking Equipment and Fuel",
       "kind": "Equipment",
       "displayOrder": 1,
-      "iconKey": "flame",
+      "iconKey": "cooking-stove",
       "fields": [
         { "name": "Model", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -225,7 +225,7 @@
       "name": "Sanitation and Hygiene",
       "kind": "Equipment",
       "displayOrder": 8,
-      "iconKey": "drop",
+      "iconKey": "hygiene",
       "fields": [
         { "name": "Model", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -245,7 +245,7 @@
       "name": "Fire Safety",
       "kind": "Equipment",
       "displayOrder": 10,
-      "iconKey": "flame",
+      "iconKey": "fire-extinguisher",
       "fields": [
         { "name": "Model", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -302,7 +302,7 @@
     {
       "name": "Bin or Tote",
       "displayOrder": 5,
-      "iconKey": "box",
+      "iconKey": "storage-bin",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -320,7 +320,7 @@
     {
       "name": "Crate",
       "displayOrder": 7,
-      "iconKey": "box",
+      "iconKey": "crate",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -329,7 +329,7 @@
     {
       "name": "Drawer",
       "displayOrder": 8,
-      "iconKey": "shelf",
+      "iconKey": "drawer",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -338,7 +338,7 @@
     {
       "name": "Cabinet or Cupboard",
       "displayOrder": 9,
-      "iconKey": "shelf",
+      "iconKey": "cabinet",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -347,7 +347,7 @@
     {
       "name": "Rack",
       "displayOrder": 10,
-      "iconKey": "shelf",
+      "iconKey": "rack",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -365,7 +365,7 @@
     {
       "name": "Canister or Tub",
       "displayOrder": 12,
-      "iconKey": "jar",
+      "iconKey": "canister",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -383,7 +383,7 @@
     {
       "name": "Freezer",
       "displayOrder": 14,
-      "iconKey": "snowflake",
+      "iconKey": "freezer",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -392,7 +392,7 @@
     {
       "name": "Backpack or Go-Bag",
       "displayOrder": 15,
-      "iconKey": "bag",
+      "iconKey": "backpack",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -402,6 +402,7 @@
       "name": "Storage Room or Zone",
       "displayOrder": 16,
       "iconKey": "room",
+      "aliases": [ "Storage Room" ],
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }

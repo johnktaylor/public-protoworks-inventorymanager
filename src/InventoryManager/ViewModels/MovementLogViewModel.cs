@@ -42,15 +42,11 @@ public sealed partial class MovementLogViewModel : ObservableObject
         HasFilter = nodeId is not null || subtreeContainerId is not null;
         FilterText = DescribeFilter();
 
-        // Assign the backing field above, then start the first load explicitly so
-        // the constructor never runs twice through a generated property setter.
+        // Start the first load explicitly after setting initial filter state.
         _ = ReloadAsync();
     }
 
     public ObservableCollection<MovementLogRowViewModel> Entries { get; } = [];
-
-    /// <summary>The exact node whose moves are listed, when an item was selected.</summary>
-    public Guid? ScopeNodeId => _nodeFilterId;
 
     /// <summary>
     /// The container whose moves are listed, when a container was selected. An
@@ -95,17 +91,17 @@ public sealed partial class MovementLogViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(ClearFilterCommand))]
-    private bool _isLoading;
+    public partial bool IsLoading { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanLoadMore))]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
-    private bool _hasMore;
+    public partial bool HasMore { get; set; }
 
     /// <summary>The chain verification banner, or empty before the first result.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasVerification))]
-    private string _verificationMessage = string.Empty;
+    public partial string VerificationMessage { get; set; } = string.Empty;
 
     /// <summary>
     /// True when verification found a broken or altered entry. False while a load
@@ -113,27 +109,27 @@ public sealed partial class MovementLogViewModel : ObservableObject
     /// claim of integrity is never shown.
     /// </summary>
     [ObservableProperty]
-    private bool _isChainBroken;
+    public partial bool IsChainBroken { get; set; }
 
     /// <summary>True only when the whole chain verified on the current load.</summary>
     [ObservableProperty]
-    private bool _isChainIntact;
+    public partial bool IsChainIntact { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EmptyMessage))]
     [NotifyCanExecuteChangedFor(nameof(ClearFilterCommand))]
-    private bool _hasFilter;
+    public partial bool HasFilter { get; set; }
 
     [ObservableProperty]
-    private string _filterText = "All nodes";
+    public partial string FilterText { get; set; } = "All nodes";
 
     [ObservableProperty]
-    private string _statusMessage = string.Empty;
+    public partial string StatusMessage { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
-    private string? _errorMessage;
+    public partial string? ErrorMessage { get; set; }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync() => await ReloadAsync();
@@ -200,7 +196,6 @@ public sealed partial class MovementLogViewModel : ObservableObject
         _subtreeContainerId = null;
         HasFilter = false;
         FilterText = DescribeFilter();
-        OnPropertyChanged(nameof(ScopeNodeId));
         OnPropertyChanged(nameof(SubtreeContainerId));
         OnPropertyChanged(nameof(IsSubtreeScope));
         await ReloadAsync();

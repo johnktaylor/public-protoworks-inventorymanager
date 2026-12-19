@@ -1,0 +1,347 @@
+{
+  "key": "tailors-seamstresses",
+  "name": "Tailors & Seamstresses",
+  "description": "Fabrics and bolts, linings and interfacings, threads, zips, buttons and haberdashery, needles, shears, patterns, pressing equipment, sewing machines, and client alteration garments.",
+  "displayOrder": 17,
+  "itemTypes": [
+    {
+      "name": "Woven and Dressmaking Fabrics",
+      "kind": "Equipment",
+      "displayOrder": 1800,
+      "iconKey": "fabric-bolt",
+      "fields": [
+        { "name": "Fibre content", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. 100% wool, cotton poplin, silk charmeuse, linen" },
+        { "name": "Colour and pattern", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Weight (gsm)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Width (cm)", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Mill or supplier", "fieldType": "String", "displayOrder": 5 },
+        { "name": "Bolt or dye lot", "fieldType": "String", "displayOrder": 6 },
+        { "name": "Care instructions", "fieldType": "String", "displayOrder": 7 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 8 }
+      ]
+    },
+    {
+      "name": "Linings, Interfacings and Canvas",
+      "kind": "Equipment",
+      "displayOrder": 1801,
+      "iconKey": "fabric-swatch",
+      "fields": [
+        { "name": "Material type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Bemberg cupro, fusible interfacing, horsehair canvas, batting" },
+        { "name": "Weight or grade", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. Lightweight, medium, heavy" },
+        { "name": "Fusible or sew-in", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Colour", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Width (cm)", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 6 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Sewing, Overlocker and Embroidery Threads",
+      "kind": "Equipment",
+      "displayOrder": 1802,
+      "iconKey": "thread-spool",
+      "fields": [
+        { "name": "Thread type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. All-purpose polyester, silk buttonhole, overlocker cone, topstitch" },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Shade number and colour", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Weight or ticket", "fieldType": "String", "displayOrder": 3, "helpText": "e.g. Tex 30, No. 120, 40 wt" },
+        { "name": "Spool length (m)", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Buttons, Snaps, Hooks and Fastenings",
+      "kind": "Equipment",
+      "displayOrder": 1803,
+      "iconKey": "sewing-button",
+      "fields": [
+        { "name": "Fastening type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Horn button, mother-of-pearl, press stud, hook and bar, buckle" },
+        { "name": "Size (mm or ligne)", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. 18 mm / 28L" },
+        { "name": "Colour and finish", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Hole or shank style", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Zips and Zip Hardware",
+      "kind": "Equipment",
+      "displayOrder": 1804,
+      "iconKey": "zipper",
+      "fields": [
+        { "name": "Zip style", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Invisible, trouser fly, open-end jacket, metal jeans" },
+        { "name": "Teeth material and gauge", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. Nylon coil #3, brass #5" },
+        { "name": "Length (cm)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Tape colour", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Trims, Ribbons, Bias Binding and Elastic",
+      "kind": "Equipment",
+      "displayOrder": 1805,
+      "iconKey": "ribbon-trim",
+      "fields": [
+        { "name": "Trim type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Grosgrain ribbon, lace, bias tape, braided elastic, piping, boning" },
+        { "name": "Width (mm)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Colour", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Sewing Needles, Pins and Hand-Sewing Tools",
+      "kind": "Equipment",
+      "displayOrder": 1806,
+      "iconKey": "sewing-needle",
+      "fields": [
+        { "name": "Tool or needle type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Universal machine needles, sharps, glass-head pins, seam ripper, thimble" },
+        { "name": "Needle system and size", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. 130/705H 80/12, DBx1 90/14" },
+        { "name": "Point style", "fieldType": "String", "displayOrder": 2, "helpText": "e.g. Sharp, ballpoint, microtex, leather" },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Tailor Shears, Rotary Cutters and Blades",
+      "kind": "Equipment",
+      "displayOrder": 1807,
+      "iconKey": "tailor-shears",
+      "fields": [
+        { "name": "Tool type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Dressmaking shears, pinking shears, thread snips, rotary cutter, blades" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Blade length or size", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Left or right handed", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Last sharpened", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Measuring, Chalk and Pattern Drafting Tools",
+      "kind": "Equipment",
+      "displayOrder": 1808,
+      "iconKey": "measuring-tape",
+      "fields": [
+        { "name": "Tool type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Tape measure, French curve, pattern master, tailor's chalk, tracing wheel" },
+        { "name": "Scale or units", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. Metric cm, Imperial in, dual" },
+        { "name": "Material or colour", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Brand", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Patterns, Blocks and Pattern Paper",
+      "kind": "Equipment",
+      "displayOrder": 1809,
+      "iconKey": "garment-pattern",
+      "fields": [
+        { "name": "Pattern name or ref", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Garment category", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. Jacket, trouser, bodice block, dress, skirt" },
+        { "name": "Size range", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Format", "fieldType": "String", "displayOrder": 3, "helpText": "e.g. Card block, kraft paper, tissue, PDF printout" },
+        { "name": "Client or house", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Sewing Machines, Overlockers and Parts",
+      "kind": "Equipment",
+      "displayOrder": 1810,
+      "iconKey": "sewing-machine",
+      "fields": [
+        { "name": "Machine or part type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Lockstitch machine, 4-thread overlocker, coverstitch, presser foot, bobbin case" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Needle or bobbin class", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Last service date", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Irons, Steamers and Pressing Equipment",
+      "kind": "Equipment",
+      "displayOrder": 1811,
+      "iconKey": "steam-iron",
+      "fields": [
+        { "name": "Equipment type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Steam generator iron, tailor's ham, sleeve board, clapper, press cloth" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Wattage (W)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Last descaled or serviced", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Client Garments and Alterations",
+      "kind": "Equipment",
+      "displayOrder": 1812,
+      "iconKey": "garment-hanger",
+      "fields": [
+        { "name": "Client name", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Job or ticket number", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Garment description", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Alteration or bespoke stage", "fieldType": "String", "displayOrder": 3, "helpText": "e.g. Intake, basted fitting, final stitch, ready for collection" },
+        { "name": "Fitting or due date", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Quoted price", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 6 }
+      ]
+    },
+    {
+      "name": "Dress Forms, Garment Bags and Studio Supplies",
+      "kind": "Equipment",
+      "displayOrder": 1813,
+      "iconKey": "dress-form",
+      "fields": [
+        { "name": "Supply type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Dress form, breathable garment bag, padded hanger, care label, tissue paper" },
+        { "name": "Size or dimensions", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Brand or supplier", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Fabric Bolt Rack",
+      "displayOrder": 1800,
+      "iconKey": "bolt-rack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Fabric category", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Haberdashery Drawer Cabinet",
+      "displayOrder": 1801,
+      "iconKey": "haberdashery-drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Drawer count", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Contents summary", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Thread Rack or Spool Stand",
+      "displayOrder": 1802,
+      "iconKey": "thread-rack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Spool capacity", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Thread brand or weight", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Cutting Table",
+      "displayOrder": 1803,
+      "iconKey": "cutting-table",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Surface dimensions", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Garment Rail or Fitting Rack",
+      "displayOrder": 1804,
+      "iconKey": "garment-rail",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Workflow stage", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. Intake, in progress, ready for fitting, completed" },
+        { "name": "Location", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Pattern Hook Rail or Flat File",
+      "displayOrder": 1805,
+      "iconKey": "pattern-file",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Pattern category", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Pressing Station",
+      "displayOrder": 1806,
+      "iconKey": "pressing-board",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "storage-bin",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Cabinet or Cupboard",
+      "displayOrder": 9,
+      "iconKey": "cabinet",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Rack",
+      "displayOrder": 10,
+      "iconKey": "rack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

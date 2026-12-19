@@ -319,18 +319,18 @@ public sealed class JsonLinesItemContentTests : DatabaseTest
         // Their bytes belong to the attachment budget; charging them to the text
         // budget as well would reject a legal file whose text is small but whose
         // encoded attachment is not.
-        const long TextBudget = 200_000;
-        await using ContentSource source = await CreateSourceAsync(attachmentLength: 192 * 1024);
+        const long TextBudget = 500_000;
+        await using ContentSource source = await CreateSourceAsync(attachmentLength: 480 * 1024);
         List<JsonObject> v3Records = BuildVersion3Records(ReadRecords(source.Path), source.ContainerId);
 
-        // The 192 KiB blob exports as two 131,072-byte base64 chunks (262,144 bytes
-        // total), strictly above the 200,000-byte text budget, while the non-chunk
+        // The 480 KiB blob exports as five 131,072-byte base64 chunks (655,360 bytes
+        // total), strictly above the 500,000-byte text budget, while the non-chunk
         // baseline metadata stays comfortably below it. The file is therefore
         // rejected only if the chunks are double-charged against the text budget.
         List<JsonObject> chunks = v3Records
             .Where(record => (string?)record["recordType"] == "containerAttachmentChunk")
             .ToList();
-        Assert.Equal(2, chunks.Count);
+        Assert.Equal(5, chunks.Count);
         Assert.True(chunks.Sum(chunk => (long)((string)chunk["contentBase64"]!).Length) > TextBudget);
 
         await using TestDatabase target = await TestDatabase.CreateAsync(Clock);

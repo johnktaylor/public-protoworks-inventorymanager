@@ -17,7 +17,7 @@ import {
   profiledTypeCatalog,
 } from "./mocks/fixtures";
 import { problem } from "./mocks/http";
-import { renderSignedIn, waitForEnabled } from "./helpers/renderApp";
+import { openHeaderControls, renderSignedIn, waitForEnabled } from "./helpers/renderApp";
 
 describe("profile filter helpers", () => {
   it("matches all profiles, content kinds, custom types, and explicit profile keys", () => {
@@ -98,6 +98,7 @@ describe("workspace database profile selector", () => {
       ],
     });
 
+    await openHeaderControls(user);
     const profileSelect = await screen.findByRole("combobox", { name: "Profile" });
     expect(profileSelect).toHaveValue("emergency-preparation");
 
@@ -129,6 +130,7 @@ describe("workspace database profile selector", () => {
       ],
     });
 
+    await openHeaderControls(user);
     const profileSelect = await screen.findByRole("combobox", { name: "Profile" });
     await user.selectOptions(profileSelect, "electronics-workshop");
 
@@ -151,6 +153,7 @@ describe("workspace database profile selector", () => {
       ],
     });
 
+    await openHeaderControls(user);
     const profileSelect = await screen.findByRole("combobox", { name: "Profile" });
     expect(profileSelect).toHaveValue("removed-lab");
     const unavailableOption = within(profileSelect).getByRole("option", {
@@ -270,6 +273,9 @@ describe("item and container form profile filtering", () => {
         containerTypeId: ids.esdBagType,
         parentContainerId: ids.home,
         fieldValues: [],
+        virtualGroupingMode: "Inherit",
+        itemSortField: "Inherit",
+        itemSortDirection: "Inherit",
       },
     ]);
   });

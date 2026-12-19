@@ -213,28 +213,77 @@ public sealed class InventoryReportServiceTests : DatabaseTest
             report.Rows.Select(row => row.Emphasis == ReportRowEmphasis.Overdue));
     }
 
-    [Fact]
-    public async Task DatedReports_MarkOnlyTheDerivedStatusColumnAsNotSortable()
+    [Theory]
+    [InlineData(ReportKind.ItemsByContainer)]
+    [InlineData(ReportKind.MaintenanceDue)]
+    [InlineData(ReportKind.ExpiringSoon)]
+    [InlineData(ReportKind.ItemResupply)]
+    [InlineData(ReportKind.ConsumptionLog)]
+    public async Task AllReports_MarkEveryColumnAsSortableWithExpectedSortKind(ReportKind kind)
     {
-        InventoryReport maintenance = await Db.ReportService.BuildAsync(
-            ReportKind.MaintenanceDue,
-            containerId: null);
-        InventoryReport expiry = await Db.ReportService.BuildAsync(
-            ReportKind.ExpiringSoon,
-            containerId: null);
+        InventoryReport report = await Db.ReportService.BuildAsync(kind, containerId: null);
 
-        // Status is a phrase derived from the date, so sorting it would order
-        // words rather than rows; every other column sorts the stored value.
+        Assert.All(report.Columns, column => Assert.True(column.CanSort));
+
+        ReportColumnSortKind[] expectedSortKinds = kind switch
+        {
+            ReportKind.ItemsByContainer =>
+            [
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Numeric,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+            ],
+            ReportKind.MaintenanceDue =>
+            [
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Status,
+            ],
+            ReportKind.ExpiringSoon =>
+            [
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Numeric,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Status,
+            ],
+            ReportKind.ItemResupply =>
+            [
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Numeric,
+                ReportColumnSortKind.Numeric,
+                ReportColumnSortKind.Numeric,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+            ],
+            ReportKind.ConsumptionLog =>
+            [
+                ReportColumnSortKind.DateTimeOffset,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Numeric,
+                ReportColumnSortKind.Text,
+                ReportColumnSortKind.Text,
+            ],
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown report kind."),
+        };
+
         Assert.Equal(
-            ["Status"],
-            maintenance.Columns
-                .Where(column => !column.CanSort)
-                .Select(column => column.Header));
-        Assert.Equal(
-            ["Status"],
-            expiry.Columns
-                .Where(column => !column.CanSort)
-                .Select(column => column.Header));
+            expectedSortKinds,
+            report.Columns.Select(column => column.EffectiveSortKind));
     }
 
     [Fact]

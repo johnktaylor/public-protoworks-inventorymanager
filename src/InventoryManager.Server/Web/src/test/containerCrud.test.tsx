@@ -111,6 +111,9 @@ describe("container create", () => {
           { fieldDefinitionId: ids.volumeField, numberValue: 120 },
           { fieldDefinitionId: ids.containerNotesField, textValue: "Shelving" },
         ],
+        virtualGroupingMode: "Inherit",
+        itemSortField: "Inherit",
+        itemSortDirection: "Inherit",
       },
     ]);
     expect(await screen.findByText('Container "Garage" created.')).toBeInTheDocument();
@@ -143,6 +146,9 @@ describe("container edit", () => {
           { fieldDefinitionId: ids.volumeField, numberValue: 40 },
           { fieldDefinitionId: ids.containerNotesField, textValue: "Top shelf" },
         ],
+        virtualGroupingMode: "Inherit",
+        itemSortField: "Inherit",
+        itemSortDirection: "Inherit",
         expectedUpdatedAt: "2026-02-01T12:00:00.000Z",
       },
     ]);
@@ -182,6 +188,9 @@ describe("container edit", () => {
         containerTypeId: ids.shelfType,
         parentContainerId: ids.home,
         fieldValues: [],
+        virtualGroupingMode: "Inherit",
+        itemSortField: "Inherit",
+        itemSortDirection: "Inherit",
         confirmTypeChange: true,
         expectedUpdatedAt: "2026-02-01T12:00:00.000Z",
       },
@@ -226,6 +235,9 @@ describe("container edit", () => {
           { fieldDefinitionId: ids.volumeField, numberValue: 40 },
           { fieldDefinitionId: ids.containerNotesField, textValue: "Top shelf" },
         ],
+        virtualGroupingMode: "Inherit",
+        itemSortField: "Inherit",
+        itemSortDirection: "Inherit",
         expectedUpdatedAt: "2026-02-01T12:00:00.000Z",
       },
     ]);
@@ -280,6 +292,9 @@ describe("container edit", () => {
           { fieldDefinitionId: ids.volumeField, numberValue: 40 },
           { fieldDefinitionId: ids.containerNotesField, textValue: "Top shelf" },
         ],
+        virtualGroupingMode: "Inherit",
+        itemSortField: "Inherit",
+        itemSortDirection: "Inherit",
         confirmTypeChange: true,
         expectedUpdatedAt: "2026-02-01T12:00:00.000Z",
       },
@@ -295,6 +310,102 @@ describe("container edit", () => {
     expect(within(parent).getByRole("option", { name: /Kitchen/ })).toBeDisabled();
     expect(within(parent).getByRole("option", { name: /Pantry/ })).toBeDisabled();
     expect(within(parent).getByRole("option", { name: /Home/ })).toBeEnabled();
+  });
+
+  it("submits Item sort and Sort direction dropdowns from ContainerFormDialog on create and edit", async () => {
+    const createdBodies: unknown[] = [];
+    const updatedBodies: unknown[] = [];
+    const user = await renderSignedIn({
+      types: {
+        itemTypes: [],
+        containerTypes: [
+          {
+            id: ids.boxType,
+            name: "Box",
+            isBuiltIn: true,
+            iconKey: null,
+            fields: [labelField()],
+          },
+        ],
+        itemSortField: "ExpiryDate",
+        itemSortDirection: "Descending",
+      },
+      children: {
+        [ids.home]: [
+          nodeSummary({
+            itemSortField: "MaintenanceDate",
+            itemSortDirection: "Ascending",
+          }),
+        ],
+      },
+      handlers: [
+        http.post("/api/containers", async ({ request }) => {
+          createdBodies.push(await request.json());
+          return HttpResponse.json({ id: ids.garage }, { status: 201 });
+        }),
+        http.get("/api/nodes/:nodeId", () =>
+          HttpResponse.json({
+            ...kitchenDetails,
+            fieldValues: [fieldValueView(labelField(), { textValue: "Spices" })],
+            itemSortField: "MaintenanceDate",
+            itemSortDirection: "Ascending",
+          }),
+        ),
+        http.put("/api/containers/:containerId", async ({ request }) => {
+          updatedBodies.push(await request.json());
+          return noContent();
+        }),
+      ],
+    });
+
+    await user.click(await waitForEnabled("New container"));
+    const createDialog = screen.getByRole("dialog", { name: "New container" });
+    const createSortField = within(createDialog).getByRole("combobox", { name: "Item sort" });
+    const createSortDir = within(createDialog).getByRole("combobox", { name: "Sort direction" });
+
+    expect(
+      within(createSortField).getByRole("option", { name: "Inherit (Expiry date)" }),
+    ).toBeInTheDocument();
+    expect(
+      within(createSortDir).getByRole("option", { name: "Inherit (Descending)" }),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(createSortField, "Name");
+    await user.selectOptions(createSortDir, "Ascending");
+    await user.type(within(createDialog).getByRole("textbox", { name: "Name" }), "Garage");
+    await user.type(within(createDialog).getByRole("textbox", { name: "Label" }), "Tools");
+    await user.click(within(createDialog).getByRole("button", { name: "Create container" }));
+
+    expect(await screen.findByText('Container "Garage" created.')).toBeInTheDocument();
+    expect(createdBodies).toEqual([
+      expect.objectContaining({
+        name: "Garage",
+        itemSortField: "Name",
+        itemSortDirection: "Ascending",
+      }),
+    ]);
+
+    await user.click(await waitForEnabled("Edit Kitchen"));
+    const editDialog = screen.getByRole("dialog", { name: "Edit container" });
+    await within(editDialog).findByRole("textbox", { name: "Name" });
+    const editSortField = within(editDialog).getByRole("combobox", { name: "Item sort" });
+    const editSortDir = within(editDialog).getByRole("combobox", { name: "Sort direction" });
+
+    expect(editSortField).toHaveValue("MaintenanceDate");
+    expect(editSortDir).toHaveValue("Ascending");
+
+    await user.selectOptions(editSortField, "ExpiryDate");
+    await user.selectOptions(editSortDir, "Descending");
+    await user.click(within(editDialog).getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText('Container "Kitchen" updated.')).toBeInTheDocument();
+    expect(updatedBodies).toEqual([
+      expect.objectContaining({
+        name: "Kitchen",
+        itemSortField: "ExpiryDate",
+        itemSortDirection: "Descending",
+      }),
+    ]);
   });
 });
 
@@ -394,6 +505,7 @@ describe("container list actions", () => {
             canEdit: true,
             canMove: false,
             canDelete: false,
+            canDuplicate: false,
           }),
           nodeSummary({ id: ids.kitchen, name: "Kitchen", childCount: 1 }),
           nodeSummary({
@@ -405,6 +517,7 @@ describe("container list actions", () => {
             canEdit: false,
             canMove: true,
             canDelete: true,
+            canDuplicate: true,
           }),
         ],
       },
@@ -414,6 +527,9 @@ describe("container list actions", () => {
 
     expect(within(containers).getByRole("button", { name: "Edit Home" })).toBeInTheDocument();
     expect(
+      within(containers).queryByRole("button", { name: "Duplicate Home" }),
+    ).not.toBeInTheDocument();
+    expect(
       within(containers).queryByRole("button", { name: "Move Home" }),
     ).not.toBeInTheDocument();
     expect(
@@ -421,11 +537,17 @@ describe("container list actions", () => {
     ).not.toBeInTheDocument();
 
     expect(within(containers).getByRole("button", { name: "Edit Kitchen" })).toBeInTheDocument();
+    expect(
+      within(containers).getByRole("button", { name: "Duplicate Kitchen" }),
+    ).toBeInTheDocument();
     expect(within(containers).getByRole("button", { name: "Move Kitchen" })).toBeInTheDocument();
     expect(within(containers).getByRole("button", { name: "Delete Kitchen" })).toBeInTheDocument();
 
     expect(
       within(containers).queryByRole("button", { name: "Edit Pantry" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(containers).queryByRole("button", { name: "Duplicate Pantry" }),
     ).not.toBeInTheDocument();
     expect(
       within(containers).queryByRole("button", { name: "Move Pantry" }),

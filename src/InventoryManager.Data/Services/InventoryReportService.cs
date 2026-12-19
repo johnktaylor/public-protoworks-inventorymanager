@@ -380,7 +380,7 @@ public sealed class InventoryReportService : IInventoryReportService
 
     private static string DescribeScope(
         Guid? containerId,
-        IReadOnlyDictionary<Guid, string> containerPaths)
+        Dictionary<Guid, string> containerPaths)
     {
         if (containerId is null || containerId == ReservedContainers.RootId)
         {
@@ -586,7 +586,7 @@ public sealed class InventoryReportService : IInventoryReportService
             new ReportColumn("Container", 2.2),
             new ReportColumn("Container ID", 2.4),
             new ReportColumn("Maintenance date", 1.1),
-            new ReportColumn("Status", 1.4, CanSort: false),
+            new ReportColumn("Status", 1.4, SortKind: ReportColumnSortKind.Status),
         ],
         ReportKind.ExpiringSoon =>
         [
@@ -597,7 +597,7 @@ public sealed class InventoryReportService : IInventoryReportService
             new ReportColumn("Container", 2.2),
             new ReportColumn("Container ID", 2.4),
             new ReportColumn("Expiry date", 1.1),
-            new ReportColumn("Status", 1.4, CanSort: false),
+            new ReportColumn("Status", 1.4, SortKind: ReportColumnSortKind.Status),
         ],
         ReportKind.ItemResupply =>
         [
@@ -615,7 +615,7 @@ public sealed class InventoryReportService : IInventoryReportService
             // Wide enough for the 23-character "yyyy-MM-dd HH:mm zzz" value at
             // the window's default table width; a narrower weight ellipsized
             // the offset.
-            new ReportColumn("Consumed at", 5.5),
+            new ReportColumn("Consumed at", 5.5, SortKind: ReportColumnSortKind.DateTimeOffset),
             new ReportColumn("Item", 2.4),
             new ReportColumn("Item ID", 2.4),
             new ReportColumn("Type", 1.4),

@@ -1,0 +1,351 @@
+{
+  "key": "drones-uavs-submersibles",
+  "name": "Drones, UAVs & Submersibles",
+  "description": "Multirotor and fixed-wing UAVs, underwater ROVs and AUVs, propellers, thrusters, flight controllers, ESCs, radio links, FPV goggles, LiPo batteries and chargers, payloads, pressure hulls, tethers, and sonar.",
+  "displayOrder": 18,
+  "itemTypes": [
+    {
+      "name": "Multirotor and Fixed-Wing UAVs",
+      "kind": "Equipment",
+      "displayOrder": 1900,
+      "iconKey": "uav-airframe",
+      "fields": [
+        { "name": "Airframe type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Quadcopter, hexacopter, FPV cinewhoop, fixed-wing, VTOL" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Registration or tail ID", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Max takeoff weight (g)", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Flight hours", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Firmware", "fieldType": "String", "displayOrder": 6 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Submersibles, ROVs and AUVs",
+      "kind": "Equipment",
+      "displayOrder": 1901,
+      "iconKey": "submersible-rov",
+      "fields": [
+        { "name": "Vehicle class", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Observation ROV, work-class ROV, AUV, USV" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Max depth rating (m)", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Dive hours", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Thruster count", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Firmware", "fieldType": "String", "displayOrder": 6 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Propellers, Rotors and Guards",
+      "kind": "Equipment",
+      "displayOrder": 1902,
+      "iconKey": "propeller",
+      "fields": [
+        { "name": "Propeller size and pitch", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. 5x4.3x3, 15x5.5 folding" },
+        { "name": "Rotation", "fieldType": "String", "displayOrder": 1, "helpText": "CW, CCW, or matched pair" },
+        { "name": "Blade count", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Material", "fieldType": "String", "displayOrder": 3, "helpText": "e.g. Carbon fibre, polycarbonate, nylon" },
+        { "name": "Shaft or hub mount", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Brushless Motors, Thrusters and ESCs",
+      "kind": "Equipment",
+      "displayOrder": 1903,
+      "iconKey": "rov-thruster",
+      "fields": [
+        { "name": "Component type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Aerial brushless motor, underwater thruster, 4-in-1 ESC, single ESC" },
+        { "name": "Model and KV / thrust", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Voltage rating (S or V)", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Current rating (A)", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Depth rating (m)", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Flight Controllers, Autopilots and Companion Computers",
+      "kind": "Equipment",
+      "displayOrder": 1904,
+      "iconKey": "flight-controller",
+      "fields": [
+        { "name": "Board type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Pixhawk, Betaflight FC, ArduSub Navigator, Jetson, Raspberry Pi" },
+        { "name": "Model and revision", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Firmware version", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Mounting pattern (mm)", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Radio Transmitters, Receivers and Telemetry Links",
+      "kind": "Equipment",
+      "displayOrder": 1905,
+      "iconKey": "radio-transmitter",
+      "fields": [
+        { "name": "Link type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. RC handset, ELRS receiver, Crossfire, 900 MHz telemetry, 2.4 GHz link" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Frequency band", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Protocol or firmware", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "FPV Goggles, Ground Stations and Antennas",
+      "kind": "Equipment",
+      "displayOrder": 1906,
+      "iconKey": "fpv-goggles",
+      "fields": [
+        { "name": "Equipment type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Digital FPV goggles, analog headset, ground control tablet, patch antenna, tracker" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Video system and band", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Connector and polarisation", "fieldType": "String", "displayOrder": 3, "helpText": "e.g. SMA RHCP, RP-SMA LHCP" },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "GPS, Compasses, Airspeed and Navigation Modules",
+      "kind": "Equipment",
+      "displayOrder": 1907,
+      "iconKey": "gps-module",
+      "fields": [
+        { "name": "Sensor type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. RTK GNSS, M10 GPS + compass, optical flow, LiDAR rangefinder, Pitot airspeed" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Interface", "fieldType": "String", "displayOrder": 2, "helpText": "e.g. DroneCAN, UART, I2C" },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "LiPo, Li-Ion and Smart Flight Batteries",
+      "kind": "Equipment",
+      "displayOrder": 1908,
+      "iconKey": "lipo-pack",
+      "fields": [
+        { "name": "Chemistry and cell count", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. 6S LiPo, 4S Li-Ion, TB65 Smart" },
+        { "name": "Capacity (mAh)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Energy (Wh)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "C rating", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Connector", "fieldType": "String", "displayOrder": 4, "helpText": "e.g. XT60, XT90, AS150, proprietary" },
+        { "name": "Cycle count", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Battery ID", "fieldType": "String", "displayOrder": 6 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Balance Chargers, Power Distribution and LiPo Safes",
+      "kind": "Equipment",
+      "displayOrder": 1909,
+      "iconKey": "battery-charger",
+      "fields": [
+        { "name": "Equipment type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Dual balance charger, parallel board, discharger, LiPo safe bag, field PSU" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Max power (W)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Supported cells", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Aerial Payloads, Thermal Cameras and Gimbals",
+      "kind": "Equipment",
+      "displayOrder": 1910,
+      "iconKey": "uav-payload",
+      "fields": [
+        { "name": "Payload type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Thermal camera, multispectral, LiDAR scanner, 3-axis gimbal, drop mechanism" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Weight (g)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Mount interface", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Pressure Enclosures, Acrylic Tubes, O-Rings and Seals",
+      "kind": "Equipment",
+      "displayOrder": 1911,
+      "iconKey": "pressure-hull",
+      "fields": [
+        { "name": "Component type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Acrylic tube, aluminium cylinder, dome port, end cap, O-ring, penetrator, vacuum plug" },
+        { "name": "Diameter or size (mm)", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Depth rating (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Seal material", "fieldType": "String", "displayOrder": 3, "helpText": "e.g. Buna-N, Viton, silicone" },
+        { "name": "Last pressure test", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Subsea Tethers, Umbilicals and Wet-Mate Connectors",
+      "kind": "Equipment",
+      "displayOrder": 1912,
+      "iconKey": "subsea-tether",
+      "fields": [
+        { "name": "Component type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Neutrally buoyant tether, armoured umbilical, wet-mate connector, penetrator, slip ring" },
+        { "name": "Length (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Conductor or fibre spec", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Depth rating (m)", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Connector type", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Sonar, Depth Sensors, Subsea Lights and Buoyancy",
+      "kind": "Equipment",
+      "displayOrder": 1913,
+      "iconKey": "sonar-sensor",
+      "fields": [
+        { "name": "Equipment type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Scanning sonar, DVL, echosounder, depth/pressure sensor, subsea lumen light, syntactic foam, ballast weight" },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Depth rating (m)", "fieldType": "Number", "displayOrder": 2 },
+        { "name": "Operating frequency or output", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "UAV Hangar Bay or Aircraft Rack",
+      "displayOrder": 1900,
+      "iconKey": "uav-hangar",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Aircraft class", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "LiPo Fireproof Bunker or Battery Cabinet",
+      "displayOrder": 1901,
+      "iconKey": "lipo-safe",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Fire rating or spec", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Storage voltage target", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Tether Spool or Umbilical Drum",
+      "displayOrder": 1902,
+      "iconKey": "tether-reel",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Capacity (m)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Slip ring equipped", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "ROV Deployment Case or Subsea Trunk",
+      "displayOrder": 1903,
+      "iconKey": "rov-case",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Assigned vehicle", "fieldType": "String", "displayOrder": 1 },
+        { "name": "IP rating", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Ground Control and Telemetry Case",
+      "displayOrder": 1904,
+      "iconKey": "telemetry-station",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Assigned system", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Propeller and Airframe Spares Tray",
+      "displayOrder": 1905,
+      "iconKey": "spares-organizer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Compatible aircraft", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Subsea Rinse and Maintenance Tank",
+      "displayOrder": 1906,
+      "iconKey": "rinse-station",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Tank volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Location", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "storage-bin",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Cabinet or Cupboard",
+      "displayOrder": 9,
+      "iconKey": "cabinet",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Rack",
+      "displayOrder": 10,
+      "iconKey": "rack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

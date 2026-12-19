@@ -53,7 +53,9 @@ public sealed class InventoryTreeTools
 
     [McpServerTool(Name = "list_children", ReadOnly = true, Idempotent = true)]
     [Description("List the direct children of a container. Containers come first, each group sorted by " +
-                 "name. Returns item quantity and dates where they apply.")]
+                 "name. Returns item quantity and dates where they apply, and for containers includes " +
+                 "totalItemCount and totalItemQuantity (recursive ordinary inventory items across the " +
+                 "container and sub-containers, excluding Note/List/Attachment items).")]
     public Task<CallToolResult> ListChildrenAsync(
         [Description("The container id (GUID). Root's id is included in the list returned by " +
                      "list_container_choices.")]
@@ -65,9 +67,11 @@ public sealed class InventoryTreeTools
 
     [McpServerTool(Name = "get_node", ReadOnly = true, Idempotent = true)]
     [Description("Get one node (container or item) with its type, parent, child count, core attributes, " +
-                 "and configurable field values. For a Note item it returns the note text, for a List item " +
-                 "its checklist entries in order, and for an Attachment item its metadata (name, type, size, " +
-                 "SHA-256). Attachment bytes and paths are never returned.")]
+                 "and configurable field values. For a container it also includes totalItemCount and " +
+                 "totalItemQuantity (recursive ordinary inventory items across the container and " +
+                 "sub-containers, excluding Note/List/Attachment items). For a Note item it returns the " +
+                 "note text, for a List item its checklist entries in order, and for an Attachment item " +
+                 "its metadata (name, type, size, SHA-256). Attachment bytes and paths are never returned.")]
     public Task<CallToolResult> GetNodeAsync(
         [Description("The container or item id (GUID).")] Guid nodeId,
         CancellationToken cancellationToken) =>

@@ -2,6 +2,7 @@ using System.Globalization;
 using InventoryManager.Core.Domain;
 using InventoryManager.Core.Errors;
 using InventoryManager.Core.Models;
+using InventoryManager.Data;
 using InventoryManager.Data.Settings;
 using InventoryManager.Tests.Support;
 using InventoryManager.ViewModels;
@@ -651,7 +652,6 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         await App.ViewModel.SearchCommand.ExecuteAsync(null);
 
         Assert.True(App.ViewModel.IsFiltered);
-        Assert.False(App.ViewModel.HasSearchNoResults);
         Assert.Contains("1 match", App.ViewModel.FilterStatusText);
         Assert.NotNull(App.FindNode(beans));
         Assert.NotNull(App.FindNode(box));
@@ -691,7 +691,6 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         await App.ViewModel.SearchCommand.ExecuteAsync(null);
 
         Assert.True(App.ViewModel.IsFiltered);
-        Assert.True(App.ViewModel.HasSearchNoResults);
         Assert.Null(App.ViewModel.RootNode);
         Assert.Contains("No inventory matches", App.ViewModel.FilterStatusText);
 
@@ -815,7 +814,7 @@ public sealed class MainWindowViewModelTests : ViewModelTest
             await Db.Tree.GetChildrenAsync(ReservedContainers.MainId),
             child => child.Id == box);
 
-        InventoryNodeViewModel node = new(Db.Tree, summary, _ => { }, CancellationToken.None);
+        InventoryNodeViewModel node = new(Db.Tree, summary, _ => { }, cancellationToken: CancellationToken.None);
         Assert.True(node.HasPlaceholder);
 
         using CancellationTokenSource cancellation = new();
@@ -858,15 +857,15 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         Assert.True(unallocatedNode.CanAcceptDrop);
         Assert.False(main.CanDrag);
         Assert.False(itemNode.CanAcceptDrop);
-        Assert.True(App.ViewModel.CanMoveNode(itemNode, childNode));
-        Assert.True(App.ViewModel.CanMoveNode(topNode, unallocatedNode));
-        Assert.False(App.ViewModel.CanMoveNode(topNode, childNode));
-        Assert.False(App.ViewModel.CanMoveNode(topNode, grandchildNode));
-        Assert.False(App.ViewModel.CanMoveNode(topNode, topNode));
-        Assert.False(App.ViewModel.CanMoveNode(itemNode, itemNode));
-        Assert.False(App.ViewModel.CanMoveNode(itemNode, App.FindNode(ReservedContainers.RootId)!));
-        Assert.False(App.ViewModel.CanMoveNode(main, childNode));
-        Assert.False(App.ViewModel.CanMoveNode(itemNode, topNode));
+        Assert.True(MainWindowViewModel.CanMoveNode(itemNode, childNode));
+        Assert.True(MainWindowViewModel.CanMoveNode(topNode, unallocatedNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(topNode, childNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(topNode, grandchildNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(topNode, topNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(itemNode, itemNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(itemNode, App.FindNode(ReservedContainers.RootId)!));
+        Assert.False(MainWindowViewModel.CanMoveNode(main, childNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(itemNode, topNode));
     }
 
     [Fact]
@@ -885,11 +884,11 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         await TestApp.ExpandAsync(boxNode);
         InventoryNodeViewModel itemNode = Assert.Single(boxNode.Children);
 
-        Assert.False(App.ViewModel.CanMoveNode(null, boxNode));
-        Assert.False(App.ViewModel.CanMoveNode(itemNode, null));
-        Assert.False(App.ViewModel.CanMoveNode(null, null));
-        Assert.False(App.ViewModel.CanMoveNode(placeholder, boxNode));
-        Assert.False(App.ViewModel.CanMoveNode(itemNode, placeholder));
+        Assert.False(MainWindowViewModel.CanMoveNode(null, boxNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(itemNode, null));
+        Assert.False(MainWindowViewModel.CanMoveNode(null, null));
+        Assert.False(MainWindowViewModel.CanMoveNode(placeholder, boxNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(itemNode, placeholder));
     }
 
     [Fact]
@@ -912,16 +911,16 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         InventoryNodeViewModel unallocatedNode = App.FindNode(ReservedContainers.UnallocatedId)!;
         InventoryNodeViewModel rootNode = App.FindNode(ReservedContainers.RootId)!;
 
-        Assert.True(App.ViewModel.CanMoveNode(itemNode, main));
-        Assert.False(App.ViewModel.CanMoveNode(sourceNode, main));
-        Assert.True(App.ViewModel.CanMoveNode(itemNode, unallocatedNode));
-        Assert.True(App.ViewModel.CanMoveNode(sourceNode, unallocatedNode));
-        Assert.True(App.ViewModel.CanMoveNode(sourceNode, targetNode));
+        Assert.True(MainWindowViewModel.CanMoveNode(itemNode, main));
+        Assert.False(MainWindowViewModel.CanMoveNode(sourceNode, main));
+        Assert.True(MainWindowViewModel.CanMoveNode(itemNode, unallocatedNode));
+        Assert.True(MainWindowViewModel.CanMoveNode(sourceNode, unallocatedNode));
+        Assert.True(MainWindowViewModel.CanMoveNode(sourceNode, targetNode));
 
-        Assert.False(App.ViewModel.CanMoveNode(itemNode, rootNode));
-        Assert.False(App.ViewModel.CanMoveNode(sourceNode, rootNode));
-        Assert.False(App.ViewModel.CanMoveNode(itemNode, otherItemNode));
-        Assert.False(App.ViewModel.CanMoveNode(sourceNode, sourceNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(itemNode, rootNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(sourceNode, rootNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(itemNode, otherItemNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(sourceNode, sourceNode));
 
         Assert.True(itemNode.CanDrag);
         Assert.True(sourceNode.CanDrag);
@@ -955,12 +954,12 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         InventoryNodeViewModel itemNode = App.FindNode(item)!;
         InventoryNodeViewModel siblingNode = App.FindNode(sibling)!;
 
-        Assert.False(App.ViewModel.CanMoveNode(topNode, middleNode));
-        Assert.False(App.ViewModel.CanMoveNode(topNode, deepNode));
-        Assert.False(App.ViewModel.CanMoveNode(middleNode, deepNode));
-        Assert.True(App.ViewModel.CanMoveNode(itemNode, topNode));
-        Assert.True(App.ViewModel.CanMoveNode(itemNode, deepNode));
-        Assert.True(App.ViewModel.CanMoveNode(middleNode, siblingNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(topNode, middleNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(topNode, deepNode));
+        Assert.False(MainWindowViewModel.CanMoveNode(middleNode, deepNode));
+        Assert.True(MainWindowViewModel.CanMoveNode(itemNode, topNode));
+        Assert.True(MainWindowViewModel.CanMoveNode(itemNode, deepNode));
+        Assert.True(MainWindowViewModel.CanMoveNode(middleNode, siblingNode));
     }
 
     [Fact]
@@ -1063,7 +1062,6 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         Assert.False(App.ViewModel.IsFiltered);
         Assert.Empty(App.ViewModel.SearchText);
         Assert.Null(App.ViewModel.FilterStatusText);
-        Assert.False(App.ViewModel.HasSearchNoResults);
         Assert.Equal(ReservedContainers.RootId, App.ViewModel.RootNode!.Id);
         Assert.Equal(target, await Db.GetContainerOfItemAsync(item));
         await App.WaitForSelectionAsync("Soup");
@@ -1225,19 +1223,23 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         MainWindowViewModel viewModel = App.ViewModel;
         Assert.True(viewModel.HasSelection);
         Assert.True(viewModel.IsContainerSelected);
-        Assert.False(viewModel.IsItemSelected);
+        Assert.False(viewModel.ShowSelectedInventoryFields);
         Assert.False(viewModel.IsSelectedSystemNode);
         Assert.Equal("Storage", viewModel.SelectedName);
         Assert.Equal("Storage Room or Zone", viewModel.SelectedTypeName);
         Assert.Equal("0 direct children", viewModel.SelectedChildCountText);
+        Assert.Equal("Total items (including items in sub-containers): 0", viewModel.SelectedTotalItemsText);
+        Assert.Equal("Total quantity (including items in sub-containers): 0", viewModel.SelectedTotalQuantityText);
         await App.WaitForPathAsync("Root / Storage");
 
         InventoryNodeViewModel unallocated = App.FindNode(ReservedContainers.UnallocatedId)!;
         await TestApp.ExpandAsync(unallocated);
         await App.SelectAsync(itemId, "Beans");
 
-        Assert.True(viewModel.IsItemSelected);
+        Assert.True(viewModel.ShowSelectedInventoryFields);
         Assert.False(viewModel.IsContainerSelected);
+        Assert.Null(viewModel.SelectedTotalItemsText);
+        Assert.Null(viewModel.SelectedTotalQuantityText);
         Assert.Equal(3d.ToString("0.###", CultureInfo.CurrentCulture), viewModel.SelectedQuantityText);
         Assert.Equal("2027-04-30", viewModel.SelectedExpiryText);
         Assert.Equal("—", viewModel.SelectedMaintenanceText);
@@ -1307,7 +1309,6 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         Assert.True(log.HasFilter);
         Assert.True(log.IsSubtreeScope);
         Assert.Equal(ReservedContainers.MainId, log.SubtreeContainerId);
-        Assert.Null(log.ScopeNodeId);
         Assert.Equal(
             $"Moves into or out of Storage and its current subcontainers · {ReservedContainers.MainId:D}",
             log.FilterText);
@@ -1331,7 +1332,6 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         MovementLogViewModel log = Assert.Single(App.Dialogs.MovementLogs);
         Assert.True(log.HasFilter);
         Assert.False(log.IsSubtreeScope);
-        Assert.Equal(itemId, log.ScopeNodeId);
         Assert.Null(log.SubtreeContainerId);
         Assert.Equal($"Beans · {itemId:D}", log.FilterText);
         await WaitForLogAsync(log);
@@ -1345,7 +1345,6 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         await App.ViewModel.OpenMovementLogCommand.ExecuteAsync(null);
         MovementLogViewModel noSelection = Assert.Single(App.Dialogs.MovementLogs);
         Assert.False(noSelection.HasFilter);
-        Assert.Null(noSelection.ScopeNodeId);
         Assert.Null(noSelection.SubtreeContainerId);
         Assert.Equal("All nodes", noSelection.FilterText);
         await WaitForLogAsync(noSelection);
@@ -1355,7 +1354,6 @@ public sealed class MainWindowViewModelTests : ViewModelTest
 
         MovementLogViewModel root = App.Dialogs.MovementLogs[^1];
         Assert.False(root.HasFilter);
-        Assert.Null(root.ScopeNodeId);
         Assert.Null(root.SubtreeContainerId);
         Assert.Equal("All nodes", root.FilterText);
         await WaitForLogAsync(root);
@@ -1433,7 +1431,8 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         Assert.Equal(1, await Db.CountItemsAsync());
         Assert.Equal("Beans", App.ViewModel.SelectedNode!.Name);
         await App.WaitForSelectionAsync("Beans");
-        Assert.True(App.ViewModel.IsItemSelected);
+        Assert.True(App.ViewModel.ShowSelectedInventoryFields);
+        Assert.False(App.ViewModel.IsContainerSelected);
 
         InventoryNodeViewModel unallocated = App.FindNode(ReservedContainers.UnallocatedId)!;
         await TestApp.ExpandAsync(unallocated);
@@ -1484,7 +1483,15 @@ public sealed class MainWindowViewModelTests : ViewModelTest
 
         await App.ViewModel.DuplicateCommand.ExecuteAsync(null);
 
-        await App.WaitForSelectionAsync("Beans (copy)");
+        await TestApp.WaitForPropertyAsync(
+            App.ViewModel,
+            nameof(App.ViewModel.SelectedNode),
+            () => App.ViewModel.SelectedNode is { IsVirtualGroup: false } node
+                && node.Id != itemId
+                && node.Name == "Beans");
+        Assert.NotNull(App.ViewModel.SelectedNode);
+        Assert.NotEqual(itemId, App.ViewModel.SelectedNode!.Id);
+        Assert.Equal("Beans", App.ViewModel.SelectedNode.Name);
         Assert.Equal("Duplicated.", App.ViewModel.StatusMessage);
         Assert.Equal(2, await Db.CountItemsAsync());
 
@@ -1552,7 +1559,8 @@ public sealed class MainWindowViewModelTests : ViewModelTest
 
         await App.SelectAsync(survivor, "Survivor");
         Assert.True(App.ViewModel.HasSelection);
-        Assert.True(App.ViewModel.IsItemSelected);
+        Assert.True(App.ViewModel.ShowSelectedInventoryFields);
+        Assert.False(App.ViewModel.IsContainerSelected);
         Assert.Equal("Survivor", App.ViewModel.SelectedName);
     }
 
@@ -1860,6 +1868,142 @@ public sealed class MainWindowViewModelTests : ViewModelTest
     }
 
     [Fact]
+    public async Task BackupDatabaseCommand_IsDisabledWithoutADatabase_AndEnabledWhenOpen()
+    {
+        Assert.False(App.ViewModel.HasDatabase);
+        Assert.False(App.ViewModel.BackupDatabaseCommand.CanExecute(null));
+
+        await App.InitializeAsync();
+
+        Assert.True(App.ViewModel.HasDatabase);
+        Assert.True(App.ViewModel.BackupDatabaseCommand.CanExecute(null));
+
+        int canExecuteChanges = 0;
+        App.ViewModel.BackupDatabaseCommand.CanExecuteChanged += (_, _) => canExecuteChanges++;
+
+        App.ViewModel.IsBusy = true;
+        Assert.False(App.ViewModel.BackupDatabaseCommand.CanExecute(null));
+
+        App.ViewModel.IsBusy = false;
+        Assert.True(App.ViewModel.BackupDatabaseCommand.CanExecute(null));
+        Assert.True(canExecuteChanges >= 2);
+    }
+
+    [Fact]
+    public async Task BackupDatabaseCommand_WithACancelledPicker_DoesNotBackUpOrConfirm()
+    {
+        await App.InitializeAsync();
+        Clock.Advance(TimeSpan.FromMinutes(17));
+        App.Files.SaveBackupDatabasePath = null;
+
+        await App.ViewModel.BackupDatabaseCommand.ExecuteAsync(null);
+
+        string expectedSuggested = $"inventory-backup-{Clock.GetLocalNow():yyyyMMdd-HHmm}.db";
+        Assert.Contains(App.Files.SuggestedFileNames, name => name == expectedSuggested);
+        Assert.Equal(0, App.FakeBackupService.CallCount);
+        Assert.Equal("Ready", App.ViewModel.StatusMessage);
+        Assert.Empty(App.Confirmations.Messages);
+        Assert.False(App.ViewModel.HasError);
+    }
+
+    [Fact]
+    public async Task BackupDatabaseCommand_WritesWherePicked_DoesNotSwitchOrRecordRecent()
+    {
+        await using TestDatabase otherRecent = await TestDatabase.CreateAsync(Clock);
+        JsonWorkspaceSettingsStore store = new(Db.SettingsPath);
+        await store.SaveAsync(new WorkspaceSettings(
+            Db.DatabasePath,
+            [Db.DatabasePath, otherRecent.DatabasePath],
+            ThemePreference.System));
+
+        await App.InitializeAsync();
+        string destination = Path.Combine(Db.Directory, "backups", "manual-backup.db");
+        App.Files.SaveBackupDatabasePath = destination;
+
+        await App.ViewModel.BackupDatabaseCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, App.FakeBackupService.CallCount);
+        Assert.Equal(destination, App.FakeBackupService.LastDestinationPath);
+        Assert.True(App.FakeBackupService.LastOverwrite);
+        Assert.Equal(
+            [Db.DatabasePath, otherRecent.DatabasePath],
+            App.FakeBackupService.LastKnownDatabasePaths);
+        Assert.Equal("Database backed up.", App.ViewModel.StatusMessage);
+        FakeConfirmationService.MessageRequest confirmation = Assert.Single(App.Confirmations.Messages);
+        Assert.Equal("Database backup complete", confirmation.Title);
+        Assert.Contains(destination, confirmation.Message);
+        Assert.Equal(Db.DatabasePath, App.ViewModel.CurrentDatabasePath);
+        Assert.DoesNotContain(
+            App.ViewModel.RecentDatabases,
+            entry => string.Equals(entry.Path, destination, StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            App.Files.SuggestedFileNames,
+            name => name == $"inventory-backup-{Clock.GetLocalNow():yyyyMMdd-HHmm}.db");
+    }
+
+    [Fact]
+    public async Task BackupDatabaseCommand_UsesActiveDatabaseStemInSuggestedFilename()
+    {
+        await App.InitializeAsync();
+        string namedDbPath = Path.Combine(Db.Directory, "workshop.db");
+        App.Files.SaveDatabasePath = namedDbPath;
+        await App.ViewModel.CreateDatabaseCommand.ExecuteAsync(null);
+
+        Clock.Advance(TimeSpan.FromHours(2) + TimeSpan.FromMinutes(5));
+        App.Files.SaveBackupDatabasePath = null;
+
+        await App.ViewModel.BackupDatabaseCommand.ExecuteAsync(null);
+
+        Assert.Contains(
+            App.Files.SuggestedFileNames,
+            name => name == $"workshop-backup-{Clock.GetLocalNow():yyyyMMdd-HHmm}.db");
+    }
+
+    [Fact]
+    public async Task BackupDatabaseCommand_WhenBackupFails_SurfacesErrorWithoutChangingActiveDatabase()
+    {
+        await App.InitializeAsync();
+        App.Files.SaveBackupDatabasePath = Path.Combine(Db.Directory, "bad-backup.db");
+        App.FakeBackupService.Failure = new InventoryRuleException("Choose a different location. That target is protected.");
+
+        await App.ViewModel.BackupDatabaseCommand.ExecuteAsync(null);
+
+        Assert.True(App.ViewModel.HasError);
+        Assert.Contains("protected", App.ViewModel.ErrorMessage);
+        FakeConfirmationService.MessageRequest error = Assert.Single(App.Confirmations.Errors);
+        Assert.Equal("Cannot complete the operation", error.Title);
+        Assert.Contains("protected", error.Message);
+        Assert.Equal(Db.DatabasePath, App.ViewModel.CurrentDatabasePath);
+        Assert.Empty(App.Confirmations.Messages);
+    }
+
+    [Fact]
+    public async Task BackupDatabaseCommand_WithRealBackupService_CreatesStandaloneCopyWithoutTouchingActiveDatabase()
+    {
+        await using TestApp realBackupApp = TestApp.Create(Db, backupService: Db.BackupService);
+        await realBackupApp.InitializeAsync();
+        Guid boxId = await Db.AddContainerAsync("Real Backup Box", ReservedContainers.MainId);
+        string destination = Path.Combine(Db.Directory, "backups", "real-copy.db");
+        realBackupApp.Files.SaveBackupDatabasePath = destination;
+
+        await realBackupApp.ViewModel.BackupDatabaseCommand.ExecuteAsync(null);
+
+        Assert.False(realBackupApp.ViewModel.HasError);
+        Assert.Equal("Database backed up.", realBackupApp.ViewModel.StatusMessage);
+        Assert.Equal(Db.DatabasePath, realBackupApp.ViewModel.CurrentDatabasePath);
+        Assert.True(File.Exists(destination));
+        Assert.DoesNotContain(
+            realBackupApp.ViewModel.RecentDatabases,
+            entry => string.Equals(entry.Path, destination, StringComparison.OrdinalIgnoreCase));
+
+        DbContextOptions<InventoryDbContext> options = new DbContextOptionsBuilder<InventoryDbContext>()
+            .UseSqlite($"Data Source={destination};Mode=ReadOnly;Pooling=False")
+            .Options;
+        await using InventoryDbContext backupContext = new(options);
+        Assert.True(await backupContext.Containers.AsNoTracking().AnyAsync(container => container.Id == boxId));
+    }
+
+    [Fact]
     public async Task ExportCommand_WithACancelledPicker_DoesNotExport()
     {
         await App.InitializeAsync();
@@ -2091,7 +2235,8 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         await TestApp.ExpandAsync(unallocated);
         await App.SelectAsync(itemId, "Empty jar");
 
-        Assert.True(App.ViewModel.IsItemSelected);
+        Assert.True(App.ViewModel.ShowSelectedInventoryFields);
+        Assert.False(App.ViewModel.IsContainerSelected);
         Assert.False(App.ViewModel.CanConsumeSelected);
         Assert.False(App.ViewModel.ConsumeCommand.CanExecute(null));
     }
@@ -2302,6 +2447,208 @@ public sealed class MainWindowViewModelTests : ViewModelTest
         Assert.Equal("electronics-workshop", App.ViewModel.DefaultProfileKey);
         Assert.Equal("Electronics Workshop Storeroom", App.ViewModel.CurrentProfileName);
         Assert.Equal("electronics-workshop", await Db.Profiles.GetDefaultProfileKeyAsync());
+    }
+
+    [Fact]
+    public async Task ContainerNode_DisplaysRecursiveTotalsInDetailTextAndAccessibleName_AndExcludesContentOnly()
+    {
+        Guid garage = await Db.AddContainerAsync("Garage", ReservedContainers.MainId);
+        Guid shelf = await Db.AddContainerAsync("Shelf", garage);
+        Guid notesOnly = await Db.AddContainerAsync("Notes", ReservedContainers.MainId);
+        await Db.AddItemAsync("Beans", shelf, quantity: 2.5);
+        await Db.AddItemAsync("Rice", garage, quantity: 1.5);
+        await Db.Inventory.CreateItemAsync(new CreateItemRequest(
+            "Checklist",
+            BuiltInTypes.ListItemTypeId,
+            notesOnly,
+            Quantity: 1,
+            ExpiryDate: null,
+            MaintenanceDate: null,
+            FieldValues: [],
+            ListEntries: [new ItemListEntryInput(null, "Step", false)]));
+
+        await App.InitializeAsync();
+        InventoryNodeViewModel main = App.FindNode(ReservedContainers.MainId)!;
+        await TestApp.ExpandAsync(main);
+
+        InventoryNodeViewModel garageNode = App.FindNode(garage)!;
+        InventoryNodeViewModel notesNode = App.FindNode(notesOnly)!;
+
+        string expectedQuantity = 4d.ToString("0.###", CultureInfo.CurrentCulture);
+        Assert.True(garageNode.HasDetail);
+        Assert.Equal($"2 items · ×{expectedQuantity} total", garageNode.DetailText);
+        Assert.Contains($"2 items · ×{expectedQuantity} total", garageNode.AccessibleName);
+
+        Assert.False(notesNode.HasDetail);
+        Assert.Equal(string.Empty, notesNode.DetailText);
+        Assert.Equal("Notes, Box, 1 children", notesNode.AccessibleName);
+
+        await App.SelectAsync(garage, "Garage");
+        Assert.Equal("2 direct children", App.ViewModel.SelectedChildCountText);
+        Assert.Equal("Total items (including items in sub-containers): 2", App.ViewModel.SelectedTotalItemsText);
+        Assert.Equal(
+            $"Total quantity (including items in sub-containers): {4d.ToString("0.#########", CultureInfo.CurrentCulture)}",
+            App.ViewModel.SelectedTotalQuantityText);
+    }
+
+    [Fact]
+    public async Task NestedItemMutations_RefreshLoadedAncestorContainerTotalsThroughRoot()
+    {
+        Guid garage = await Db.AddContainerAsync("Garage", ReservedContainers.MainId);
+        Guid shelf = await Db.AddContainerAsync("Shelf", garage);
+        Guid targetBox = await Db.AddContainerAsync("Target Box", ReservedContainers.MainId);
+        Guid itemId = await Db.AddItemAsync("Beans", shelf, quantity: 5);
+
+        await App.InitializeAsync();
+        InventoryNodeViewModel root = App.ViewModel.RootNode!;
+        InventoryNodeViewModel main = App.FindNode(ReservedContainers.MainId)!;
+        await TestApp.ExpandAsync(main);
+        InventoryNodeViewModel garageNode = App.FindNode(garage)!;
+        await TestApp.ExpandAsync(garageNode);
+        InventoryNodeViewModel shelfNode = App.FindNode(shelf)!;
+        await TestApp.ExpandAsync(shelfNode);
+        InventoryNodeViewModel targetNode = App.FindNode(targetBox)!;
+        InventoryNodeViewModel itemNode = App.FindNode(itemId)!;
+
+        Assert.Equal(1, root.TotalItemCount);
+        Assert.Equal(5, root.TotalItemQuantity, 6);
+        Assert.Equal(1, main.TotalItemCount);
+        Assert.Equal(5, main.TotalItemQuantity, 6);
+        Assert.Equal(1, garageNode.TotalItemCount);
+        Assert.Equal(5, garageNode.TotalItemQuantity, 6);
+
+        // 1. Add item inside nested shelf -> updates shelf, garage, main, root.
+        await App.SelectAsync(shelf, "Shelf");
+        App.Dialogs.OnShowItemEditor = async editor =>
+        {
+            editor.Name = "Rice";
+            editor.Quantity = 3m;
+            await editor.SaveCommand.ExecuteAsync(null);
+            return editor.Result is not null;
+        };
+        await App.ViewModel.AddItemCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, shelfNode.TotalItemCount);
+        Assert.Equal(8, shelfNode.TotalItemQuantity, 6);
+        Assert.Equal(2, garageNode.TotalItemCount);
+        Assert.Equal(8, garageNode.TotalItemQuantity, 6);
+        Assert.Equal(2, main.TotalItemCount);
+        Assert.Equal(8, main.TotalItemQuantity, 6);
+        Assert.Equal(2, root.TotalItemCount);
+        Assert.Equal(8, root.TotalItemQuantity, 6);
+
+        // 2. Edit Beans quantity from 5 -> 7.
+        await App.SelectAsync(itemId, "Beans");
+        App.Dialogs.OnShowItemEditor = async editor =>
+        {
+            editor.Quantity = 7m;
+            await editor.SaveCommand.ExecuteAsync(null);
+            return editor.Result is not null;
+        };
+        await App.ViewModel.EditCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, garageNode.TotalItemCount);
+        Assert.Equal(10, garageNode.TotalItemQuantity, 6);
+        Assert.Equal(10, root.TotalItemQuantity, 6);
+
+        // 3. Consume 2 from Beans (10 -> 8).
+        App.Dialogs.OnShowConsumeItem = _ => Task.FromResult<double?>(2);
+        await App.ViewModel.ConsumeCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, garageNode.TotalItemCount);
+        Assert.Equal(8, garageNode.TotalItemQuantity, 6);
+        Assert.Equal(8, root.TotalItemQuantity, 6);
+
+        // 4. Move Beans from shelf to targetBox (target=5, garage=3, main=8).
+        itemNode = App.FindNode(itemId)!;
+        await App.ViewModel.MoveNodeAsync(itemNode, targetNode);
+
+        Assert.Equal(1, shelfNode.TotalItemCount);
+        Assert.Equal(3, shelfNode.TotalItemQuantity, 6);
+        Assert.Equal(1, garageNode.TotalItemCount);
+        Assert.Equal(3, garageNode.TotalItemQuantity, 6);
+        Assert.Equal(1, targetNode.TotalItemCount);
+        Assert.Equal(5, targetNode.TotalItemQuantity, 6);
+        Assert.Equal(2, main.TotalItemCount);
+        Assert.Equal(8, main.TotalItemQuantity, 6);
+
+        // 5. Delete Beans from targetBox -> target=0, main=1/3, root=1/3.
+        await App.SelectAsync(itemId, "Beans");
+        await App.ViewModel.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, targetNode.TotalItemCount);
+        Assert.Equal(0, targetNode.TotalItemQuantity, 6);
+        Assert.Equal(1, main.TotalItemCount);
+        Assert.Equal(3, main.TotalItemQuantity, 6);
+        Assert.Equal(1, root.TotalItemCount);
+        Assert.Equal(3, root.TotalItemQuantity, 6);
+    }
+
+    [Fact]
+    public async Task EditCommand_ForItemAndContainer_PassesTreeQueryServiceForConflictRecovery()
+    {
+        Guid containerId = await Db.AddContainerAsync("Conflict Box", ReservedContainers.MainId);
+        Guid itemId = await Db.AddItemAsync("Conflict Beans", containerId, quantity: 2);
+        await App.InitializeAsync();
+
+        InventoryNodeViewModel main = App.FindNode(ReservedContainers.MainId)!;
+        await TestApp.ExpandAsync(main);
+        InventoryNodeViewModel containerNode = App.FindNode(containerId)!;
+        await TestApp.ExpandAsync(containerNode);
+
+        // 1. Item edit conflict recovery wired via MainWindowViewModel.EditAsync().
+        await App.SelectAsync(itemId, "Conflict Beans");
+        App.Dialogs.OnShowItemEditor = async editor =>
+        {
+            Clock.Advance(TimeSpan.FromMinutes(1));
+            await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+                itemId, "Externally Renamed", TestInventory.CannedFoodTypeId, containerId, 5, null, null, []));
+
+            editor.Name = "Overwritten Beans";
+            editor.Quantity = 11m;
+            await editor.SaveCommand.ExecuteAsync(null);
+
+            Assert.Null(editor.Result);
+            Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+            Clock.Advance(TimeSpan.FromMinutes(1));
+            await editor.SaveCommand.ExecuteAsync(null);
+
+            Assert.NotNull(editor.Result);
+            return true;
+        };
+
+        await App.ViewModel.EditCommand.ExecuteAsync(null);
+
+        NodeDetails updatedItem = await Db.GetNodeAsync(itemId);
+        Assert.Equal("Overwritten Beans", updatedItem.Name);
+        Assert.Equal(11, updatedItem.Quantity);
+
+        // 2. Container edit conflict recovery wired via MainWindowViewModel.EditAsync().
+        await App.SelectAsync(containerId, "Conflict Box");
+        App.Dialogs.OnShowContainerEditor = async editor =>
+        {
+            Clock.Advance(TimeSpan.FromMinutes(1));
+            await Db.Inventory.UpdateContainerAsync(new UpdateContainerRequest(
+                containerId, "Externally Renamed Box", TestInventory.BoxContainerTypeId, ReservedContainers.MainId, []));
+
+            editor.Name = "Overwritten Box";
+            await editor.SaveCommand.ExecuteAsync(null);
+
+            Assert.Null(editor.Result);
+            Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+            Clock.Advance(TimeSpan.FromMinutes(1));
+            await editor.SaveCommand.ExecuteAsync(null);
+
+            Assert.NotNull(editor.Result);
+            return true;
+        };
+
+        await App.ViewModel.EditCommand.ExecuteAsync(null);
+
+        NodeDetails updatedContainer = await Db.GetNodeAsync(containerId);
+        Assert.Equal("Overwritten Box", updatedContainer.Name);
     }
 
     private async Task<int> CountConsumptionEntriesAsync()

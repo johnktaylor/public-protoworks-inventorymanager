@@ -270,8 +270,8 @@ public sealed class DatabaseProfileTests : DatabaseTest
         await using TestDatabase source = await TestDatabase.CreateWithProfileAsync("glazing-fenestration");
 
         Assert.Equal("glazing-fenestration", await source.Profiles.GetDefaultProfileKeyAsync());
-        Assert.Equal(217, (await source.Types.GetItemTypesAsync()).Count);
-        Assert.Equal(122, (await source.Types.GetContainerTypesAsync()).Count);
+        Assert.Equal(272, (await source.Types.GetItemTypesAsync()).Count);
+        Assert.Equal(150, (await source.Types.GetContainerTypesAsync()).Count);
 
         await source.Workspace.CloseAsync();
         await source.Workspace.OpenAsync(source.DatabasePath);
@@ -389,8 +389,8 @@ public sealed class DatabaseProfileTests : DatabaseTest
         await using TestDatabase source = await TestDatabase.CreateWithProfileAsync("pest-control");
 
         Assert.Equal("pest-control", await source.Profiles.GetDefaultProfileKeyAsync());
-        Assert.Equal(217, (await source.Types.GetItemTypesAsync()).Count);
-        Assert.Equal(122, (await source.Types.GetContainerTypesAsync()).Count);
+        Assert.Equal(272, (await source.Types.GetItemTypesAsync()).Count);
+        Assert.Equal(150, (await source.Types.GetContainerTypesAsync()).Count);
 
         await source.Workspace.CloseAsync();
         await source.Workspace.OpenAsync(source.DatabasePath);
@@ -472,8 +472,8 @@ public sealed class DatabaseProfileTests : DatabaseTest
 
         IReadOnlyList<ItemTypeDetails> seededItemTypes = await source.Types.GetItemTypesAsync();
         IReadOnlyList<ContainerTypeDetails> seededContainerTypes = await source.Types.GetContainerTypesAsync();
-        Assert.Equal(217, seededItemTypes.Count);
-        Assert.Equal(122, seededContainerTypes.Count);
+        Assert.Equal(272, seededItemTypes.Count);
+        Assert.Equal(150, seededContainerTypes.Count);
         Assert.Equal(
             15,
             seededItemTypes.Count(type =>
@@ -568,8 +568,8 @@ public sealed class DatabaseProfileTests : DatabaseTest
 
         IReadOnlyList<ItemTypeDetails> seededItemTypes = await source.Types.GetItemTypesAsync();
         IReadOnlyList<ContainerTypeDetails> seededContainerTypes = await source.Types.GetContainerTypesAsync();
-        Assert.Equal(217, seededItemTypes.Count);
-        Assert.Equal(122, seededContainerTypes.Count);
+        Assert.Equal(272, seededItemTypes.Count);
+        Assert.Equal(150, seededContainerTypes.Count);
         Assert.Equal(
             13,
             seededItemTypes.Count(type =>
@@ -660,6 +660,446 @@ public sealed class DatabaseProfileTests : DatabaseTest
         Assert.Equal("Forward to next reviewer", importedLoaner.FieldValues.Single(field => field.Name == "Disposition").TextValue);
         Assert.Equal("Audio Monthly Lab, 22 Press Way, Bristol BS1 4TR", importedLoaner.FieldValues.Single(field => field.Name == "Return or forwarding address").TextValue);
         Assert.Equal(499, importedLoaner.FieldValues.Single(field => field.Name == "Retail value").NumberValue);
+    }
+
+    [Fact]
+    public async Task SmallRetailerProfile_SeedsBuiltInTypesMainContainerPersistsDefaultProfileAndRoundTripsThroughJsonLines()
+    {
+        await using TestDatabase source = await TestDatabase.CreateWithProfileAsync("small-retailer");
+
+        Assert.Equal("small-retailer", await source.Profiles.GetDefaultProfileKeyAsync());
+
+        NodeDetails mainContainer = await source.GetNodeAsync(ReservedContainers.MainId);
+        Assert.Equal("Storage", mainContainer.Name);
+        Assert.Equal("Storage Room or Zone", mainContainer.TypeName);
+
+        IReadOnlyList<ItemTypeDetails> seededItemTypes = await source.Types.GetItemTypesAsync();
+        IReadOnlyList<ContainerTypeDetails> seededContainerTypes = await source.Types.GetContainerTypesAsync();
+        Assert.Equal(272, seededItemTypes.Count);
+        Assert.Equal(150, seededContainerTypes.Count);
+        Assert.Equal(
+            13,
+            seededItemTypes.Count(type =>
+                type.ProfileKeys is not null &&
+                type.ProfileKeys.Contains("small-retailer", StringComparer.Ordinal)));
+        Assert.Equal(
+            13,
+            seededContainerTypes.Count(type =>
+                type.ProfileKeys is not null &&
+                type.ProfileKeys.Contains("small-retailer", StringComparer.Ordinal)));
+
+        await source.Workspace.CloseAsync();
+        await source.Workspace.OpenAsync(source.DatabasePath);
+        Assert.Equal("small-retailer", await source.Profiles.GetDefaultProfileKeyAsync());
+
+        Guid pickingBinTypeId = TestInventory.ContainerTypeId("SKU Picking Bin or Location Bay");
+        Guid locationCodeFieldId = TestInventory.ContainerFieldId("SKU Picking Bin or Location Bay", "Location code");
+        Guid skuRangeFieldId = TestInventory.ContainerFieldId("SKU Picking Bin or Location Bay", "SKU range or category");
+        Guid binNotesFieldId = TestInventory.ContainerFieldId("SKU Picking Bin or Location Bay", "Notes");
+
+        Guid listingTypeId = TestInventory.ItemTypeId("Online Marketplace Listings");
+        Guid skuFieldId = TestInventory.ItemFieldId("Online Marketplace Listings", "SKU");
+        Guid marketplaceFieldId = TestInventory.ItemFieldId("Online Marketplace Listings", "Marketplace");
+        Guid listingIdFieldId = TestInventory.ItemFieldId("Online Marketplace Listings", "Listing ID or item number");
+        Guid listingStatusFieldId = TestInventory.ItemFieldId("Online Marketplace Listings", "Listing status");
+        Guid conditionGradeFieldId = TestInventory.ItemFieldId("Online Marketplace Listings", "Condition grade");
+        Guid purchaseCostFieldId = TestInventory.ItemFieldId("Online Marketplace Listings", "Purchase cost");
+        Guid listingPriceFieldId = TestInventory.ItemFieldId("Online Marketplace Listings", "Listing price");
+        Guid packedWeightFieldId = TestInventory.ItemFieldId("Online Marketplace Listings", "Packed weight (g)");
+
+        Guid binId = await source.AddContainerAsync(
+            "Aisle A Picking Bay",
+            ReservedContainers.MainId,
+            pickingBinTypeId,
+            [
+                TestInventory.Text(locationCodeFieldId, "A1-B3"),
+                TestInventory.Text(skuRangeFieldId, "RET-001 to RET-099"),
+                TestInventory.Text(binNotesFieldId, "Fast-moving online orders"),
+            ]);
+        await source.AddItemAsync(
+            "Vintage Mechanical Keyboard",
+            binId,
+            listingTypeId,
+            quantity: 2,
+            fieldValues:
+            [
+                TestInventory.Text(skuFieldId, "RET-042"),
+                TestInventory.Text(marketplaceFieldId, "eBay"),
+                TestInventory.Text(listingIdFieldId, "123456789012"),
+                TestInventory.Text(listingStatusFieldId, "Listed"),
+                TestInventory.Text(conditionGradeFieldId, "Used - very good"),
+                TestInventory.Number(purchaseCostFieldId, 35),
+                TestInventory.Number(listingPriceFieldId, 89.99),
+                TestInventory.Number(packedWeightFieldId, 1150),
+            ]);
+
+        string exportPath = Path.Combine(source.Directory, "small-retailer.jsonl");
+        ExportResult exported = await source.Exporter.ExportJsonLinesAsync(exportPath);
+        Assert.True(exported.RecordCount > 0);
+
+        await Db.Importer.ImportJsonLinesAsync(exportPath);
+
+        Assert.Equal(BuiltInTypes.DefaultProfileKey, await Db.Profiles.GetDefaultProfileKeyAsync());
+
+        IReadOnlyList<ContainerChoice> choices = await Db.Tree.GetContainerChoicesAsync();
+        ContainerChoice importedBinChoice = Assert.Single(
+            choices,
+            choice => choice.Name == "Aisle A Picking Bay");
+        NodeDetails importedBin = await Db.GetNodeAsync(importedBinChoice.Id);
+        Assert.Equal("SKU Picking Bin or Location Bay", importedBin.TypeName);
+        Assert.Equal(
+            "sku-bin",
+            NodeIconKey.Resolve(NodeKind.Container, importedBin.TypeName, importedBin.Id, importedBin.TypeIconKey));
+        Assert.Equal("A1-B3", importedBin.FieldValues.Single(field => field.Name == "Location code").TextValue);
+        Assert.Equal("RET-001 to RET-099", importedBin.FieldValues.Single(field => field.Name == "SKU range or category").TextValue);
+        Assert.Equal("Fast-moving online orders", importedBin.FieldValues.Single(field => field.Name == "Notes").TextValue);
+
+        NodeSummary importedListingSummary = Assert.Single(await Db.Tree.GetChildrenAsync(importedBin.Id));
+        NodeDetails importedListing = await Db.GetNodeAsync(importedListingSummary.Id);
+        Assert.Equal("Vintage Mechanical Keyboard", importedListing.Name);
+        Assert.Equal("Online Marketplace Listings", importedListing.TypeName);
+        Assert.Equal(2, importedListing.Quantity);
+        Assert.Equal(
+            "online-listing",
+            NodeIconKey.Resolve(NodeKind.Item, importedListing.TypeName, importedListing.Id, importedListing.TypeIconKey));
+        Assert.Equal("RET-042", importedListing.FieldValues.Single(field => field.Name == "SKU").TextValue);
+        Assert.Equal("eBay", importedListing.FieldValues.Single(field => field.Name == "Marketplace").TextValue);
+        Assert.Equal("123456789012", importedListing.FieldValues.Single(field => field.Name == "Listing ID or item number").TextValue);
+        Assert.Equal("Listed", importedListing.FieldValues.Single(field => field.Name == "Listing status").TextValue);
+        Assert.Equal("Used - very good", importedListing.FieldValues.Single(field => field.Name == "Condition grade").TextValue);
+        Assert.Equal(35, importedListing.FieldValues.Single(field => field.Name == "Purchase cost").NumberValue);
+        Assert.Equal(89.99, importedListing.FieldValues.Single(field => field.Name == "Listing price").NumberValue);
+        Assert.Equal(1150, importedListing.FieldValues.Single(field => field.Name == "Packed weight (g)").NumberValue);
+    }
+
+    [Fact]
+    public async Task HomeSmallOfficeProfile_SeedsBuiltInTypesMainContainerPersistsDefaultProfileAndRoundTripsThroughJsonLines()
+    {
+        await using TestDatabase source = await TestDatabase.CreateWithProfileAsync("home-small-office");
+
+        Assert.Equal("home-small-office", await source.Profiles.GetDefaultProfileKeyAsync());
+
+        NodeDetails mainContainer = await source.GetNodeAsync(ReservedContainers.MainId);
+        Assert.Equal("Storage", mainContainer.Name);
+        Assert.Equal("Storage Room or Zone", mainContainer.TypeName);
+
+        IReadOnlyList<ItemTypeDetails> seededItemTypes = await source.Types.GetItemTypesAsync();
+        IReadOnlyList<ContainerTypeDetails> seededContainerTypes = await source.Types.GetContainerTypesAsync();
+        Assert.Equal(272, seededItemTypes.Count);
+        Assert.Equal(150, seededContainerTypes.Count);
+        Assert.Equal(
+            14,
+            seededItemTypes.Count(type =>
+                type.ProfileKeys is not null &&
+                type.ProfileKeys.Contains("home-small-office", StringComparer.Ordinal)));
+        Assert.Equal(
+            14,
+            seededContainerTypes.Count(type =>
+                type.ProfileKeys is not null &&
+                type.ProfileKeys.Contains("home-small-office", StringComparer.Ordinal)));
+
+        await source.Workspace.CloseAsync();
+        await source.Workspace.OpenAsync(source.DatabasePath);
+        Assert.Equal("home-small-office", await source.Profiles.GetDefaultProfileKeyAsync());
+
+        Guid rackTypeId = TestInventory.ContainerTypeId("Server or Network Rack");
+        Guid rackLabelFieldId = TestInventory.ContainerFieldId("Server or Network Rack", "Label");
+        Guid rackSizeFieldId = TestInventory.ContainerFieldId("Server or Network Rack", "Rack size (U)");
+        Guid rackLocationFieldId = TestInventory.ContainerFieldId("Server or Network Rack", "Location");
+        Guid rackNotesFieldId = TestInventory.ContainerFieldId("Server or Network Rack", "Notes");
+
+        Guid routerTypeId = TestInventory.ItemTypeId("Networking, Routers and Wi-Fi Hardware");
+        Guid deviceTypeFieldId = TestInventory.ItemFieldId("Networking, Routers and Wi-Fi Hardware", "Device type");
+        Guid brandModelFieldId = TestInventory.ItemFieldId("Networking, Routers and Wi-Fi Hardware", "Brand and model");
+        Guid serialMacFieldId = TestInventory.ItemFieldId("Networking, Routers and Wi-Fi Hardware", "Serial or MAC address");
+        Guid portSpeedFieldId = TestInventory.ItemFieldId("Networking, Routers and Wi-Fi Hardware", "Port speed or Wi-Fi spec");
+        Guid mgmtIpFieldId = TestInventory.ItemFieldId("Networking, Routers and Wi-Fi Hardware", "Management IP or VLAN");
+        Guid warrantyFieldId = TestInventory.ItemFieldId("Networking, Routers and Wi-Fi Hardware", "Warranty expiry");
+
+        Guid rackId = await source.AddContainerAsync(
+            "Studio Comms Cabinet",
+            ReservedContainers.MainId,
+            rackTypeId,
+            [
+                TestInventory.Text(rackLabelFieldId, "RACK-01"),
+                TestInventory.Number(rackSizeFieldId, 12),
+                TestInventory.Text(rackLocationFieldId, "Under stairs cupboard"),
+                TestInventory.Text(rackNotesFieldId, "Core office LAN and PoE switch"),
+            ]);
+        await source.AddItemAsync(
+            "24-Port PoE+ Switch",
+            rackId,
+            routerTypeId,
+            quantity: 1,
+            fieldValues:
+            [
+                TestInventory.Text(deviceTypeFieldId, "Managed switch"),
+                TestInventory.Text(brandModelFieldId, "UniFi Pro 24 PoE"),
+                TestInventory.Text(serialMacFieldId, "AA:BB:CC:DD:EE:FF"),
+                TestInventory.Text(portSpeedFieldId, "1GbE + 2x 10G SFP+"),
+                TestInventory.Text(mgmtIpFieldId, "10.10.0.2 / VLAN 10"),
+                TestInventory.Text(warrantyFieldId, "2028-06-30"),
+            ]);
+
+        string exportPath = Path.Combine(source.Directory, "home-small-office.jsonl");
+        ExportResult exported = await source.Exporter.ExportJsonLinesAsync(exportPath);
+        Assert.True(exported.RecordCount > 0);
+
+        await Db.Importer.ImportJsonLinesAsync(exportPath);
+
+        Assert.Equal(BuiltInTypes.DefaultProfileKey, await Db.Profiles.GetDefaultProfileKeyAsync());
+
+        IReadOnlyList<ContainerChoice> choices = await Db.Tree.GetContainerChoicesAsync();
+        ContainerChoice importedRackChoice = Assert.Single(
+            choices,
+            choice => choice.Name == "Studio Comms Cabinet");
+        NodeDetails importedRack = await Db.GetNodeAsync(importedRackChoice.Id);
+        Assert.Equal("Server or Network Rack", importedRack.TypeName);
+        Assert.Equal(
+            "server-rack",
+            NodeIconKey.Resolve(NodeKind.Container, importedRack.TypeName, importedRack.Id, importedRack.TypeIconKey));
+        Assert.Equal("RACK-01", importedRack.FieldValues.Single(field => field.Name == "Label").TextValue);
+        Assert.Equal(12, importedRack.FieldValues.Single(field => field.Name == "Rack size (U)").NumberValue);
+        Assert.Equal("Under stairs cupboard", importedRack.FieldValues.Single(field => field.Name == "Location").TextValue);
+        Assert.Equal("Core office LAN and PoE switch", importedRack.FieldValues.Single(field => field.Name == "Notes").TextValue);
+
+        NodeSummary importedRouterSummary = Assert.Single(await Db.Tree.GetChildrenAsync(importedRack.Id));
+        NodeDetails importedRouter = await Db.GetNodeAsync(importedRouterSummary.Id);
+        Assert.Equal("24-Port PoE+ Switch", importedRouter.Name);
+        Assert.Equal("Networking, Routers and Wi-Fi Hardware", importedRouter.TypeName);
+        Assert.Equal(1, importedRouter.Quantity);
+        Assert.Equal(
+            "network-router",
+            NodeIconKey.Resolve(NodeKind.Item, importedRouter.TypeName, importedRouter.Id, importedRouter.TypeIconKey));
+        Assert.Equal("Managed switch", importedRouter.FieldValues.Single(field => field.Name == "Device type").TextValue);
+        Assert.Equal("UniFi Pro 24 PoE", importedRouter.FieldValues.Single(field => field.Name == "Brand and model").TextValue);
+        Assert.Equal("AA:BB:CC:DD:EE:FF", importedRouter.FieldValues.Single(field => field.Name == "Serial or MAC address").TextValue);
+        Assert.Equal("1GbE + 2x 10G SFP+", importedRouter.FieldValues.Single(field => field.Name == "Port speed or Wi-Fi spec").TextValue);
+        Assert.Equal("10.10.0.2 / VLAN 10", importedRouter.FieldValues.Single(field => field.Name == "Management IP or VLAN").TextValue);
+        Assert.Equal("2028-06-30", importedRouter.FieldValues.Single(field => field.Name == "Warranty expiry").TextValue);
+    }
+
+    [Fact]
+    public async Task TailorsSeamstressesProfile_SeedsBuiltInTypesMainContainerPersistsDefaultProfileAndRoundTripsThroughJsonLines()
+    {
+        await using TestDatabase source = await TestDatabase.CreateWithProfileAsync("tailors-seamstresses");
+
+        Assert.Equal("tailors-seamstresses", await source.Profiles.GetDefaultProfileKeyAsync());
+
+        NodeDetails mainContainer = await source.GetNodeAsync(ReservedContainers.MainId);
+        Assert.Equal("Storage", mainContainer.Name);
+        Assert.Equal("Storage Room or Zone", mainContainer.TypeName);
+
+        IReadOnlyList<ItemTypeDetails> seededItemTypes = await source.Types.GetItemTypesAsync();
+        IReadOnlyList<ContainerTypeDetails> seededContainerTypes = await source.Types.GetContainerTypesAsync();
+        Assert.Equal(272, seededItemTypes.Count);
+        Assert.Equal(150, seededContainerTypes.Count);
+        Assert.Equal(
+            14,
+            seededItemTypes.Count(type =>
+                type.ProfileKeys is not null &&
+                type.ProfileKeys.Contains("tailors-seamstresses", StringComparer.Ordinal)));
+        Assert.Equal(
+            14,
+            seededContainerTypes.Count(type =>
+                type.ProfileKeys is not null &&
+                type.ProfileKeys.Contains("tailors-seamstresses", StringComparer.Ordinal)));
+
+        await source.Workspace.CloseAsync();
+        await source.Workspace.OpenAsync(source.DatabasePath);
+        Assert.Equal("tailors-seamstresses", await source.Profiles.GetDefaultProfileKeyAsync());
+
+        Guid boltRackTypeId = TestInventory.ContainerTypeId("Fabric Bolt Rack");
+        Guid rackLabelFieldId = TestInventory.ContainerFieldId("Fabric Bolt Rack", "Label");
+        Guid rackCategoryFieldId = TestInventory.ContainerFieldId("Fabric Bolt Rack", "Fabric category");
+        Guid rackLocationFieldId = TestInventory.ContainerFieldId("Fabric Bolt Rack", "Location");
+        Guid rackNotesFieldId = TestInventory.ContainerFieldId("Fabric Bolt Rack", "Notes");
+
+        Guid fabricTypeId = TestInventory.ItemTypeId("Woven and Dressmaking Fabrics");
+        Guid fibreFieldId = TestInventory.ItemFieldId("Woven and Dressmaking Fabrics", "Fibre content");
+        Guid colourPatternFieldId = TestInventory.ItemFieldId("Woven and Dressmaking Fabrics", "Colour and pattern");
+        Guid weightFieldId = TestInventory.ItemFieldId("Woven and Dressmaking Fabrics", "Weight (gsm)");
+        Guid widthFieldId = TestInventory.ItemFieldId("Woven and Dressmaking Fabrics", "Width (cm)");
+        Guid lengthFieldId = TestInventory.ItemFieldId("Woven and Dressmaking Fabrics", "Length (m)");
+        Guid millFieldId = TestInventory.ItemFieldId("Woven and Dressmaking Fabrics", "Mill or supplier");
+        Guid dyeLotFieldId = TestInventory.ItemFieldId("Woven and Dressmaking Fabrics", "Bolt or dye lot");
+        Guid careFieldId = TestInventory.ItemFieldId("Woven and Dressmaking Fabrics", "Care instructions");
+
+        Guid boltRackId = await source.AddContainerAsync(
+            "Suiting Bolt Rack A",
+            ReservedContainers.MainId,
+            boltRackTypeId,
+            [
+                TestInventory.Text(rackLabelFieldId, "BOLT-A1"),
+                TestInventory.Text(rackCategoryFieldId, "Worsted Wool & Tailoring"),
+                TestInventory.Text(rackLocationFieldId, "Cutting room west wall"),
+                TestInventory.Text(rackNotesFieldId, "Keep clear of direct sunlight"),
+            ]);
+        await source.AddItemAsync(
+            "Navy Super 120s Barathea",
+            boltRackId,
+            fabricTypeId,
+            quantity: 1,
+            fieldValues:
+            [
+                TestInventory.Text(fibreFieldId, "100% Virgin Wool"),
+                TestInventory.Text(colourPatternFieldId, "Midnight Navy Solid"),
+                TestInventory.Number(weightFieldId, 310),
+                TestInventory.Number(widthFieldId, 150),
+                TestInventory.Number(lengthFieldId, 18.5),
+                TestInventory.Text(millFieldId, "Huddersfield Fine Worsteds"),
+                TestInventory.Text(dyeLotFieldId, "LOT-2026-884"),
+                TestInventory.Text(careFieldId, "Dry clean only; steam press on wool setting"),
+            ]);
+
+        string exportPath = Path.Combine(source.Directory, "tailors-seamstresses.jsonl");
+        ExportResult exported = await source.Exporter.ExportJsonLinesAsync(exportPath);
+        Assert.True(exported.RecordCount > 0);
+
+        await Db.Importer.ImportJsonLinesAsync(exportPath);
+
+        Assert.Equal(BuiltInTypes.DefaultProfileKey, await Db.Profiles.GetDefaultProfileKeyAsync());
+
+        IReadOnlyList<ContainerChoice> choices = await Db.Tree.GetContainerChoicesAsync();
+        ContainerChoice importedRackChoice = Assert.Single(
+            choices,
+            choice => choice.Name == "Suiting Bolt Rack A");
+        NodeDetails importedRack = await Db.GetNodeAsync(importedRackChoice.Id);
+        Assert.Equal("Fabric Bolt Rack", importedRack.TypeName);
+        Assert.Equal(
+            "bolt-rack",
+            NodeIconKey.Resolve(NodeKind.Container, importedRack.TypeName, importedRack.Id, importedRack.TypeIconKey));
+        Assert.Equal("BOLT-A1", importedRack.FieldValues.Single(field => field.Name == "Label").TextValue);
+        Assert.Equal("Worsted Wool & Tailoring", importedRack.FieldValues.Single(field => field.Name == "Fabric category").TextValue);
+        Assert.Equal("Cutting room west wall", importedRack.FieldValues.Single(field => field.Name == "Location").TextValue);
+        Assert.Equal("Keep clear of direct sunlight", importedRack.FieldValues.Single(field => field.Name == "Notes").TextValue);
+
+        NodeSummary importedFabricSummary = Assert.Single(await Db.Tree.GetChildrenAsync(importedRack.Id));
+        NodeDetails importedFabric = await Db.GetNodeAsync(importedFabricSummary.Id);
+        Assert.Equal("Navy Super 120s Barathea", importedFabric.Name);
+        Assert.Equal("Woven and Dressmaking Fabrics", importedFabric.TypeName);
+        Assert.Equal(1, importedFabric.Quantity);
+        Assert.Equal(
+            "fabric-bolt",
+            NodeIconKey.Resolve(NodeKind.Item, importedFabric.TypeName, importedFabric.Id, importedFabric.TypeIconKey));
+        Assert.Equal("100% Virgin Wool", importedFabric.FieldValues.Single(field => field.Name == "Fibre content").TextValue);
+        Assert.Equal("Midnight Navy Solid", importedFabric.FieldValues.Single(field => field.Name == "Colour and pattern").TextValue);
+        Assert.Equal(310, importedFabric.FieldValues.Single(field => field.Name == "Weight (gsm)").NumberValue);
+        Assert.Equal(150, importedFabric.FieldValues.Single(field => field.Name == "Width (cm)").NumberValue);
+        Assert.Equal(18.5, importedFabric.FieldValues.Single(field => field.Name == "Length (m)").NumberValue);
+        Assert.Equal("Huddersfield Fine Worsteds", importedFabric.FieldValues.Single(field => field.Name == "Mill or supplier").TextValue);
+        Assert.Equal("LOT-2026-884", importedFabric.FieldValues.Single(field => field.Name == "Bolt or dye lot").TextValue);
+        Assert.Equal("Dry clean only; steam press on wool setting", importedFabric.FieldValues.Single(field => field.Name == "Care instructions").TextValue);
+    }
+
+    [Fact]
+    public async Task DronesUavsSubmersiblesProfile_SeedsBuiltInTypesMainContainerPersistsDefaultProfileAndRoundTripsThroughJsonLines()
+    {
+        await using TestDatabase source = await TestDatabase.CreateWithProfileAsync("drones-uavs-submersibles");
+
+        Assert.Equal("drones-uavs-submersibles", await source.Profiles.GetDefaultProfileKeyAsync());
+
+        NodeDetails mainContainer = await source.GetNodeAsync(ReservedContainers.MainId);
+        Assert.Equal("Storage", mainContainer.Name);
+        Assert.Equal("Storage Room or Zone", mainContainer.TypeName);
+
+        IReadOnlyList<ItemTypeDetails> seededItemTypes = await source.Types.GetItemTypesAsync();
+        IReadOnlyList<ContainerTypeDetails> seededContainerTypes = await source.Types.GetContainerTypesAsync();
+        Assert.Equal(272, seededItemTypes.Count);
+        Assert.Equal(150, seededContainerTypes.Count);
+        Assert.Equal(
+            14,
+            seededItemTypes.Count(type =>
+                type.ProfileKeys is not null &&
+                type.ProfileKeys.Contains("drones-uavs-submersibles", StringComparer.Ordinal)));
+        Assert.Equal(
+            14,
+            seededContainerTypes.Count(type =>
+                type.ProfileKeys is not null &&
+                type.ProfileKeys.Contains("drones-uavs-submersibles", StringComparer.Ordinal)));
+
+        await source.Workspace.CloseAsync();
+        await source.Workspace.OpenAsync(source.DatabasePath);
+        Assert.Equal("drones-uavs-submersibles", await source.Profiles.GetDefaultProfileKeyAsync());
+
+        Guid bunkerTypeId = TestInventory.ContainerTypeId("LiPo Fireproof Bunker or Battery Cabinet");
+        Guid bunkerLabelFieldId = TestInventory.ContainerFieldId("LiPo Fireproof Bunker or Battery Cabinet", "Label");
+        Guid bunkerSpecFieldId = TestInventory.ContainerFieldId("LiPo Fireproof Bunker or Battery Cabinet", "Fire rating or spec");
+        Guid bunkerVoltageFieldId = TestInventory.ContainerFieldId("LiPo Fireproof Bunker or Battery Cabinet", "Storage voltage target");
+        Guid bunkerNotesFieldId = TestInventory.ContainerFieldId("LiPo Fireproof Bunker or Battery Cabinet", "Notes");
+
+        Guid batteryTypeId = TestInventory.ItemTypeId("LiPo, Li-Ion and Smart Flight Batteries");
+        Guid chemistryFieldId = TestInventory.ItemFieldId("LiPo, Li-Ion and Smart Flight Batteries", "Chemistry and cell count");
+        Guid capacityFieldId = TestInventory.ItemFieldId("LiPo, Li-Ion and Smart Flight Batteries", "Capacity (mAh)");
+        Guid energyFieldId = TestInventory.ItemFieldId("LiPo, Li-Ion and Smart Flight Batteries", "Energy (Wh)");
+        Guid cRatingFieldId = TestInventory.ItemFieldId("LiPo, Li-Ion and Smart Flight Batteries", "C rating");
+        Guid connectorFieldId = TestInventory.ItemFieldId("LiPo, Li-Ion and Smart Flight Batteries", "Connector");
+        Guid cycleFieldId = TestInventory.ItemFieldId("LiPo, Li-Ion and Smart Flight Batteries", "Cycle count");
+        Guid idFieldId = TestInventory.ItemFieldId("LiPo, Li-Ion and Smart Flight Batteries", "Battery ID");
+
+        Guid bunkerId = await source.AddContainerAsync(
+            "Flight Battery Bunker 1",
+            ReservedContainers.MainId,
+            bunkerTypeId,
+            [
+                TestInventory.Text(bunkerLabelFieldId, "LIPO-01"),
+                TestInventory.Text(bunkerSpecFieldId, "EN 14470-1 90 min"),
+                TestInventory.Text(bunkerVoltageFieldId, "3.85 V/cell"),
+                TestInventory.Text(bunkerNotesFieldId, "Keep away from hangar bench"),
+            ]);
+        await source.AddItemAsync(
+            "Tattu R-Line 6S 1300mAh",
+            bunkerId,
+            batteryTypeId,
+            quantity: 4,
+            fieldValues:
+            [
+                TestInventory.Text(chemistryFieldId, "6S LiPo"),
+                TestInventory.Number(capacityFieldId, 1300),
+                TestInventory.Number(energyFieldId, 28.86),
+                TestInventory.Number(cRatingFieldId, 130),
+                TestInventory.Text(connectorFieldId, "XT60"),
+                TestInventory.Number(cycleFieldId, 18),
+                TestInventory.Text(idFieldId, "BAT-6S-04"),
+            ]);
+
+        string exportPath = Path.Combine(source.Directory, "drones-uavs-submersibles.jsonl");
+        ExportResult exported = await source.Exporter.ExportJsonLinesAsync(exportPath);
+        Assert.True(exported.RecordCount > 0);
+
+        await Db.Importer.ImportJsonLinesAsync(exportPath);
+
+        Assert.Equal(BuiltInTypes.DefaultProfileKey, await Db.Profiles.GetDefaultProfileKeyAsync());
+
+        IReadOnlyList<ContainerChoice> choices = await Db.Tree.GetContainerChoicesAsync();
+        ContainerChoice importedBunkerChoice = Assert.Single(
+            choices,
+            choice => choice.Name == "Flight Battery Bunker 1");
+        NodeDetails importedBunker = await Db.GetNodeAsync(importedBunkerChoice.Id);
+        Assert.Equal("LiPo Fireproof Bunker or Battery Cabinet", importedBunker.TypeName);
+        Assert.Equal(
+            "lipo-safe",
+            NodeIconKey.Resolve(NodeKind.Container, importedBunker.TypeName, importedBunker.Id, importedBunker.TypeIconKey));
+        Assert.Equal("LIPO-01", importedBunker.FieldValues.Single(field => field.Name == "Label").TextValue);
+        Assert.Equal("EN 14470-1 90 min", importedBunker.FieldValues.Single(field => field.Name == "Fire rating or spec").TextValue);
+        Assert.Equal("3.85 V/cell", importedBunker.FieldValues.Single(field => field.Name == "Storage voltage target").TextValue);
+        Assert.Equal("Keep away from hangar bench", importedBunker.FieldValues.Single(field => field.Name == "Notes").TextValue);
+
+        NodeSummary importedBatterySummary = Assert.Single(await Db.Tree.GetChildrenAsync(importedBunker.Id));
+        NodeDetails importedBattery = await Db.GetNodeAsync(importedBatterySummary.Id);
+        Assert.Equal("Tattu R-Line 6S 1300mAh", importedBattery.Name);
+        Assert.Equal("LiPo, Li-Ion and Smart Flight Batteries", importedBattery.TypeName);
+        Assert.Equal(4, importedBattery.Quantity);
+        Assert.Equal(
+            "lipo-pack",
+            NodeIconKey.Resolve(NodeKind.Item, importedBattery.TypeName, importedBattery.Id, importedBattery.TypeIconKey));
+        Assert.Equal("6S LiPo", importedBattery.FieldValues.Single(field => field.Name == "Chemistry and cell count").TextValue);
+        Assert.Equal(1300, importedBattery.FieldValues.Single(field => field.Name == "Capacity (mAh)").NumberValue);
+        Assert.Equal(28.86, importedBattery.FieldValues.Single(field => field.Name == "Energy (Wh)").NumberValue);
+        Assert.Equal(130, importedBattery.FieldValues.Single(field => field.Name == "C rating").NumberValue);
+        Assert.Equal("XT60", importedBattery.FieldValues.Single(field => field.Name == "Connector").TextValue);
+        Assert.Equal(18, importedBattery.FieldValues.Single(field => field.Name == "Cycle count").NumberValue);
+        Assert.Equal("BAT-6S-04", importedBattery.FieldValues.Single(field => field.Name == "Battery ID").TextValue);
     }
 
     [Fact]

@@ -15,12 +15,53 @@ internal sealed record NodeSummaryDto(
     bool CanEdit,
     bool CanMove,
     bool CanDelete,
+    bool CanDuplicate,
     double? Quantity,
     DateOnly? ExpiryDate,
     DateOnly? MaintenanceDate,
     Guid? ParentContainerId,
     string? TypeIconKey,
-    ItemKind? ItemKind);
+    ItemKind? ItemKind,
+    VirtualGroupingMode VirtualGroupingMode = VirtualGroupingMode.Inherit,
+    ContainerItemSortField ItemSortField = ContainerItemSortField.Inherit,
+    ContainerSortDirection ItemSortDirection = ContainerSortDirection.Inherit,
+    int TotalItemCount = 0,
+    double TotalItemQuantity = 0);
+
+/// <summary>A transient virtual group of two or more identical ordinary items in one container.</summary>
+internal sealed record VirtualItemGroupDto(
+    string GroupKey,
+    Guid ContainerId,
+    string Name,
+    Guid ItemTypeId,
+    string TypeName,
+    string? TypeIconKey,
+    ItemKind ItemKind,
+    double TotalQuantity,
+    double MinimumQuantity,
+    DateOnly? ExpiryDate,
+    DateOnly? MaintenanceDate,
+    IReadOnlyList<FieldValueViewDto> FieldValues,
+    IReadOnlyList<NodeSummaryDto> Members);
+
+/// <summary>Body of <c>GET /api/containers/{id}/children-view</c>.</summary>
+internal sealed record ContainerChildrenViewDto(
+    Guid ContainerId,
+    bool GlobalVirtualGroupingEnabled,
+    VirtualGroupingMode ContainerVirtualGroupingMode,
+    bool EffectiveVirtualGroupingEnabled,
+    IReadOnlyList<NodeSummaryDto> Containers,
+    IReadOnlyList<NodeSummaryDto> Items,
+    IReadOnlyList<NodeSummaryDto> UngroupedItems,
+    IReadOnlyList<VirtualItemGroupDto> VirtualGroups,
+    ItemSortField GlobalItemSortField = ItemSortField.Name,
+    SortDirection GlobalItemSortDirection = SortDirection.Ascending,
+    ContainerItemSortField ContainerItemSortField = ContainerItemSortField.Inherit,
+    ContainerSortDirection ContainerItemSortDirection = ContainerSortDirection.Inherit,
+    ItemSortField EffectiveItemSortField = ItemSortField.Name,
+    SortDirection EffectiveItemSortDirection = SortDirection.Ascending,
+    int TotalItemCount = 0,
+    double TotalItemQuantity = 0);
 
 /// <summary>A node's full details, including content metadata but never bytes.</summary>
 internal sealed record NodeDetailsDto(
@@ -34,6 +75,7 @@ internal sealed record NodeDetailsDto(
     bool CanEdit,
     bool CanMove,
     bool CanDelete,
+    bool CanDuplicate,
     double? Quantity,
     DateOnly? ExpiryDate,
     DateOnly? MaintenanceDate,
@@ -45,7 +87,12 @@ internal sealed record NodeDetailsDto(
     IReadOnlyList<FieldValueViewDto> FieldValues,
     string? NoteText,
     IReadOnlyList<ItemListEntryDto>? ListEntries,
-    AttachmentDto? Attachment);
+    AttachmentDto? Attachment,
+    VirtualGroupingMode VirtualGroupingMode = VirtualGroupingMode.Inherit,
+    ContainerItemSortField ItemSortField = ContainerItemSortField.Inherit,
+    ContainerSortDirection ItemSortDirection = ContainerSortDirection.Inherit,
+    int TotalItemCount = 0,
+    double TotalItemQuantity = 0);
 
 internal sealed record FieldValueViewDto(
     Guid FieldDefinitionId,

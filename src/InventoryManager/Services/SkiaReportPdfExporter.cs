@@ -209,7 +209,7 @@ public sealed class SkiaReportPdfExporter : IReportPdfExporter
                 ? overduePaint
                 : rowPaint;
 
-            DrawRow(canvas, report, row, cellLines, widths, y, paint, text);
+            DrawRow(canvas, report, cellLines, widths, y, paint, text);
 
             y += rowHeight;
         }
@@ -324,7 +324,6 @@ public sealed class SkiaReportPdfExporter : IReportPdfExporter
     private static void DrawRow(
         SKCanvas canvas,
         InventoryReport report,
-        ReportRow row,
         List<string>[] cellLines,
         float[] widths,
         float top,
@@ -582,7 +581,7 @@ public sealed class SkiaReportPdfExporter : IReportPdfExporter
             paint.Typeface = original;
         }
 
-        private IReadOnlyList<TextRun> Split(string text, SKTypeface primary)
+        private List<TextRun> Split(string text, SKTypeface primary)
         {
             // Fast path: the common case is text the primary face can render.
             if (primary.ContainsGlyphs(text))

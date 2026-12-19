@@ -21,12 +21,18 @@ internal static class ApiMapping
         CanEdit(summary.Kind, summary.Id),
         CanMoveOrDelete(summary.Kind, summary.Id),
         CanMoveOrDelete(summary.Kind, summary.Id),
+        CanMoveOrDelete(summary.Kind, summary.Id),
         QuantityFor(summary.Kind, summary.ItemKind, summary.Quantity),
         summary.ExpiryDate,
         summary.MaintenanceDate,
         summary.ParentContainerId,
         summary.TypeIconKey,
-        summary.ItemKind);
+        summary.ItemKind,
+        summary.VirtualGroupingMode,
+        summary.ItemSortField,
+        summary.ItemSortDirection,
+        summary.TotalItemCount,
+        summary.TotalItemQuantity);
 
     public static NodeDetailsDto ToDto(NodeDetails details) => new(
         details.Id,
@@ -37,6 +43,7 @@ internal static class ApiMapping
         details.ChildCount,
         details.IsSystem,
         CanEdit(details.Kind, details.Id),
+        CanMoveOrDelete(details.Kind, details.Id),
         CanMoveOrDelete(details.Kind, details.Id),
         CanMoveOrDelete(details.Kind, details.Id),
         QuantityFor(details.Kind, details.ItemKind, details.Quantity),
@@ -50,7 +57,45 @@ internal static class ApiMapping
         details.FieldValues.Select(ToDto).ToList(),
         details.NoteText,
         details.ListEntries?.Select(ToDto).ToList(),
-        details.Attachment is null ? null : ToDto(details.Attachment));
+        details.Attachment is null ? null : ToDto(details.Attachment),
+        details.VirtualGroupingMode,
+        details.ItemSortField,
+        details.ItemSortDirection,
+        details.TotalItemCount,
+        details.TotalItemQuantity);
+
+    public static VirtualItemGroupDto ToDto(VirtualItemGroup group) => new(
+        group.GroupKey,
+        group.ContainerId,
+        group.Name,
+        group.ItemTypeId,
+        group.TypeName,
+        group.TypeIconKey,
+        group.ItemKind,
+        group.TotalQuantity,
+        group.MinimumQuantity,
+        group.ExpiryDate,
+        group.MaintenanceDate,
+        group.FieldValues.Select(ToDto).ToList(),
+        group.Members.Select(ToDto).ToList());
+
+    public static ContainerChildrenViewDto ToDto(ContainerChildrenView view) => new(
+        view.ContainerId,
+        view.GlobalVirtualGroupingEnabled,
+        view.ContainerVirtualGroupingMode,
+        view.EffectiveVirtualGroupingEnabled,
+        view.Containers.Select(ToDto).ToList(),
+        view.Items.Select(ToDto).ToList(),
+        view.UngroupedItems.Select(ToDto).ToList(),
+        view.VirtualGroups.Select(ToDto).ToList(),
+        view.GlobalItemSortField,
+        view.GlobalItemSortDirection,
+        view.ContainerItemSortField,
+        view.ContainerItemSortDirection,
+        view.EffectiveItemSortField,
+        view.EffectiveItemSortDirection,
+        view.TotalItemCount,
+        view.TotalItemQuantity);
 
     public static FieldValueViewDto ToDto(FieldValueView value) => new(
         value.FieldDefinitionId,
@@ -159,7 +204,11 @@ internal static class ApiMapping
                 segments.Count,
                 CanEdit(NodeKind.Container, container.Id),
                 CanMoveOrDelete(NodeKind.Container, container.Id),
-                CanMoveOrDelete(NodeKind.Container, container.Id)));
+                CanMoveOrDelete(NodeKind.Container, container.Id),
+                CanMoveOrDelete(NodeKind.Container, container.Id),
+                container.VirtualGroupingMode,
+                container.ItemSortField,
+                container.ItemSortDirection));
         }
 
         return result
@@ -172,7 +221,7 @@ internal static class ApiMapping
     public static bool CanEdit(NodeKind kind, Guid id) =>
         kind == NodeKind.Item || !ReservedContainers.IsImmutable(id);
 
-    /// <summary>Root, the main container, and Unallocated can never be moved or deleted.</summary>
+    /// <summary>Root, the main container, and Unallocated can never be moved, deleted, or duplicated.</summary>
     public static bool CanMoveOrDelete(NodeKind kind, Guid id) =>
         kind == NodeKind.Item || ReservedContainers.IsOrdinary(id);
 
@@ -187,7 +236,7 @@ internal static class ApiMapping
 
     private static List<string> BuildPath(
         ContainerChoice container,
-        IReadOnlyDictionary<Guid, ContainerChoice> byId)
+        Dictionary<Guid, ContainerChoice> byId)
     {
         List<string> segments = [];
         HashSet<Guid> seen = [];

@@ -42,14 +42,14 @@ public sealed partial class FieldValueRowViewModel : ObservableObject
         : FieldValueRules.MaxTextValueLength;
 
     [ObservableProperty]
-    private decimal? _numberValue;
+    public partial decimal? NumberValue { get; set; }
 
     [ObservableProperty]
-    private string? _textValue;
+    public partial string? TextValue { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationError))]
-    private string? _validationError;
+    public partial string? ValidationError { get; set; }
 
     public bool HasValidationError => !string.IsNullOrWhiteSpace(ValidationError);
 
@@ -63,17 +63,6 @@ public sealed partial class FieldValueRowViewModel : ObservableObject
     {
         NumberValue = numberValue;
         TextValue = textValue;
-    }
-
-    public void ApplyValue(FieldValueView value)
-    {
-        NumberValue = NumericRules.ToEditableDecimal(value.NumberValue);
-        TextValue = value.TextValue;
-
-        if (value.NumberValue is not null && NumberValue is null)
-        {
-            MarkUnrepresentableValue();
-        }
     }
 
     public void MarkUnrepresentableValue()

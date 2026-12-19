@@ -268,7 +268,7 @@
     {
       "name": "Drawer",
       "displayOrder": 8,
-      "iconKey": "shelf",
+      "iconKey": "drawer",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }

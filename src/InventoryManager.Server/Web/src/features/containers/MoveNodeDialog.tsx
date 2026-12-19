@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react";
 import { toApiError } from "../../api/client";
-import { moveContainer, moveItem } from "../../api/nodesApi";
-import type { ContainerChoiceDto, NodeSummaryDto } from "../../api/types";
+import { moveContainer, moveItem, moveVirtualGroup } from "../../api/nodesApi";
+import type {
+  ContainerChoiceDto,
+  NodeSummaryDto,
+  VirtualItemGroupDto,
+} from "../../api/types";
 import { ContainerSelect } from "../../components/ContainerSelect";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { Modal } from "../../components/Modal";
@@ -9,7 +13,8 @@ import { canMoveNode } from "../../components/nodeActions";
 import { collectSubtreeIds } from "./containerTree";
 
 export interface MoveNodeDialogProps {
-  node: NodeSummaryDto;
+  node?: NodeSummaryDto;
+  virtualGroup?: VirtualItemGroupDto;
   containers: readonly ContainerChoiceDto[];
   onCancel: () => void;
   onMoved: (message: string) => void;
@@ -19,6 +24,7 @@ export interface MoveNodeDialogProps {
 
 export function MoveNodeDialog({
   node,
+  virtualGroup,
   containers,
   onCancel,
   onMoved,
@@ -33,6 +39,15 @@ export function MoveNodeDialog({
   const blockedTargets = useMemo(() => {
     const blocked = new Map<string, string>();
 
+    if (virtualGroup !== undefined) {
+      blocked.set(virtualGroup.containerId, "current location");
+      return blocked;
+    }
+
+    if (node === undefined) {
+      return blocked;
+    }
+
     if (node.parentContainerId !== null && node.parentContainerId !== undefined) {
       blocked.set(node.parentContainerId, "current location");
     }
@@ -45,10 +60,26 @@ export function MoveNodeDialog({
     }
 
     return blocked;
-  }, [containers, node]);
+  }, [containers, node, virtualGroup]);
 
-  const isAllowed = canMoveNode(node);
+  if (virtualGroup === undefined && node === undefined) {
+    return null;
+  }
+
+  const isAllowed = virtualGroup !== undefined ? true : node !== undefined && canMoveNode(node);
   const canSave = !isSaving && isAllowed && targetContainerId !== "";
+
+  const dialogTitle =
+    virtualGroup !== undefined
+      ? `Move "${virtualGroup.name}" group`
+      : `Move "${node?.name ?? ""}"`;
+
+  const hintText =
+    virtualGroup !== undefined
+      ? `All ${virtualGroup.members.length} ${virtualGroup.members.length === 1 ? "item" : "items"} in this virtual group will move to the chosen container.`
+      : node?.kind === "Container"
+        ? "The whole subtree moves with the container."
+        : "The item keeps its type and field values.";
 
   async function submit(): Promise<void> {
     if (!isAllowed || targetContainerId === "") {
@@ -58,12 +89,22 @@ export function MoveNodeDialog({
     setError(null);
     setIsSaving(true);
     try {
-      if (node.kind === "Container") {
-        await moveContainer(node.id, targetContainerId);
-      } else {
-        await moveItem(node.id, targetContainerId);
+      if (virtualGroup !== undefined) {
+        const result = await moveVirtualGroup(
+          virtualGroup.containerId,
+          virtualGroup.groupKey,
+          targetContainerId,
+        );
+        const countLabel = result.movedItems === 1 ? "1 item" : `${result.movedItems} items`;
+        onMoved(`Moved ${countLabel} from "${virtualGroup.name}".`);
+      } else if (node !== undefined) {
+        if (node.kind === "Container") {
+          await moveContainer(node.id, targetContainerId);
+        } else {
+          await moveItem(node.id, targetContainerId);
+        }
+        onMoved(`"${node.name}" moved.`);
       }
-      onMoved(`"${node.name}" moved.`);
     } catch (moveError) {
       setError(toApiError(moveError).message);
     } finally {
@@ -73,7 +114,7 @@ export function MoveNodeDialog({
 
   return (
     <Modal
-      title={`Move "${node.name}"`}
+      title={dialogTitle}
       onClose={onCancel}
       busy={isSaving}
       getReturnFocus={getReturnFocus}
@@ -107,14 +148,14 @@ export function MoveNodeDialog({
           noneLabel="Choose a container…"
           required
           disabled={isSaving}
-          hint="Containers that would create a loop are unavailable."
+          hint={
+            virtualGroup !== undefined
+              ? null
+              : "Containers that would create a loop are unavailable."
+          }
         />
       )}
-      <p className="field-hint">
-        {node.kind === "Container"
-          ? "The whole subtree moves with the container."
-          : "The item keeps its type and field values."}
-      </p>
+      <p className="field-hint">{hintText}</p>
       {error !== null && <ErrorNotice message={error} />}
     </Modal>
   );

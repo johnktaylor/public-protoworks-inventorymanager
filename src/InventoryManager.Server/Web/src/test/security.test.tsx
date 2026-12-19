@@ -9,7 +9,9 @@ import {
   createItem,
   deleteContainer,
   deleteItem,
-  getContainerChildren,
+  duplicateContainer,
+  duplicateItem,
+  getContainerChildrenView,
   getContainerPath,
   getContainers,
   getNode,
@@ -33,7 +35,7 @@ import {
 import { noContent, problem } from "./mocks/http";
 import { server } from "./mocks/server";
 import { installWorkspace } from "./mocks/workspace";
-import { renderApp, renderSignedIn, waitForEnabled } from "./helpers/renderApp";
+import { openHeaderControls, renderApp, renderSignedIn, waitForEnabled } from "./helpers/renderApp";
 
 interface CapturedRequest {
   method: string;
@@ -90,10 +92,16 @@ describe("request security", () => {
         }),
       ),
       http.post("/api/containers/:containerId/move", () => noContent()),
+      http.post("/api/containers/:containerId/duplicate", () =>
+        HttpResponse.json({ id: ids.garage }, { status: 201 }),
+      ),
       http.post("/api/items", () => HttpResponse.json({ id: ids.beans }, { status: 201 })),
       http.put("/api/items/:itemId", () => noContent()),
       http.delete("/api/items/:itemId", () => noContent()),
       http.post("/api/items/:itemId/move", () => noContent()),
+      http.post("/api/items/:itemId/duplicate", () =>
+        HttpResponse.json({ id: ids.torch }, { status: 201 }),
+      ),
       http.post("/api/auth/login", () => noContent()),
       http.post("/api/auth/logout", () => noContent()),
       http.post("/api/auth/change-password", () => noContent()),
@@ -105,7 +113,7 @@ describe("request security", () => {
       await getCurrentUser();
       await getTypes();
       await getContainers();
-      await getContainerChildren(ids.home);
+      await getContainerChildrenView(ids.home);
       await getContainerPath(ids.home);
       await getNode(ids.kitchen);
       await createContainer({
@@ -122,6 +130,7 @@ describe("request security", () => {
       });
       await deleteContainer(ids.kitchen, "cascade");
       await moveContainer(ids.kitchen, ids.unallocated);
+      await duplicateContainer(ids.kitchen);
       await createItem({
         name: "Beans",
         itemTypeId: ids.foodType,
@@ -142,6 +151,7 @@ describe("request security", () => {
       });
       await deleteItem(ids.beans);
       await moveItem(ids.beans, ids.kitchen);
+      await duplicateItem(ids.beans);
       await login("steward", "secret");
       await logout();
       await changePassword("old", "new");
@@ -150,7 +160,7 @@ describe("request security", () => {
     }
 
     const calls = fetchSpy.mock.calls;
-    expect(calls.length).toBeGreaterThanOrEqual(17);
+    expect(calls.length).toBeGreaterThanOrEqual(19);
     expect(calls.length).toBe(requests.length);
     for (const [, init] of calls) {
       expect(init?.credentials).toBe("include");
@@ -309,9 +319,10 @@ describe("request security", () => {
       await user.type(await screen.findByRole("textbox", { name: "User name" }), "steward");
       await user.type(screen.getByLabelText(/^Password/), "secret-password");
       await user.click(screen.getByRole("button", { name: "Sign in" }));
-      await screen.findByRole("button", { name: "Log out" });
+      await screen.findByRole("button", { name: /^Controls/i });
       await screen.findByRole("region", { name: "Containers" });
 
+      await openHeaderControls(user);
       await user.click(screen.getByRole("button", { name: "Change password" }));
       const dialog = screen.getByRole("dialog", { name: "Change password" });
       await user.type(within(dialog).getByLabelText(/^Current password/), "secret-password");

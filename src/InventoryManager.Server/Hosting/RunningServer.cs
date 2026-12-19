@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Net;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using InventoryManager.Core.Abstractions;
@@ -14,8 +12,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -92,6 +88,8 @@ internal sealed class RunningServer
         ITreeQueryService tree = new TreeQueryService(contextFactory);
         IInventoryTypeService types = new InventoryTypeService(contextFactory, profileCatalog);
         IDatabaseProfileService profiles = new DatabaseProfileService(contextFactory, clock, profileCatalog);
+        IVirtualGroupingService virtualGrouping = new VirtualGroupingService(contextFactory, clock);
+        IItemSortService itemSort = new ItemSortService(contextFactory, clock);
         IAppUserService users = new AppUserService(contextFactory, clock);
         IItemAttachmentService attachments = new ItemAttachmentService(contextFactory, clock);
 
@@ -106,6 +104,8 @@ internal sealed class RunningServer
             tree,
             types,
             profiles,
+            virtualGrouping,
+            itemSort,
             profileCatalog,
             users,
             attachments,
@@ -199,6 +199,8 @@ internal sealed class RunningServer
         ITreeQueryService tree,
         IInventoryTypeService types,
         IDatabaseProfileService profiles,
+        IVirtualGroupingService virtualGrouping,
+        IItemSortService itemSort,
         IInventoryProfileCatalog profileCatalog,
         IAppUserService users,
         IItemAttachmentService attachments,
@@ -216,7 +218,7 @@ internal sealed class RunningServer
             // Unknown members are a mistake, not something to ignore: a client
             // that misspells a field must find out instead of losing the value.
             serializer.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
-            serializer.Converters.Add(new JsonStringEnumConverter());
+            serializer.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
             serializer.Converters.Add(new UtcDateTimeOffsetJsonConverter());
         });
 
@@ -228,6 +230,8 @@ internal sealed class RunningServer
         services.AddSingleton(tree);
         services.AddSingleton(types);
         services.AddSingleton(profiles);
+        services.AddSingleton(virtualGrouping);
+        services.AddSingleton(itemSort);
         services.AddSingleton(profileCatalog);
         services.AddSingleton(users);
         services.AddSingleton(attachments);
@@ -258,9 +262,36 @@ internal sealed class RunningServer
 
         if (Directory.Exists(spa.WebRootPath))
         {
+            FileExtensionContentTypeProvider contentTypeProvider = new();
+            contentTypeProvider.Mappings[".webmanifest"] = "application/manifest+json";
+
             app.UseStaticFiles(new StaticFileOptions
             {
                 FileProvider = new PhysicalFileProvider(spa.WebRootPath),
+                ContentTypeProvider = contentTypeProvider,
+                OnPrepareResponse = context =>
+                {
+                    string? path = context.Context.Request.Path.Value;
+                    if (string.IsNullOrEmpty(path))
+                    {
+                        return;
+                    }
+
+                    if (string.Equals(path, "/sw.js", StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Context.Response.Headers.CacheControl = "no-cache";
+                        context.Context.Response.Headers["Service-Worker-Allowed"] = "/";
+                    }
+                    else if (string.Equals(path, "/manifest.webmanifest", StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(path, "/index.html", StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Context.Response.Headers.CacheControl = "no-cache";
+                    }
+                    else if (path.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+                    }
+                },
             });
         }
 
@@ -272,7 +303,7 @@ internal sealed class RunningServer
         app.MapFallback(spa.HandleFallbackAsync);
     }
 
-    private static IReadOnlyList<string> ReadUrls(WebApplication app)
+    private static List<string> ReadUrls(WebApplication app)
     {
         IServer? server = app.Services.GetService<IServer>();
         IServerAddressesFeature? addresses = server?.Features.Get<IServerAddressesFeature>();

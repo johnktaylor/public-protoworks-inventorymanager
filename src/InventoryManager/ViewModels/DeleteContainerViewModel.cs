@@ -42,10 +42,10 @@ public sealed partial class DeleteContainerViewModel : ObservableObject
     public event Action? CloseRequested;
 
     [ObservableProperty]
-    private bool? _deleteContents;
+    public partial bool? DeleteContents { get; set; }
 
     [ObservableProperty]
-    private bool? _keepContents;
+    public partial bool? KeepContents { get; set; }
 
     partial void OnDeleteContentsChanged(bool? value)
     {

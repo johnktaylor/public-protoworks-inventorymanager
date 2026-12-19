@@ -34,4 +34,9 @@ public sealed record NodeDetails(
     string? NoteText = null,
     IReadOnlyList<ItemListEntryView>? ListEntries = null,
     ItemAttachmentView? Attachment = null,
-    double? MinimumQuantity = null);
+    double? MinimumQuantity = null,
+    VirtualGroupingMode VirtualGroupingMode = VirtualGroupingMode.Inherit,
+    ContainerItemSortField ItemSortField = ContainerItemSortField.Inherit,
+    ContainerSortDirection ItemSortDirection = ContainerSortDirection.Inherit,
+    int TotalItemCount = 0,
+    double TotalItemQuantity = 0);

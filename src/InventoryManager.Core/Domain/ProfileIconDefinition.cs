@@ -9,4 +9,7 @@ public sealed record ProfileIconDefinition(
     int ViewBox,
     string PathData,
     string? ProfileKey,
-    bool IsBuiltIn);
+    bool IsBuiltIn,
+    string? PluralPathData = null,
+    IReadOnlyList<string>? Keywords = null,
+    int KeywordPriority = 0);

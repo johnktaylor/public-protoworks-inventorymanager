@@ -54,6 +54,13 @@ export default tseslint.config(
     },
   },
   {
+    files: ["public/sw.js"],
+    languageOptions: {
+      ecmaVersion: 2023,
+      globals: globals.serviceworker,
+    },
+  },
+  {
     linterOptions: {
       reportUnusedDisableDirectives: "error",
     },

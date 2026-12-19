@@ -20,6 +20,12 @@ public interface IInventoryService
 
     Task MoveItemAsync(Guid itemId, Guid newContainerId, CancellationToken cancellationToken = default);
 
+    Task<MoveVirtualGroupResult> MoveVirtualGroupAsync(
+        Guid sourceContainerId,
+        string groupKey,
+        Guid newContainerId,
+        CancellationToken cancellationToken = default);
+
     Task<DeleteContainerResult> DeleteContainerAsync(
         Guid containerId,
         ContainerDeleteMode mode,

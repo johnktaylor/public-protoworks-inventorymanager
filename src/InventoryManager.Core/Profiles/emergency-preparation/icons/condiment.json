@@ -1,0 +1,15 @@
+{
+  "label": "Condiment",
+  "viewBox": 24,
+  "path": "M12 2L14 5.6L10 5.6ZM9.1 6.2H14.9A0.7 0.7 0 0 1 15.6 6.9V7.9A0.7 0.7 0 0 1 14.9 8.6H9.1A0.7 0.7 0 0 1 8.4 7.9V6.9A0.7 0.7 0 0 1 9.1 6.2ZM9.4 9.5H14.6C16 10.1 17 11.3 17 12.8V20A2 2 0 0 1 15 22H9A2 2 0 0 1 7 20V12.8C7 11.3 8 10.1 9.4 9.5ZM8.6 18.8L15.4 15.6L15.4 12.3L8.6 15.5Z",
+  "keywordPriority": -10,
+  "keywords": [
+    "condiment",
+    "condiments",
+    "sauce",
+    "sauces",
+    "ketchup",
+    "mustard",
+    "vinegar"
+  ]
+}

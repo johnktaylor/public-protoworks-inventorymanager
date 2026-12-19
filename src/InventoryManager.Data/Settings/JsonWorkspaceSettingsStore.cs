@@ -347,7 +347,7 @@ public sealed class JsonWorkspaceSettingsStore : IWorkspaceSettingsStore
                 string? text = reader.GetString();
 
                 if (Enum.TryParse(text, ignoreCase: true, out ThemePreference parsed) &&
-                    Enum.IsDefined(typeof(ThemePreference), parsed))
+                    Enum.IsDefined<ThemePreference>(parsed))
                 {
                     return parsed;
                 }

@@ -744,7 +744,7 @@ internal static class ImportValidator
         {
             ValidateName(item.Name, NameRules.MaxNodeNameLength, item.Line, "An item");
 
-            if (!itemTypes.ContainsKey(item.ItemTypeId))
+            if (!itemTypes.TryGetValue(item.ItemTypeId, out ImportedItemType? itemType))
             {
                 throw Fail(item.Line, $"Item '{Safe(item.Name)}' uses an item type that is not in the source.");
             }
@@ -774,7 +774,7 @@ internal static class ImportValidator
             }
 
             if (item.MinimumQuantity != 0 &&
-                ItemKindRules.IsContent(itemTypes[item.ItemTypeId].Kind))
+                ItemKindRules.IsContent(itemType.Kind))
             {
                 throw Fail(
                     item.Line,

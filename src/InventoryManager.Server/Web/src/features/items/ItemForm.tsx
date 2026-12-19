@@ -105,7 +105,7 @@ export function ItemForm({
   );
   const [noteText, setNoteText] = useState(details?.noteText ?? "");
   const [listEntries, setListEntries] = useState<ListEntryDraft[]>(() =>
-    (details?.listEntries ?? []).map(toDraftEntry),
+    (details?.listEntries ?? []).map((entry, index) => toDraftEntry(entry, index)),
   );
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});

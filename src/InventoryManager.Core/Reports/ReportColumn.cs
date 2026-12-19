@@ -8,11 +8,23 @@ namespace InventoryManager.Core.Reports;
 /// <param name="Width">Relative width weight; must be greater than zero.</param>
 /// <param name="IsNumeric">True for right-aligned numeric values such as quantity.</param>
 /// <param name="CanSort">
-/// False for a derived column whose text is not the underlying value, such as a
-/// status phrase; sorting it would order the words, not the rows.
+/// True when the column can be sorted in the UI; false to disable sorting for that column.
+/// </param>
+/// <param name="SortKind">
+/// Optional explicit ordering rule for UI sorting. When omitted, sorting falls back
+/// to <see cref="ReportColumnSortKind.Numeric"/> if <paramref name="IsNumeric"/> is true,
+/// otherwise <see cref="ReportColumnSortKind.Text"/>.
 /// </param>
 public sealed record ReportColumn(
     string Header,
     double Width,
     bool IsNumeric = false,
-    bool CanSort = true);
+    bool CanSort = true,
+    ReportColumnSortKind? SortKind = null)
+{
+    /// <summary>
+    /// Ordering rule to use when sorting this column.
+    /// </summary>
+    public ReportColumnSortKind EffectiveSortKind =>
+        SortKind ?? (IsNumeric ? ReportColumnSortKind.Numeric : ReportColumnSortKind.Text);
+}

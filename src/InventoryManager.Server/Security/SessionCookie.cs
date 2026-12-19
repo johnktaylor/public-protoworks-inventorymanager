@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Http;
 
 namespace InventoryManager.Server.Security;
@@ -29,11 +30,27 @@ internal static class SessionCookie
     /// the request arrived over HTTPS, because a Secure cookie would be rejected
     /// by a plain-HTTP loopback development session.
     /// </summary>
-    public static CookieOptions Create(HttpRequest request) => new()
+    public static CookieOptions Create(HttpRequest request) =>
+        request.IsHttps ? CreateSecure() : CreatePlainHttp();
+
+    private static CookieOptions CreateSecure() => new()
     {
         HttpOnly = true,
         SameSite = SameSiteMode.Strict,
-        Secure = request.IsHttps,
+        Secure = true,
+        Path = "/",
+        IsEssential = true,
+    };
+
+    [SuppressMessage(
+        "Security",
+        "S2092:Cookies should have the \"secure\" flag",
+        Justification = "Plain-HTTP loopback/LAN sessions cannot accept Secure cookies; HTTPS requests take the Secure=true branch.")]
+    private static CookieOptions CreatePlainHttp() => new()
+    {
+        HttpOnly = true,
+        SameSite = SameSiteMode.Strict,
+        Secure = false,
         Path = "/",
         IsEssential = true,
     };

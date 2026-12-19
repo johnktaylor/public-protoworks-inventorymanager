@@ -13,6 +13,16 @@ export type FieldType = "Number" | "String" | "Text";
 
 export type NodeKind = "Container" | "Item";
 
+export type VirtualGroupingMode = "Inherit" | "Enabled" | "Disabled";
+
+export type ItemSortField = "Name" | "ExpiryDate" | "MaintenanceDate";
+
+export type ContainerItemSortField = "Inherit" | ItemSortField;
+
+export type SortDirection = "Ascending" | "Descending";
+
+export type ContainerSortDirection = "Inherit" | SortDirection;
+
 export type DeleteContainerMode = "cascade" | "reparent";
 
 export interface CurrentUserDto {
@@ -55,6 +65,33 @@ export interface DatabaseProfileDto {
   defaultProfileKey: string;
 }
 
+export interface UpdateVirtualGroupingDto {
+  enabled: boolean;
+}
+
+export interface DatabaseVirtualGroupingDto {
+  virtualGroupingEnabled: boolean;
+}
+
+export interface UpdateContainerVirtualGroupingDto {
+  mode: VirtualGroupingMode;
+}
+
+export interface UpdateItemSortDto {
+  field: ItemSortField;
+  direction: SortDirection;
+}
+
+export interface DatabaseItemSortDto {
+  itemSortField: ItemSortField;
+  itemSortDirection: SortDirection;
+}
+
+export interface UpdateContainerItemSortDto {
+  field: ContainerItemSortField;
+  direction: ContainerSortDirection;
+}
+
 export interface ItemTypeDto {
   id: string;
   name: string;
@@ -79,6 +116,9 @@ export interface TypeCatalogDto {
   containerTypes: ContainerTypeDto[];
   profiles?: ProfileDto[];
   defaultProfileKey?: string;
+  virtualGroupingEnabled?: boolean;
+  itemSortField?: ItemSortField;
+  itemSortDirection?: SortDirection;
 }
 
 export interface ContainerChoiceDto {
@@ -92,6 +132,10 @@ export interface ContainerChoiceDto {
   canEdit: boolean;
   canMove: boolean;
   canDelete: boolean;
+  canDuplicate?: boolean;
+  virtualGroupingMode?: VirtualGroupingMode;
+  itemSortField?: ContainerItemSortField;
+  itemSortDirection?: ContainerSortDirection;
 }
 
 export interface NodeSummaryDto {
@@ -105,12 +149,53 @@ export interface NodeSummaryDto {
   canEdit: boolean;
   canMove: boolean;
   canDelete: boolean;
+  canDuplicate?: boolean;
   quantity?: number | null;
   expiryDate?: string | null;
   maintenanceDate?: string | null;
   parentContainerId?: string | null;
   typeIconKey?: string | null;
   itemKind?: ItemKind | null;
+  virtualGroupingMode?: VirtualGroupingMode;
+  itemSortField?: ContainerItemSortField;
+  itemSortDirection?: ContainerSortDirection;
+  totalItemCount?: number;
+  totalItemQuantity?: number;
+}
+
+export interface VirtualItemGroupDto {
+  groupKey: string;
+  containerId: string;
+  name: string;
+  itemTypeId: string;
+  typeName: string;
+  typeIconKey?: string | null;
+  itemKind: ItemKind;
+  totalQuantity: number;
+  minimumQuantity: number;
+  expiryDate?: string | null;
+  maintenanceDate?: string | null;
+  fieldValues: FieldValueViewDto[];
+  members: NodeSummaryDto[];
+}
+
+export interface ContainerChildrenViewDto {
+  containerId: string;
+  globalVirtualGroupingEnabled: boolean;
+  containerVirtualGroupingMode: VirtualGroupingMode;
+  effectiveVirtualGroupingEnabled: boolean;
+  globalItemSortField?: ItemSortField;
+  globalItemSortDirection?: SortDirection;
+  containerItemSortField?: ContainerItemSortField;
+  containerItemSortDirection?: ContainerSortDirection;
+  effectiveItemSortField?: ItemSortField;
+  effectiveItemSortDirection?: SortDirection;
+  containers: NodeSummaryDto[];
+  items: NodeSummaryDto[];
+  ungroupedItems: NodeSummaryDto[];
+  virtualGroups: VirtualItemGroupDto[];
+  totalItemCount?: number;
+  totalItemQuantity?: number;
 }
 
 export interface FieldValueViewDto {
@@ -164,6 +249,9 @@ export interface CreateContainerDto {
   containerTypeId: string;
   parentContainerId?: string | null;
   fieldValues: FieldValueDto[];
+  virtualGroupingMode?: VirtualGroupingMode;
+  itemSortField?: ContainerItemSortField;
+  itemSortDirection?: ContainerSortDirection;
 }
 
 export interface UpdateContainerDto extends CreateContainerDto {
@@ -201,8 +289,19 @@ export interface CreatedIdDto {
   id: string;
 }
 
-export interface MoveNodeDto {
+export interface MoveVirtualGroupDto {
+  groupKey: string;
   containerId: string;
+}
+
+export interface MoveVirtualGroupResultDto {
+  movedItems: number;
+  firstMovedItemId: string | null;
+  destinationGroupKey: string | null;
+}
+
+export interface DuplicateNodeDto {
+  name?: string | null;
 }
 
 export interface DeleteContainerResultDto {

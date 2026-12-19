@@ -1,4 +1,3 @@
-using InventoryManager.Core.Domain;
 using InventoryManager.Data.Infrastructure;
 
 namespace InventoryManager.Services;

@@ -221,13 +221,21 @@ public sealed class JsonLinesTests : DatabaseTest
     [Fact]
     public async Task DuplicateOfAMaximumLengthName_RoundTripsWithinTheLimit()
     {
-        string name = new('a', NameRules.MaxNodeNameLength);
-        Guid itemId = await Db.AddItemAsync(name, ReservedContainers.UnallocatedId);
-        Guid copyId = await Db.Inventory.DuplicateItemAsync(itemId);
-        string copyName = (await Db.GetNodeAsync(copyId)).Name;
+        string itemName = new('a', NameRules.MaxNodeNameLength);
+        Guid itemId = await Db.AddItemAsync(itemName, ReservedContainers.UnallocatedId);
+        Guid itemCopyId = await Db.Inventory.DuplicateItemAsync(itemId);
+        string itemCopyName = (await Db.GetNodeAsync(itemCopyId)).Name;
 
-        Assert.EndsWith(" (copy)", copyName);
-        Assert.True(copyName.Length <= NameRules.MaxNodeNameLength);
+        Assert.Equal(itemName, itemCopyName);
+        Assert.Equal(NameRules.MaxNodeNameLength, itemCopyName.Length);
+
+        string containerName = new('b', NameRules.MaxNodeNameLength);
+        Guid containerId = await Db.AddContainerAsync(containerName, ReservedContainers.UnallocatedId);
+        Guid containerCopyId = await Db.Inventory.DuplicateContainerAsync(containerId);
+        string containerCopyName = (await Db.GetNodeAsync(containerCopyId)).Name;
+
+        Assert.EndsWith(" (copy)", containerCopyName);
+        Assert.True(containerCopyName.Length <= NameRules.MaxNodeNameLength);
 
         string path = Path.Combine(Db.Directory, "long-name.jsonl");
         await Db.Exporter.ExportJsonLinesAsync(path);
@@ -236,7 +244,8 @@ public sealed class JsonLinesTests : DatabaseTest
 
         IReadOnlyList<NodeSummary> children =
             await target.Tree.GetChildrenAsync(ReservedContainers.UnallocatedId);
-        Assert.Contains(children, child => child.Kind == NodeKind.Item && child.Name == copyName);
+        Assert.Equal(2, children.Count(child => child.Kind == NodeKind.Item && child.Name == itemName));
+        Assert.Contains(children, child => child.Kind == NodeKind.Container && child.Name == containerCopyName);
     }
 
     [Fact]

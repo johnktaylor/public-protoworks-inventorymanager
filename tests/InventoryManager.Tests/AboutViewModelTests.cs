@@ -44,7 +44,9 @@ public sealed class AboutViewModelTests
     {
         AboutViewModel about = new(Identity);
 
-        about.CloseCommand.Execute(null);
+        Exception? exception = Record.Exception(() => about.CloseCommand.Execute(null));
+
+        Assert.Null(exception);
     }
 }
 

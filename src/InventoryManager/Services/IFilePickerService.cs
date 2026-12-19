@@ -10,6 +10,9 @@ public interface IFilePickerService
 
     Task<string?> PickSaveDatabaseAsync(string suggestedFileName);
 
+    /// <summary>Picks where to save a backup copy of the active database.</summary>
+    Task<string?> PickSaveDatabaseBackupAsync(string suggestedFileName);
+
     Task<string?> PickOpenJsonLinesAsync();
 
     Task<string?> PickSaveJsonLinesAsync(string suggestedFileName);

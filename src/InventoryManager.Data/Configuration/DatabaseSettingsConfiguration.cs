@@ -23,6 +23,15 @@ internal sealed class DatabaseSettingsConfiguration : IEntityTypeConfiguration<D
                 "AND \"DefaultProfileKey\" NOT GLOB '*[^a-z0-9-]*' " +
                 "AND substr(\"DefaultProfileKey\", 1, 1) <> '-' " +
                 "AND substr(\"DefaultProfileKey\", length(\"DefaultProfileKey\"), 1) <> '-'");
+            table.HasCheckConstraint(
+                "CK_DatabaseSettings_VirtualGroupingEnabled",
+                "\"VirtualGroupingEnabled\" IN (0, 1)");
+            table.HasCheckConstraint(
+                "CK_DatabaseSettings_ItemSortField",
+                "\"ItemSortField\" IN ('Name', 'ExpiryDate', 'MaintenanceDate')");
+            table.HasCheckConstraint(
+                "CK_DatabaseSettings_ItemSortDirection",
+                "\"ItemSortDirection\" IN ('Ascending', 'Descending')");
         });
 
         builder.HasKey(settings => settings.Id);
@@ -33,6 +42,22 @@ internal sealed class DatabaseSettingsConfiguration : IEntityTypeConfiguration<D
         builder.Property(settings => settings.DefaultProfileKey)
             .IsRequired()
             .HasMaxLength(DatabaseSettings.MaxProfileKeyLength);
+
+        builder.Property(settings => settings.VirtualGroupingEnabled)
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(settings => settings.ItemSortField)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .IsRequired()
+            .HasDefaultValue(ItemSortField.Name);
+
+        builder.Property(settings => settings.ItemSortDirection)
+            .HasConversion<string>()
+            .HasMaxLength(16)
+            .IsRequired()
+            .HasDefaultValue(SortDirection.Ascending);
 
         builder.Property(settings => settings.UpdatedAt)
             .IsRequired();

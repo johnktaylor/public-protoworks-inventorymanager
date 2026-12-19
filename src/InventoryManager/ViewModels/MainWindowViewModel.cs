@@ -44,6 +44,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly InventoryWebServer? _webServer;
     private readonly IDatabaseProfileService? _profileService;
     private readonly IInventoryProfileCatalog? _profileCatalog;
+    private readonly IVirtualGroupingService? _virtualGrouping;
+    private readonly IItemSortService? _itemSort;
+    private readonly IDatabaseBackupService? _backupService;
 
     private NodeDetails? _selectedDetails;
     private InventoryNodeViewModel? _observedSelectedNode;
@@ -53,6 +56,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool _initialized;
     private bool _suppressThemePersistence;
     private bool _suppressZoomPersistence;
+    private bool _suppressGlobalSortPersistence;
     private CancellationTokenSource? _zoomSaveCancellation;
     private bool _externalRefreshQueued;
     private bool _externalRefreshRunning;
@@ -80,7 +84,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IAppUserService? appUsers = null,
         InventoryWebServer? webServer = null,
         IDatabaseProfileService? profileService = null,
-        IInventoryProfileCatalog? profileCatalog = null)
+        IInventoryProfileCatalog? profileCatalog = null,
+        IVirtualGroupingService? virtualGrouping = null,
+        IItemSortService? itemSort = null,
+        IDatabaseBackupService? backupService = null)
     {
         _workspace = workspace;
         _tree = tree;
@@ -104,6 +111,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _webServer = webServer;
         _profileService = profileService;
         _profileCatalog = profileCatalog;
+        _virtualGrouping = virtualGrouping;
+        _itemSort = itemSort;
+        _backupService = backupService;
 
         _changes.Changed += OnDatabaseChanged;
     }
@@ -120,23 +130,38 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<AttachmentDisplayViewModel> SelectedAttachments { get; } = [];
 
+    public ObservableCollection<VirtualGroupMemberViewModel> SelectedGroupMembers { get; } = [];
+
+    public ObservableCollection<ParentOption> VirtualGroupMoveTargets { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(MoveSelectedVirtualGroupCommand))]
+    public partial ParentOption? SelectedVirtualGroupMoveTarget { get; set; }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
+    public IReadOnlyList<GlobalItemSortFieldChoice> GlobalItemSortFieldChoices => GlobalItemSortFieldChoice.All;
+
+    [ObservableProperty]
+    public partial GlobalItemSortFieldChoice? SelectedGlobalItemSortFieldChoice { get; set; } = GlobalItemSortFieldChoice.All[0];
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public IReadOnlyList<ThemeChoice> ThemeChoices => ThemeCatalog.All;
 
     [ObservableProperty]
-    private ThemeChoice? _selectedTheme = ThemeCatalog.System;
+    public partial ThemeChoice? SelectedTheme { get; set; } = ThemeCatalog.System;
 
     /// <summary>
     /// Scale applied to the tree pane (1.0 = 100%). Kept independent of the
     /// detail pane and clamped to the documented 50%–200% range in 10% steps.
     /// </summary>
     [ObservableProperty]
-    private double _treeZoom = 1.0;
+    public partial double TreeZoom { get; set; } = 1.0;
 
     /// <summary>
     /// Scale applied to the details pane (1.0 = 100%). Independent of the tree.
     /// </summary>
     [ObservableProperty]
-    private double _detailZoom = 1.0;
+    public partial double DetailZoom { get; set; } = 1.0;
 
     public string WindowTitle => CurrentDatabasePath is null
         ? _applicationInfo.Name
@@ -145,58 +170,202 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     [ObservableProperty]
-    private InventoryNodeViewModel? _rootNode;
+    public partial InventoryNodeViewModel? RootNode { get; set; }
 
     [ObservableProperty]
-    private InventoryNodeViewModel? _selectedNode;
+    [NotifyPropertyChangedFor(nameof(CanConfigureContainerVirtualGrouping))]
+    public partial InventoryNodeViewModel? SelectedNode { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WindowTitle))]
-    private string? _currentDatabasePath;
+    public partial string? CurrentDatabasePath { get; set; }
 
     [ObservableProperty]
-    private bool _hasDatabase;
+    [NotifyPropertyChangedFor(nameof(CanConfigureContainerVirtualGrouping))]
+    public partial bool HasDatabase { get; set; }
 
     [ObservableProperty]
-    private string? _defaultProfileKey;
+    [NotifyPropertyChangedFor(nameof(InheritGlobalGroupingMenuLabel))]
+    [NotifyPropertyChangedFor(nameof(SelectedContainerGroupingSummaryText))]
+    public partial bool GlobalVirtualGroupingEnabled { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerGroupingInherit))]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerGroupingEnabled))]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerGroupingDisabled))]
+    [NotifyPropertyChangedFor(nameof(SelectedContainerGroupingSummaryText))]
+    public partial VirtualGroupingMode SelectedContainerGroupingMode { get; set; }
+
+    public bool CanConfigureContainerVirtualGrouping =>
+        HasDatabase &&
+        SelectedNode is { IsContainer: true, IsVirtualGroup: false } node &&
+        node.Id != ReservedContainers.RootId;
+
+    public bool IsSelectedContainerGroupingInherit =>
+        SelectedContainerGroupingMode == VirtualGroupingMode.Inherit;
+
+    public bool IsSelectedContainerGroupingEnabled =>
+        SelectedContainerGroupingMode == VirtualGroupingMode.Enabled;
+
+    public bool IsSelectedContainerGroupingDisabled =>
+        SelectedContainerGroupingMode == VirtualGroupingMode.Disabled;
+
+    public string InheritGlobalGroupingMenuLabel =>
+        GlobalVirtualGroupingEnabled ? "Inherit global (On)" : "Inherit global (Off)";
+
+    public string SelectedContainerGroupingSummaryText => SelectedContainerGroupingMode switch
+    {
+        VirtualGroupingMode.Enabled => "Virtual grouping: Always group",
+        VirtualGroupingMode.Disabled => "Virtual grouping: Never group",
+        _ => GlobalVirtualGroupingEnabled
+            ? "Virtual grouping: Inherit (On)"
+            : "Virtual grouping: Inherit (Off)",
+    };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGlobalSortByName))]
+    [NotifyPropertyChangedFor(nameof(IsGlobalSortByExpiry))]
+    [NotifyPropertyChangedFor(nameof(IsGlobalSortByMaintenance))]
+    [NotifyPropertyChangedFor(nameof(InheritGlobalSortFieldMenuLabel))]
+    [NotifyPropertyChangedFor(nameof(SelectedContainerSortSummaryText))]
+    public partial ItemSortField GlobalItemSortField { get; set; } = ItemSortField.Name;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GlobalSortDirectionLabel))]
+    [NotifyPropertyChangedFor(nameof(GlobalSortDirectionTooltip))]
+    [NotifyPropertyChangedFor(nameof(IsGlobalSortAscending))]
+    [NotifyPropertyChangedFor(nameof(IsGlobalSortDescending))]
+    [NotifyPropertyChangedFor(nameof(InheritGlobalSortDirectionMenuLabel))]
+    [NotifyPropertyChangedFor(nameof(SelectedContainerSortSummaryText))]
+    public partial SortDirection GlobalItemSortDirection { get; set; } = SortDirection.Ascending;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerSortInherit))]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerSortName))]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerSortExpiry))]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerSortMaintenance))]
+    [NotifyPropertyChangedFor(nameof(SelectedContainerSortSummaryText))]
+    public partial ContainerItemSortField SelectedContainerItemSortField { get; set; } = ContainerItemSortField.Inherit;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerSortDirectionInherit))]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerSortDirectionAscending))]
+    [NotifyPropertyChangedFor(nameof(IsSelectedContainerSortDirectionDescending))]
+    [NotifyPropertyChangedFor(nameof(SelectedContainerSortSummaryText))]
+    public partial ContainerSortDirection SelectedContainerItemSortDirection { get; set; } = ContainerSortDirection.Inherit;
+
+    public string GlobalSortDirectionLabel =>
+        GlobalItemSortDirection == SortDirection.Descending ? "Desc" : "Asc";
+
+    public string GlobalSortDirectionTooltip =>
+        GlobalItemSortDirection == SortDirection.Descending
+            ? "Sort descending (click to switch to ascending)"
+            : "Sort ascending (click to switch to descending)";
+
+    public bool IsGlobalSortByName => GlobalItemSortField == ItemSortField.Name;
+
+    public bool IsGlobalSortByExpiry => GlobalItemSortField == ItemSortField.ExpiryDate;
+
+    public bool IsGlobalSortByMaintenance => GlobalItemSortField == ItemSortField.MaintenanceDate;
+
+    public bool IsGlobalSortAscending => GlobalItemSortDirection == SortDirection.Ascending;
+
+    public bool IsGlobalSortDescending => GlobalItemSortDirection == SortDirection.Descending;
+
+    public string InheritGlobalSortFieldMenuLabel =>
+        $"Inherit global ({GlobalItemSortFieldChoice.FormatLabel(GlobalItemSortField)})";
+
+    public string InheritGlobalSortDirectionMenuLabel =>
+        $"Inherit global ({ContainerSortDirectionChoice.FormatGlobalLabel(GlobalItemSortDirection)})";
+
+    public bool IsSelectedContainerSortInherit =>
+        SelectedContainerItemSortField == ContainerItemSortField.Inherit;
+
+    public bool IsSelectedContainerSortName =>
+        SelectedContainerItemSortField == ContainerItemSortField.Name;
+
+    public bool IsSelectedContainerSortExpiry =>
+        SelectedContainerItemSortField == ContainerItemSortField.ExpiryDate;
+
+    public bool IsSelectedContainerSortMaintenance =>
+        SelectedContainerItemSortField == ContainerItemSortField.MaintenanceDate;
+
+    public bool IsSelectedContainerSortDirectionInherit =>
+        SelectedContainerItemSortDirection == ContainerSortDirection.Inherit;
+
+    public bool IsSelectedContainerSortDirectionAscending =>
+        SelectedContainerItemSortDirection == ContainerSortDirection.Ascending;
+
+    public bool IsSelectedContainerSortDirectionDescending =>
+        SelectedContainerItemSortDirection == ContainerSortDirection.Descending;
+
+    public string SelectedContainerSortSummaryText
+    {
+        get
+        {
+            if (SelectedContainerItemSortField == ContainerItemSortField.Inherit &&
+                SelectedContainerItemSortDirection == ContainerSortDirection.Inherit)
+            {
+                return $"Item sort: Inherit ({GlobalItemSortFieldChoice.FormatLabel(GlobalItemSortField)}, {ContainerSortDirectionChoice.FormatGlobalLabel(GlobalItemSortDirection)})";
+            }
+
+            string fieldText = SelectedContainerItemSortField == ContainerItemSortField.Inherit
+                ? $"Inherit ({GlobalItemSortFieldChoice.FormatLabel(GlobalItemSortField)})"
+                : ContainerItemSortFieldChoice.FormatLabel(SelectedContainerItemSortField);
+
+            string directionText = SelectedContainerItemSortDirection == ContainerSortDirection.Inherit
+                ? $"Inherit ({ContainerSortDirectionChoice.FormatGlobalLabel(GlobalItemSortDirection)})"
+                : ContainerSortDirectionChoice.FormatLabel(SelectedContainerItemSortDirection);
+
+            return $"Item sort: {fieldText}, {directionText}";
+        }
+    }
+
+    [ObservableProperty]
+    public partial string? DefaultProfileKey { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCurrentProfile))]
-    private string? _currentProfileName;
+    public partial string? CurrentProfileName { get; set; }
 
     public bool HasCurrentProfile => !string.IsNullOrWhiteSpace(CurrentProfileName);
 
     [ObservableProperty]
-    private bool _isBusy;
+    [NotifyCanExecuteChangedFor(nameof(BackupDatabaseCommand))]
+    public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    private string _statusMessage = "Ready";
+    public partial string StatusMessage { get; set; } = "Ready";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
+    public partial string? ErrorMessage { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasExternalChangeNotice))]
-    private string? _externalChangeNotice;
+    public partial string? ExternalChangeNotice { get; set; }
 
     public bool HasExternalChangeNotice => !string.IsNullOrWhiteSpace(ExternalChangeNotice);
 
     [ObservableProperty]
-    private bool _hasSelection;
+    [NotifyPropertyChangedFor(nameof(IsStandardNodeSelected))]
+    public partial bool HasSelection { get; set; }
 
     [ObservableProperty]
-    private bool _isItemSelected;
+    [NotifyPropertyChangedFor(nameof(IsStandardNodeSelected))]
+    public partial bool IsVirtualGroupSelected { get; set; }
+
+    public bool IsStandardNodeSelected => HasSelection && !IsVirtualGroupSelected;
 
     /// <summary>
     /// True only for an ordinary item. Note, List, and Attachment leaves have no
     /// meaningful quantity or dates, so the details pane hides that section.
     /// </summary>
     [ObservableProperty]
-    private bool _showSelectedInventoryFields;
+    public partial bool ShowSelectedInventoryFields { get; set; }
 
     [ObservableProperty]
-    private bool _isContainerSelected;
+    public partial bool IsContainerSelected { get; set; }
 
     /// <summary>
     /// True when the selected container is collapsed and has children, so the
@@ -204,7 +373,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExpandSelectedCommand))]
-    private bool _canExpandSelectedNode;
+    public partial bool CanExpandSelectedNode { get; set; }
 
     /// <summary>
     /// True when the selected container is expanded and has children, so the
@@ -212,39 +381,51 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CollapseSelectedCommand))]
-    private bool _canCollapseSelectedNode;
+    public partial bool CanCollapseSelectedNode { get; set; }
 
     [ObservableProperty]
-    private bool _isSelectedSystemNode;
+    public partial bool IsSelectedSystemNode { get; set; }
 
     [ObservableProperty]
-    private string? _selectedName;
+    public partial string? SelectedName { get; set; }
 
     [ObservableProperty]
-    private string? _selectedTypeName;
+    public partial string? SelectedTypeName { get; set; }
 
     [ObservableProperty]
-    private string? _selectedPathText;
+    public partial string? SelectedPathText { get; set; }
 
     /// <summary>The selected node's full id, shown read-only in the details pane.</summary>
     [ObservableProperty]
-    private string? _selectedIdText;
+    public partial string? SelectedIdText { get; set; }
 
     [ObservableProperty]
-    private string? _selectedCreatedText;
+    public partial string? SelectedCreatedText { get; set; }
 
     [ObservableProperty]
-    private string? _selectedUpdatedText;
+    public partial string? SelectedUpdatedText { get; set; }
 
     [ObservableProperty]
-    private string? _selectedChildCountText;
+    public partial string? SelectedChildCountText { get; set; }
 
     [ObservableProperty]
-    private string? _selectedQuantityText;
+    public partial string? SelectedTotalItemsText { get; set; }
+
+    [ObservableProperty]
+    public partial string? SelectedTotalQuantityText { get; set; }
+
+    [ObservableProperty]
+    public partial string? SelectedGroupMemberCountText { get; set; }
+
+    [ObservableProperty]
+    public partial string? SelectedGroupTotalQuantityText { get; set; }
+
+    [ObservableProperty]
+    public partial string? SelectedQuantityText { get; set; }
 
     /// <summary>The desired minimum quantity for an ordinary item, read-only.</summary>
     [ObservableProperty]
-    private string? _selectedMinimumQuantityText;
+    public partial string? SelectedMinimumQuantityText { get; set; }
 
     /// <summary>
     /// True when the selected node is an ordinary item with a quantity left to
@@ -253,40 +434,37 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConsumeCommand))]
-    private bool _canConsumeSelected;
+    public partial bool CanConsumeSelected { get; set; }
 
     [ObservableProperty]
-    private string? _selectedExpiryText;
+    public partial string? SelectedExpiryText { get; set; }
 
     [ObservableProperty]
-    private string? _selectedMaintenanceText;
+    public partial string? SelectedMaintenanceText { get; set; }
 
     [ObservableProperty]
-    private bool _hasFieldValues;
+    public partial bool HasFieldValues { get; set; }
 
     [ObservableProperty]
-    private string? _selectedNotes;
+    public partial string? SelectedNotes { get; set; }
 
     [ObservableProperty]
-    private bool _hasSelectedNotes;
+    public partial bool HasSelectedNotes { get; set; }
 
     [ObservableProperty]
-    private bool _hasSelectedListItems;
+    public partial bool HasSelectedListItems { get; set; }
 
     [ObservableProperty]
-    private bool _hasSelectedAttachments;
+    public partial bool HasSelectedAttachments { get; set; }
 
     [ObservableProperty]
-    private string _searchText = string.Empty;
+    public partial string SearchText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private bool _isFiltered;
+    public partial bool IsFiltered { get; set; }
 
     [ObservableProperty]
-    private string? _filterStatusText;
-
-    [ObservableProperty]
-    private bool _hasSearchNoResults;
+    public partial string? FilterStatusText { get; set; }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -368,7 +546,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
                 if (lastPath is not null && File.Exists(lastPath))
                 {
-                    await _workspace.OpenAsync(lastPath, cancellationToken);
+                    await _workspace.OpenAsync(lastPath, cancellationToken: cancellationToken);
                 }
                 else if (lastPath is not null)
                 {
@@ -396,7 +574,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                             return;
                         }
 
-                        await _workspace.OpenAsync(pickedPath, cancellationToken);
+                        await _workspace.OpenAsync(pickedPath, cancellationToken: cancellationToken);
                     }
                     else
                     {
@@ -433,7 +611,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (File.Exists(defaultPath))
         {
-            await _workspace.OpenAsync(defaultPath, cancellationToken);
+            await _workspace.OpenAsync(defaultPath, cancellationToken: cancellationToken);
         }
         else
         {
@@ -479,7 +657,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// A snapshot for the editor's destination guard. A recent database is
     /// protected even if it is not the active one.
     /// </summary>
-    private IReadOnlyList<string> RecentDatabasePaths() =>
+    private List<string> RecentDatabasePaths() =>
         RecentDatabases.Select(entry => entry.Path).ToList();
 
     private async Task OpenRecentDatabaseAsync(string path)
@@ -506,7 +684,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             try
             {
-                await _workspace.OpenAsync(path);
+                await _workspace.OpenAsync(path, cancellationToken: CancellationToken.None);
                 await AfterDatabaseOpenedAsync(CancellationToken.None);
             }
             catch
@@ -520,6 +698,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     partial void OnHasDatabaseChanged(bool value) => NotifyDatabaseCommands();
+
+    partial void OnSelectedGlobalItemSortFieldChoiceChanged(GlobalItemSortFieldChoice? value)
+    {
+        if (_suppressGlobalSortPersistence || value is null || !HasDatabase || _itemSort is null)
+        {
+            return;
+        }
+
+        if (value.Field == GlobalItemSortField)
+        {
+            return;
+        }
+
+        _ = SetGlobalItemSortAsync(value.Field, GlobalItemSortDirection);
+    }
 
     partial void OnSelectedThemeChanged(ThemeChoice? value)
     {
@@ -557,7 +750,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         try
         {
-            await _workspace.SaveThemeAsync(preference);
+            await _workspace.SaveThemeAsync(preference, CancellationToken.None);
         }
         catch (WorkspaceSettingsException exception)
         {
@@ -592,7 +785,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // and therefore only persists once.
         double normalized = ZoomRules.Normalize(value);
 
-        if (normalized != value)
+        if (BitConverter.DoubleToInt64Bits(normalized) != BitConverter.DoubleToInt64Bits(value))
         {
             TreeZoom = normalized;
             return;
@@ -608,7 +801,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         double normalized = ZoomRules.Normalize(value);
 
-        if (normalized != value)
+        if (BitConverter.DoubleToInt64Bits(normalized) != BitConverter.DoubleToInt64Bits(value))
         {
             DetailZoom = normalized;
             return;
@@ -648,7 +841,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // source in its finally block. Disposing it here would race the task.
         try
         {
-            previous?.Cancel();
+            if (previous is not null)
+            {
+                await previous.CancelAsync();
+            }
         }
         catch (ObjectDisposedException)
         {
@@ -759,7 +955,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void UpdateSelectedNodeExpansionState()
     {
         if (!HasDatabase ||
-            SelectedNode is not { IsContainer: true, IsPlaceholder: false, ChildCount: > 0 } node)
+            SelectedNode is not { IsPlaceholder: false } node ||
+            !(node.IsContainer ? node.ChildCount > 0 : node.IsVirtualGroup && node.Children.Count > 0))
         {
             CanExpandSelectedNode = false;
             CanCollapseSelectedNode = false;
@@ -806,7 +1003,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         await RunAsync("Adding a container", async () =>
         {
-            IReadOnlyList<ContainerTypeDetails> types = await _typeService.GetContainerTypesAsync();
+            IReadOnlyList<ContainerTypeDetails> types = await _typeService.GetContainerTypesAsync(CancellationToken.None);
 
             if (types.Count == 0)
             {
@@ -817,7 +1014,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            IReadOnlyList<ContainerChoice> choices = await _tree.GetContainerChoicesAsync();
+            IReadOnlyList<ContainerChoice> choices = await _tree.GetContainerChoicesAsync(CancellationToken.None);
 
             ContainerEditorViewModel editor = new(
                 _inventory,
@@ -829,7 +1026,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 DefaultParentId(),
                 lockParent: false,
                 _profileService?.GetProfiles(),
-                DefaultProfileKey);
+                DefaultProfileKey,
+                GlobalVirtualGroupingEnabled,
+                GlobalItemSortField,
+                GlobalItemSortDirection);
 
             if (!await _dialogs.ShowContainerEditorAsync(editor) || editor.Result is null)
             {
@@ -847,7 +1047,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         await RunAsync("Adding an item", async () =>
         {
-            IReadOnlyList<ItemTypeDetails> types = await _typeService.GetItemTypesAsync();
+            IReadOnlyList<ItemTypeDetails> types = await _typeService.GetItemTypesAsync(CancellationToken.None);
 
             if (types.Count == 0)
             {
@@ -858,7 +1058,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            IReadOnlyList<ContainerChoice> choices = await _tree.GetContainerChoicesAsync();
+            IReadOnlyList<ContainerChoice> choices = await _tree.GetContainerChoicesAsync(CancellationToken.None);
 
             ItemEditorViewModel editor = new(
                 _inventory,
@@ -898,12 +1098,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         await RunAsync("Editing the selection", async () =>
         {
-            IReadOnlyList<ContainerChoice> choices = await _tree.GetContainerChoicesAsync();
+            IReadOnlyList<ContainerChoice> choices = await _tree.GetContainerChoicesAsync(CancellationToken.None);
             EditorSaveResult? result;
 
             if (details.Kind == NodeKind.Item)
             {
-                IReadOnlyList<ItemTypeDetails> itemTypes = await _typeService.GetItemTypesAsync();
+                IReadOnlyList<ItemTypeDetails> itemTypes = await _typeService.GetItemTypesAsync(CancellationToken.None);
 
                 ItemEditorViewModel editor = new(
                     _inventory,
@@ -918,7 +1118,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                     _workspace.CurrentDatabasePath,
                     RecentDatabasePaths(),
                     _profileService?.GetProfiles(),
-                    DefaultProfileKey);
+                    DefaultProfileKey,
+                    tree: _tree);
 
                 if (!await _dialogs.ShowItemEditorAsync(editor))
                 {
@@ -930,7 +1131,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
             else
             {
-                IReadOnlyList<ContainerTypeDetails> containerTypes = await _typeService.GetContainerTypesAsync();
+                IReadOnlyList<ContainerTypeDetails> containerTypes = await _typeService.GetContainerTypesAsync(CancellationToken.None);
 
                 ContainerEditorViewModel editor = new(
                     _inventory,
@@ -942,7 +1143,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                     details.ParentContainerId ?? ReservedContainers.UnallocatedId,
                     lockParent: details.Id == ReservedContainers.MainId,
                     _profileService?.GetProfiles(),
-                    DefaultProfileKey);
+                    DefaultProfileKey,
+                    GlobalVirtualGroupingEnabled,
+                    GlobalItemSortField,
+                    GlobalItemSortDirection,
+                    tree: _tree);
 
                 bool saved = await _dialogs.ShowContainerEditorAsync(editor);
 
@@ -977,16 +1182,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         await RunAsync("Duplicating the selection", async () =>
         {
             Guid newId = await RunLocalWriteAsync(() => details.Kind == NodeKind.Container
-                ? _inventory.DuplicateContainerAsync(details.Id)
-                : _inventory.DuplicateItemAsync(details.Id));
+                ? _inventory.DuplicateContainerAsync(details.Id, cancellationToken: CancellationToken.None)
+                : _inventory.DuplicateItemAsync(details.Id, cancellationToken: CancellationToken.None));
 
             ExternalChangeNotice = null;
             ClearFilterBeforeMutation();
             Guid parentId = details.ParentContainerId ?? ReservedContainers.UnallocatedId;
 
-            await RefreshNodeAsync(parentId);
-            await RevealAsync(newId);
-            await RefreshSelectionAsync();
+            await RefreshNodeAsync(parentId, CancellationToken.None);
+            await RevealAsync(newId, CancellationToken.None);
+            await RefreshSelectionAsync(CancellationToken.None);
             StatusMessage = "Duplicated.";
         });
     }
@@ -1015,7 +1220,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             ConsumeItemResult result = await RunLocalWriteAsync(
-                () => _inventory.ConsumeItemAsync(details.Id, consumed));
+                () => _inventory.ConsumeItemAsync(details.Id, consumed, CancellationToken.None));
 
             ExternalChangeNotice = null;
             ClearFilterBeforeMutation();
@@ -1034,18 +1239,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 // The item's own row and its parent's totals change, so refresh the
                 // parent branch and then either select the parent (the item is gone)
                 // or reload the selection so the new quantity shows.
-                await RefreshNodeAsync(parentId);
+                await RefreshNodeAsync(parentId, CancellationToken.None);
 
                 if (result.ItemDeleted)
                 {
-                    await RevealAsync(parentId);
+                    await RevealAsync(parentId, CancellationToken.None);
                 }
                 else
                 {
-                    await RevealAsync(details.Id);
+                    await RevealAsync(details.Id, CancellationToken.None);
                 }
 
-                await RefreshSelectionAsync();
+                await RefreshSelectionAsync(CancellationToken.None);
             }
             catch (Exception)
             {
@@ -1080,11 +1285,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 }
 
                 ClearFilterBeforeMutation();
-                await RunLocalWriteAsync(() => _inventory.DeleteItemAsync(details.Id));
+                await RunLocalWriteAsync(() => _inventory.DeleteItemAsync(details.Id, CancellationToken.None));
                 ExternalChangeNotice = null;
-                await RefreshNodeAsync(parentId);
-                await RevealAsync(parentId);
-                await RefreshSelectionAsync();
+                await RefreshNodeAsync(parentId, CancellationToken.None);
+                await RevealAsync(parentId, CancellationToken.None);
+                await RefreshSelectionAsync(CancellationToken.None);
                 StatusMessage = "Item removed.";
             });
 
@@ -1093,7 +1298,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         await RunAsync("Removing the container", async () =>
         {
-            SubtreeSummary summary = await _tree.GetSubtreeSummaryAsync(details.Id);
+            SubtreeSummary summary = await _tree.GetSubtreeSummaryAsync(details.Id, CancellationToken.None);
             DeleteContainerViewModel dialog = new(details.Name, summary);
             ContainerDeleteMode? mode = await _dialogs.ShowDeleteContainerAsync(dialog);
 
@@ -1104,18 +1309,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             ClearFilterBeforeMutation();
-            await RunLocalWriteAsync(() => _inventory.DeleteContainerAsync(details.Id, mode.Value));
+            await RunLocalWriteAsync(() => _inventory.DeleteContainerAsync(details.Id, mode.Value, CancellationToken.None));
             ExternalChangeNotice = null;
-            await RefreshNodeAsync(parentId);
+            await RefreshNodeAsync(parentId, CancellationToken.None);
 
             if (mode.Value == ContainerDeleteMode.ReparentChildren)
             {
                 // Survivors moved to Unallocated, which may already be cached.
-                await RefreshNodeAsync(ReservedContainers.UnallocatedId);
+                await RefreshNodeAsync(ReservedContainers.UnallocatedId, CancellationToken.None);
             }
 
-            await RevealAsync(parentId);
-            await RefreshSelectionAsync();
+            await RevealAsync(parentId, CancellationToken.None);
+            await RefreshSelectionAsync(CancellationToken.None);
             StatusMessage = "Container removed.";
         });
     }
@@ -1124,13 +1329,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// Validates a drag/drop move without touching the database. The target's
     /// loaded parent links make the self/descendant walk O(depth).
     /// </summary>
-    public bool CanMoveNode(InventoryNodeViewModel? source, InventoryNodeViewModel? target)
+    public static bool CanMoveNode(InventoryNodeViewModel? source, InventoryNodeViewModel? target)
     {
         if (source is null || target is null ||
             source.IsPlaceholder || target.IsPlaceholder ||
-            !source.CanDrag || !target.CanAcceptDrop ||
-            source.Id == target.Id ||
-            source.ParentContainerId == target.Id)
+            target.IsVirtualGroup ||
+            !source.CanDrag || !target.CanAcceptDrop)
+        {
+            return false;
+        }
+
+        if (source.IsVirtualGroup)
+        {
+            return source.VirtualGroupKey is not null &&
+                   source.ParentContainerId is Guid sourceContainerId &&
+                   sourceContainerId != target.Id;
+        }
+
+        if (source.Id == target.Id || source.ParentContainerId == target.Id)
         {
             return false;
         }
@@ -1181,10 +1397,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ? cancellationToken
             : _treeCancellation?.Token ?? CancellationToken.None;
 
+        if (source.IsVirtualGroup)
+        {
+            await MoveVirtualGroupCoreAsync(
+                source.ParentContainerId!.Value,
+                source.VirtualGroupKey!,
+                source.Name,
+                target.Id,
+                target.Name,
+                token);
+            return;
+        }
+
         await RunAsync("Moving the node", async () =>
         {
             Guid? oldParentId = source.ParentContainerId;
-            IReadOnlyList<Guid> expandedDescendants = CaptureExpandedDescendants(source);
+            List<Guid> expandedDescendants = CaptureExpandedDescendants(source);
 
             await RunLocalWriteAsync(async () =>
             {
@@ -1217,7 +1445,121 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         });
     }
 
-    private static IReadOnlyList<Guid> CaptureExpandedDescendants(InventoryNodeViewModel source)
+    [RelayCommand(CanExecute = nameof(CanMoveSelectedVirtualGroup))]
+    private async Task MoveSelectedVirtualGroupAsync()
+    {
+        if (SelectedNode is not { IsVirtualGroup: true, VirtualGroup: { } group } ||
+            SelectedVirtualGroupMoveTarget is not { } target)
+        {
+            return;
+        }
+
+        CancellationToken token = _treeCancellation?.Token ?? CancellationToken.None;
+        await MoveVirtualGroupCoreAsync(
+            group.ContainerId,
+            group.GroupKey,
+            group.Name,
+            target.Id,
+            target.Label,
+            token);
+    }
+
+    private async Task MoveVirtualGroupCoreAsync(
+        Guid sourceContainerId,
+        string groupKey,
+        string groupName,
+        Guid targetContainerId,
+        string targetContainerName,
+        CancellationToken cancellationToken)
+    {
+        await RunAsync("Moving the virtual group", async () =>
+        {
+            MoveVirtualGroupResult result = await RunLocalWriteAsync(() =>
+                _inventory.MoveVirtualGroupAsync(sourceContainerId, groupKey, targetContainerId, cancellationToken));
+
+            ExternalChangeNotice = null;
+
+            // Only discard the filter after the write succeeds.
+            ClearFilterBeforeMutation();
+
+            await RefreshNodeAsync(sourceContainerId, cancellationToken);
+            await RefreshNodeAsync(targetContainerId, cancellationToken);
+
+            InventoryNodeViewModel? targetNode =
+                await EnsureContainerExpandedAndLoadedAsync(targetContainerId, cancellationToken);
+            InventoryNodeViewModel? destinationGroup =
+                targetNode is not null && result.DestinationGroupKey is not null
+                    ? FindVirtualGroupNode(targetContainerId, result.DestinationGroupKey)
+                    : null;
+
+            if (destinationGroup is not null)
+            {
+                SelectedNode = destinationGroup;
+            }
+            else if (result.FirstMovedItemId is Guid firstMovedItemId)
+            {
+                await RevealAsync(firstMovedItemId, cancellationToken);
+            }
+
+            await RefreshSelectionAsync(cancellationToken);
+            StatusMessage = result.MovedItemCount == 0
+                ? $"'{groupName}' is already in '{targetContainerName}'."
+                : $"Moved {Plural(result.MovedItemCount, "item", "items")} in '{groupName}' to '{targetContainerName}'.";
+        });
+    }
+
+    private async Task<InventoryNodeViewModel?> EnsureContainerExpandedAndLoadedAsync(
+        Guid containerId,
+        CancellationToken cancellationToken)
+    {
+        InventoryNodeViewModel? target = FindLoadedNode(containerId);
+
+        if (target is null && RootNode is { } root)
+        {
+            IReadOnlyList<ContainerPathNode> path = await _tree.GetPathAsync(containerId, cancellationToken);
+            InventoryNodeViewModel current = root;
+
+            foreach (ContainerPathNode step in path)
+            {
+                if (step.Id == current.Id)
+                {
+                    continue;
+                }
+
+                await current.EnsureChildrenLoadedAsync(cancellationToken);
+                InventoryNodeViewModel? next = current.Children.FirstOrDefault(
+                    child => !child.IsVirtualGroup && child.Id == step.Id);
+                if (next is null)
+                {
+                    return null;
+                }
+
+                next.IsExpanded = true;
+                current = next;
+            }
+
+            await current.EnsureChildrenLoadedAsync(cancellationToken);
+            target = containerId == current.Id
+                ? current
+                : current.Children.FirstOrDefault(child => !child.IsVirtualGroup && child.Id == containerId);
+        }
+
+        if (target is null || !target.IsContainer)
+        {
+            return null;
+        }
+
+        for (InventoryNodeViewModel? ancestor = target.ParentNode; ancestor is not null; ancestor = ancestor.ParentNode)
+        {
+            ancestor.IsExpanded = true;
+        }
+
+        await target.EnsureChildrenLoadedAsync(cancellationToken);
+        target.IsExpanded = true;
+        return target;
+    }
+
+    private static List<Guid> CaptureExpandedDescendants(InventoryNodeViewModel source)
     {
         List<(Guid Id, int Depth)> expanded = [];
         Stack<(InventoryNodeViewModel Node, int Depth)> pending = new();
@@ -1256,7 +1598,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private async Task RestoreExpandedDescendantsAsync(
         Guid sourceId,
-        IReadOnlyList<Guid> expandedDescendants,
+        List<Guid> expandedDescendants,
         CancellationToken cancellationToken)
     {
         InventoryNodeViewModel? source = FindLoadedNode(sourceId);
@@ -1284,7 +1626,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanExpandSelectedNode))]
     private void ExpandSelected()
     {
-        if (SelectedNode is not { IsContainer: true, IsPlaceholder: false, ChildCount: > 0 } node)
+        if (SelectedNode is not { IsPlaceholder: false } node ||
+            !(node.IsContainer ? node.ChildCount > 0 : node.IsVirtualGroup && node.Children.Count > 0))
         {
             return;
         }
@@ -1298,13 +1641,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanCollapseSelectedNode))]
     private void CollapseSelected()
     {
-        if (SelectedNode is not { IsContainer: true, IsPlaceholder: false, ChildCount: > 0 } node)
+        if (SelectedNode is not { IsPlaceholder: false } node ||
+            !(node.IsContainer ? node.ChildCount > 0 : node.IsVirtualGroup && node.Children.Count > 0))
         {
             return;
         }
 
-        // Collapse only this container. Unlike Collapse all, descendants are
-        // left exactly as the user had them.
+        // Collapse only this container or virtual group. Unlike Collapse all,
+        // descendants are left exactly as the user had them.
         node.IsExpanded = false;
         StatusMessage = "Collapsed.";
     }
@@ -1409,7 +1753,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 _profileService?.GetProfiles(),
                 DefaultProfileKey,
                 _profileCatalog);
-            await editor.InitializeAsync();
+            await editor.InitializeAsync(CancellationToken.None);
             await _dialogs.ShowTypeEditorAsync(editor);
 
             if (!editor.HasSavedChanges)
@@ -1425,7 +1769,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             // A type rename changes labels throughout the loaded branches.
             await RefreshLoadedSummariesAsync();
-            await RefreshSelectionAsync();
+            await RefreshSelectionAsync(CancellationToken.None);
             StatusMessage = "Types updated.";
         });
     }
@@ -1495,7 +1839,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             try
             {
-                await _workspace.OpenAsync(path);
+                await _workspace.OpenAsync(path, cancellationToken: CancellationToken.None);
                 await AfterDatabaseOpenedAsync(CancellationToken.None);
             }
             catch
@@ -1559,11 +1903,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             {
                 if (chosenProfileKey is not null)
                 {
-                    await _workspace.CreateAsync(path, chosenProfileKey);
+                    await _workspace.CreateAsync(path, chosenProfileKey, CancellationToken.None);
                 }
                 else
                 {
-                    await _workspace.CreateAsync(path);
+                    await _workspace.CreateAsync(path, CancellationToken.None);
                 }
 
                 await AfterDatabaseOpenedAsync(CancellationToken.None);
@@ -1596,7 +1940,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            string currentKey = await _profileService.GetDefaultProfileKeyAsync();
+            string currentKey = await _profileService.GetDefaultProfileKeyAsync(CancellationToken.None);
             ProfileSelectionViewModel dialog = new(
                 profiles,
                 currentKey,
@@ -1612,12 +1956,54 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            await RunLocalWriteAsync(() => _profileService.SetDefaultProfileAsync(chosenProfileKey));
+            await RunLocalWriteAsync(() => _profileService.SetDefaultProfileAsync(chosenProfileKey, CancellationToken.None));
             ExternalChangeNotice = null;
             await RefreshCurrentProfileAsync(CancellationToken.None);
             StatusMessage = HasCurrentProfile
                 ? $"Database profile set to {CurrentProfileName}."
                 : "Database profile updated.";
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanBackupDatabase))]
+    private async Task BackupDatabaseAsync()
+    {
+        if (_backupService is null)
+        {
+            return;
+        }
+
+        await RunAsync("Backing up the database", async () =>
+        {
+            string baseName = CurrentDatabasePath is null
+                ? "inventory"
+                : Path.GetFileNameWithoutExtension(CurrentDatabasePath);
+
+            if (string.IsNullOrWhiteSpace(baseName))
+            {
+                baseName = "inventory";
+            }
+
+            string stamp = _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
+            string? path = await _files.PickSaveDatabaseBackupAsync($"{baseName}-backup-{stamp}.db");
+
+            if (path is null)
+            {
+                StatusMessage = "Ready";
+                return;
+            }
+
+            DatabaseBackupResult result = await _backupService.BackupAsync(
+                path,
+                RecentDatabasePaths(),
+                overwrite: true,
+                cancellationToken: CancellationToken.None);
+
+            StatusMessage = "Database backed up.";
+
+            await _confirmations.ShowMessageAsync(
+                "Database backup complete",
+                $"Saved a backup copy of the database to:\n{result.DestinationPath}");
         });
     }
 
@@ -1651,7 +2037,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ExportResult result = await _exportService.ExportJsonLinesAsync(
                 path,
                 RecentDatabasePaths(),
-                includeAttachments: includeAttachments.Value);
+                includeAttachments: includeAttachments.Value,
+                cancellationToken: CancellationToken.None);
 
             StatusMessage = includeAttachments.Value
                 ? $"Exported {result.RecordCount} records (including attachments)."
@@ -1691,7 +2078,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            ImportResult result = await RunLocalWriteAsync(() => _importService.ImportJsonLinesAsync(path));
+            ImportResult result = await RunLocalWriteAsync(() => _importService.ImportJsonLinesAsync(path, CancellationToken.None));
             ExternalChangeNotice = null;
             await RefreshAfterImportAsync();
             StatusMessage = $"Imported {result.Containers} containers and {result.Items} items.";
@@ -1726,7 +2113,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            ImportResult result = await RunLocalWriteAsync(() => _importService.ImportDatabaseAsync(path));
+            ImportResult result = await RunLocalWriteAsync(() => _importService.ImportDatabaseAsync(path, CancellationToken.None));
             ExternalChangeNotice = null;
             await RefreshAfterImportAsync();
             StatusMessage = $"Imported {result.Containers} containers and {result.Items} items.";
@@ -1769,6 +2156,179 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         SearchText = string.Empty;
         RestoreUnfilteredTree();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanToggleGlobalVirtualGrouping))]
+    private async Task ToggleGlobalVirtualGroupingAsync()
+    {
+        if (_virtualGrouping is null)
+        {
+            return;
+        }
+
+        bool next = !GlobalVirtualGroupingEnabled;
+
+        await RunAsync("Updating virtual grouping", async () =>
+        {
+            await RunLocalWriteAsync(() => _virtualGrouping.SetGlobalEnabledAsync(next, CancellationToken.None));
+            GlobalVirtualGroupingEnabled = next;
+            ExternalChangeNotice = null;
+            await RefreshLoadedTreeAsync(_treeCancellation?.Token ?? CancellationToken.None);
+            StatusMessage = next
+                ? "Virtual item grouping enabled."
+                : "Virtual item grouping disabled.";
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerGrouping))]
+    private Task SetSelectedContainerGroupingInheritAsync() =>
+        SetSelectedContainerGroupingModeAsync(VirtualGroupingMode.Inherit);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerGrouping))]
+    private Task SetSelectedContainerGroupingEnabledAsync() =>
+        SetSelectedContainerGroupingModeAsync(VirtualGroupingMode.Enabled);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerGrouping))]
+    private Task SetSelectedContainerGroupingDisabledAsync() =>
+        SetSelectedContainerGroupingModeAsync(VirtualGroupingMode.Disabled);
+
+    private async Task SetSelectedContainerGroupingModeAsync(VirtualGroupingMode mode)
+    {
+        if (_virtualGrouping is null ||
+            SelectedNode is not { IsContainer: true, IsVirtualGroup: false } container ||
+            container.Id == ReservedContainers.RootId)
+        {
+            return;
+        }
+
+        Guid containerId = container.Id;
+
+        await RunAsync("Updating container virtual grouping", async () =>
+        {
+            await RunLocalWriteAsync(() => _virtualGrouping.SetContainerModeAsync(containerId, mode, CancellationToken.None));
+            ClearFilterBeforeMutation();
+            container.VirtualGroupingMode = mode;
+            SelectedContainerGroupingMode = mode;
+            ExternalChangeNotice = null;
+            await RefreshNodeAsync(containerId, CancellationToken.None);
+            await RefreshSelectionAsync(CancellationToken.None);
+            StatusMessage = mode switch
+            {
+                VirtualGroupingMode.Enabled => $"Virtual grouping set to Always group for '{container.Name}'.",
+                VirtualGroupingMode.Disabled => $"Virtual grouping set to Never group for '{container.Name}'.",
+                _ => $"Virtual grouping set to Inherit global for '{container.Name}'.",
+            };
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanConfigureGlobalItemSort))]
+    private Task ToggleGlobalItemSortDirectionAsync() =>
+        SetGlobalItemSortAsync(
+            GlobalItemSortField,
+            GlobalItemSortDirection == SortDirection.Ascending
+                ? SortDirection.Descending
+                : SortDirection.Ascending);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureGlobalItemSort))]
+    private Task SetGlobalItemSortFieldNameAsync() =>
+        SetGlobalItemSortAsync(ItemSortField.Name, GlobalItemSortDirection);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureGlobalItemSort))]
+    private Task SetGlobalItemSortFieldExpiryAsync() =>
+        SetGlobalItemSortAsync(ItemSortField.ExpiryDate, GlobalItemSortDirection);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureGlobalItemSort))]
+    private Task SetGlobalItemSortFieldMaintenanceAsync() =>
+        SetGlobalItemSortAsync(ItemSortField.MaintenanceDate, GlobalItemSortDirection);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureGlobalItemSort))]
+    private Task SetGlobalItemSortDirectionAscendingAsync() =>
+        SetGlobalItemSortAsync(GlobalItemSortField, SortDirection.Ascending);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureGlobalItemSort))]
+    private Task SetGlobalItemSortDirectionDescendingAsync() =>
+        SetGlobalItemSortAsync(GlobalItemSortField, SortDirection.Descending);
+
+    private async Task SetGlobalItemSortAsync(ItemSortField field, SortDirection direction)
+    {
+        if (_itemSort is null || !HasDatabase || IsBusy)
+        {
+            SyncSelectedGlobalItemSortFieldChoice();
+            return;
+        }
+
+        await RunAsync("Updating item sort", async () =>
+        {
+            await RunLocalWriteAsync(() => _itemSort.SetGlobalSortAsync(field, direction, CancellationToken.None));
+            GlobalItemSortField = field;
+            GlobalItemSortDirection = direction;
+            SyncSelectedGlobalItemSortFieldChoice();
+            ExternalChangeNotice = null;
+            await RefreshLoadedTreeAsync(_treeCancellation?.Token ?? CancellationToken.None);
+            StatusMessage =
+                $"Item sort set to {GlobalItemSortFieldChoice.FormatLabel(field)} " +
+                $"({ContainerSortDirectionChoice.FormatGlobalLabel(direction)}).";
+        });
+
+        SyncSelectedGlobalItemSortFieldChoice();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerSort))]
+    private Task SetSelectedContainerItemSortInheritAsync() =>
+        SetSelectedContainerSortAsync(ContainerItemSortField.Inherit, SelectedContainerItemSortDirection);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerSort))]
+    private Task SetSelectedContainerItemSortNameAsync() =>
+        SetSelectedContainerSortAsync(ContainerItemSortField.Name, SelectedContainerItemSortDirection);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerSort))]
+    private Task SetSelectedContainerItemSortExpiryAsync() =>
+        SetSelectedContainerSortAsync(ContainerItemSortField.ExpiryDate, SelectedContainerItemSortDirection);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerSort))]
+    private Task SetSelectedContainerItemSortMaintenanceAsync() =>
+        SetSelectedContainerSortAsync(ContainerItemSortField.MaintenanceDate, SelectedContainerItemSortDirection);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerSort))]
+    private Task SetSelectedContainerItemSortDirectionInheritAsync() =>
+        SetSelectedContainerSortAsync(SelectedContainerItemSortField, ContainerSortDirection.Inherit);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerSort))]
+    private Task SetSelectedContainerItemSortDirectionAscendingAsync() =>
+        SetSelectedContainerSortAsync(SelectedContainerItemSortField, ContainerSortDirection.Ascending);
+
+    [RelayCommand(CanExecute = nameof(CanConfigureSelectedContainerSort))]
+    private Task SetSelectedContainerItemSortDirectionDescendingAsync() =>
+        SetSelectedContainerSortAsync(SelectedContainerItemSortField, ContainerSortDirection.Descending);
+
+    private async Task SetSelectedContainerSortAsync(
+        ContainerItemSortField field,
+        ContainerSortDirection direction)
+    {
+        if (_itemSort is null ||
+            SelectedNode is not { IsContainer: true, IsVirtualGroup: false } container ||
+            container.Id == ReservedContainers.RootId)
+        {
+            return;
+        }
+
+        Guid containerId = container.Id;
+
+        await RunAsync("Updating container item sort", async () =>
+        {
+            await RunLocalWriteAsync(() => _itemSort.SetContainerSortAsync(containerId, field, direction, CancellationToken.None));
+            ClearFilterBeforeMutation();
+            container.ItemSortField = field;
+            container.ItemSortDirection = direction;
+            SelectedContainerItemSortField = field;
+            SelectedContainerItemSortDirection = direction;
+            ExternalChangeNotice = null;
+            await RefreshNodeAsync(containerId, CancellationToken.None);
+            await RefreshSelectionAsync(CancellationToken.None);
+            StatusMessage =
+                $"Item sort set to {ContainerItemSortFieldChoice.FormatLabel(field)} " +
+                $"({ContainerSortDirectionChoice.FormatLabel(direction)}) for '{container.Name}'.";
+        });
     }
 
     [RelayCommand(CanExecute = nameof(HasDatabaseForCommand))]
@@ -1890,6 +2450,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private bool HasDatabaseForCommand() => HasDatabase;
 
+    private bool CanBackupDatabase() => HasDatabase && !IsBusy && _backupService is not null;
+
     private bool CanEditSelectedNode() =>
         HasDatabase &&
         _selectedDetails is not null &&
@@ -1899,6 +2461,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         HasDatabase &&
         _selectedDetails is not null &&
         ReservedContainers.IsOrdinary(_selectedDetails.Id);
+
+    private bool CanToggleGlobalVirtualGrouping() =>
+        HasDatabase && _virtualGrouping is not null;
+
+    private bool CanConfigureSelectedContainerGrouping() =>
+        CanConfigureContainerVirtualGrouping && _virtualGrouping is not null;
+
+    private bool CanConfigureGlobalItemSort() =>
+        HasDatabase && _itemSort is not null;
+
+    private bool CanConfigureSelectedContainerSort() =>
+        CanConfigureContainerVirtualGrouping && _itemSort is not null;
+
+    private bool CanMoveSelectedVirtualGroup() =>
+        HasDatabase &&
+        IsVirtualGroupSelected &&
+        SelectedNode is { IsVirtualGroup: true, VirtualGroup: not null } &&
+        SelectedVirtualGroupMoveTarget is not null;
 
     /// <summary>
     /// Brackets one of the view model's own writes so the file watcher ignores
@@ -2054,6 +2634,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         await LoadTreeAsync(cancellationToken);
         await RefreshCurrentProfileAsync(cancellationToken);
+        await RefreshGlobalVirtualGroupingAsync(cancellationToken);
+        await RefreshGlobalItemSortAsync(cancellationToken);
 
         if (startupSettings is null)
         {
@@ -2102,7 +2684,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Roots.Clear();
             RootNode = null;
             IsFiltered = true;
-            HasSearchNoResults = true;
             FilterStatusText = $"No inventory matches \"{query}\".";
             return;
         }
@@ -2115,8 +2696,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 _tree,
                 summary,
                 OnNodeError,
-                _treeCancellation?.Token ?? CancellationToken.None,
-                _profileCatalog)
+                _profileCatalog,
+                _treeCancellation?.Token ?? CancellationToken.None)
             {
                 IsSearchMatch = result.MatchIds.Contains(summary.Id),
             };
@@ -2156,7 +2737,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RootNode = root;
         Roots.Add(root);
         IsFiltered = true;
-        HasSearchNoResults = false;
         FilterStatusText = result.MatchIds.Count == 1
             ? $"Showing 1 match for \"{query}\" (ancestors included)."
             : $"Showing {result.MatchIds.Count} matches for \"{query}\" (ancestors included).";
@@ -2167,7 +2747,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (!IsFiltered)
         {
-            HasSearchNoResults = false;
             return;
         }
 
@@ -2187,12 +2766,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _unfilteredRoot = null;
         IsFiltered = false;
-        HasSearchNoResults = false;
         FilterStatusText = null;
         NotifySelectionCommands();
 
         if (selectedId is Guid id && FindLoadedNode(id) is InventoryNodeViewModel restored)
         {
+            if (restored.ParentNode is { IsVirtualGroup: true } parentGroup)
+            {
+                parentGroup.IsExpanded = true;
+            }
+
             SelectedNode = restored;
         }
     }
@@ -2213,16 +2796,38 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _unfilteredRoot = null;
         SearchText = string.Empty;
         IsFiltered = false;
-        HasSearchNoResults = false;
         FilterStatusText = null;
     }
 
     private async Task LoadTreeAsync(CancellationToken cancellationToken)
     {
-        _treeCancellation?.Cancel();
-        _treeCancellation?.Dispose();
-        _treeCancellation = new CancellationTokenSource();
-        CancellationToken treeToken = _treeCancellation.Token;
+        CancellationTokenSource? previous = _treeCancellation;
+        CancellationTokenSource next = new();
+        _treeCancellation = next;
+        CancellationToken treeToken = next.Token;
+
+        if (previous is not null)
+        {
+            try
+            {
+                await previous.CancelAsync();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The previous source was already disposed by an overlapping cancellation.
+            }
+            finally
+            {
+                previous.Dispose();
+            }
+        }
+
+        if (!ReferenceEquals(_treeCancellation, next) ||
+            treeToken.IsCancellationRequested ||
+            cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
 
         Roots.Clear();
         RootNode = null;
@@ -2234,8 +2839,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _tree,
             rootDetails,
             OnNodeError,
-            treeToken,
-            _profileCatalog);
+            _profileCatalog,
+            treeToken);
 
         await root.EnsureChildrenLoadedAsync(treeToken);
         root.IsExpanded = true;
@@ -2261,13 +2866,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         try
         {
-            await _workspace.OpenAsync(previousPath);
+            await _workspace.OpenAsync(previousPath, cancellationToken: CancellationToken.None);
             CurrentDatabasePath = previousPath;
             HasDatabase = true;
             ExternalChangeNotice = null;
             StartObservingDatabaseBestEffort();
             await LoadTreeAsync(CancellationToken.None);
             await RefreshCurrentProfileAsync(CancellationToken.None);
+            await RefreshGlobalVirtualGroupingAsync(CancellationToken.None);
+            await RefreshGlobalItemSortAsync(CancellationToken.None);
             await StartWebServerBestEffortAsync();
             NotifyDatabaseCommands();
         }
@@ -2305,6 +2912,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         HasDatabase = false;
         DefaultProfileKey = null;
         CurrentProfileName = null;
+        GlobalVirtualGroupingEnabled = false;
+        ResetGlobalItemSortState();
     }
 
     private void CancelPendingTreeAndSelectionLoads()
@@ -2336,6 +2945,51 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         CurrentProfileName = profile?.Name ?? key;
     }
 
+    private async Task RefreshGlobalVirtualGroupingAsync(CancellationToken cancellationToken)
+    {
+        if (_virtualGrouping is null || !HasDatabase)
+        {
+            GlobalVirtualGroupingEnabled = false;
+            return;
+        }
+
+        GlobalVirtualGroupingEnabled = await _virtualGrouping.GetGlobalEnabledAsync(cancellationToken);
+    }
+
+    private async Task RefreshGlobalItemSortAsync(CancellationToken cancellationToken)
+    {
+        if (_itemSort is null || !HasDatabase)
+        {
+            ResetGlobalItemSortState();
+            return;
+        }
+
+        GlobalItemSortSettings settings = await _itemSort.GetGlobalSortAsync(cancellationToken);
+        GlobalItemSortField = settings.Field;
+        GlobalItemSortDirection = settings.Direction;
+        SyncSelectedGlobalItemSortFieldChoice();
+    }
+
+    private void ResetGlobalItemSortState()
+    {
+        GlobalItemSortField = ItemSortField.Name;
+        GlobalItemSortDirection = SortDirection.Ascending;
+        SyncSelectedGlobalItemSortFieldChoice();
+    }
+
+    private void SyncSelectedGlobalItemSortFieldChoice()
+    {
+        _suppressGlobalSortPersistence = true;
+        try
+        {
+            SelectedGlobalItemSortFieldChoice = GlobalItemSortFieldChoice.For(GlobalItemSortField);
+        }
+        finally
+        {
+            _suppressGlobalSortPersistence = false;
+        }
+    }
+
     private async Task HandleSavedAsync(EditorSaveResult result, Guid? oldParentId)
     {
         // The write already succeeded; any earlier "changed on disk" notice is
@@ -2345,12 +2999,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         if (oldParentId is Guid oldParent && oldParent != result.ParentContainerId)
         {
-            await RefreshNodeAsync(oldParent);
+            await RefreshNodeAsync(oldParent, CancellationToken.None);
         }
 
-        await RefreshNodeAsync(result.ParentContainerId);
-        await RevealAsync(result.NodeId);
-        await RefreshSelectionAsync();
+        await RefreshNodeAsync(result.ParentContainerId, CancellationToken.None);
+
+        if (!result.IsNew && FindLoadedNode(result.NodeId) is { IsContainer: true, HasLoadedChildren: true })
+        {
+            await RefreshNodeAsync(result.NodeId, CancellationToken.None);
+        }
+
+        await RevealAsync(result.NodeId, CancellationToken.None);
+        await RefreshSelectionAsync(CancellationToken.None);
     }
 
     private async Task RefreshAfterImportAsync()
@@ -2360,12 +3020,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         if (unallocated is not null)
         {
-            await unallocated.EnsureChildrenLoadedAsync();
+            await unallocated.EnsureChildrenLoadedAsync(CancellationToken.None);
             unallocated.IsExpanded = true;
-            await unallocated.RefreshAsync();
+            await unallocated.RefreshAsync(CancellationToken.None);
+            await RefreshAncestorSummariesAsync(unallocated, CancellationToken.None);
         }
 
-        await RefreshSelectionAsync();
+        await RefreshSelectionAsync(CancellationToken.None);
     }
 
     private async Task RevealAsync(Guid nodeId, CancellationToken cancellationToken = default)
@@ -2408,7 +3069,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         await current.EnsureChildrenLoadedAsync(cancellationToken);
 
-        InventoryNodeViewModel? target = current.Children.FirstOrDefault(child => child.Id == nodeId);
+        InventoryNodeViewModel? target = current.Children.FirstOrDefault(child =>
+            !child.IsVirtualGroup && child.Id == nodeId);
+
+        if (target is null)
+        {
+            foreach (InventoryNodeViewModel groupNode in current.Children)
+            {
+                if (!groupNode.IsVirtualGroup)
+                {
+                    continue;
+                }
+
+                InventoryNodeViewModel? member = groupNode.Children.FirstOrDefault(child => child.Id == nodeId);
+                if (member is not null)
+                {
+                    groupNode.IsExpanded = true;
+                    target = member;
+                    break;
+                }
+            }
+        }
 
         if (target is not null)
         {
@@ -2432,6 +3113,45 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (node is not null)
         {
             await node.RefreshAsync(cancellationToken);
+            await RefreshAncestorSummariesAsync(node, cancellationToken);
+            return;
+        }
+
+        IReadOnlyList<ContainerPathNode> ancestors;
+        try
+        {
+            ancestors = await _tree.GetAncestorsAsync(nodeId, cancellationToken);
+        }
+        catch (InventoryRuleException)
+        {
+            return;
+        }
+
+        foreach (ContainerPathNode ancestor in ancestors)
+        {
+            InventoryNodeViewModel? loaded = FindLoadedNode(ancestor.Id);
+            if (loaded is not null && loaded.IsContainer)
+            {
+                await loaded.RefreshSummaryAsync(cancellationToken);
+            }
+        }
+    }
+
+    private static async Task RefreshAncestorSummariesAsync(
+        InventoryNodeViewModel node,
+        CancellationToken cancellationToken)
+    {
+        HashSet<Guid> visited = [node.Id];
+        InventoryNodeViewModel? current = node.ParentNode;
+
+        while (current is not null && visited.Add(current.Id))
+        {
+            if (current.IsContainer)
+            {
+                await current.RefreshSummaryAsync(cancellationToken);
+            }
+
+            current = current.ParentNode;
         }
     }
 
@@ -2505,7 +3225,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         string query = SearchText.Trim();
         bool wasFiltered = IsFiltered;
-        Guid? selectedId = SelectedNode?.Id;
+        Guid? selectedId = SelectedNode is { IsVirtualGroup: false } ? SelectedNode.Id : null;
+        string? selectedGroupKey = SelectedNode is { IsVirtualGroup: true } vg ? vg.VirtualGroupKey : null;
+        Guid? selectedGroupContainerId = SelectedNode is { IsVirtualGroup: true } vgParent ? vgParent.ParentContainerId : null;
 
         if (wasFiltered)
         {
@@ -2514,11 +3236,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             RestoreUnfilteredTree();
         }
 
-        IReadOnlyList<Guid> expandedIds = CaptureExpandedContainers();
+        List<Guid> expandedIds = CaptureExpandedContainers();
+        List<(Guid ContainerId, string GroupKey)> expandedGroups = CaptureExpandedVirtualGroups();
 
         await RefreshLoadedBranchesAsync(cancellationToken);
         await RestoreExpandedContainersAsync(expandedIds, cancellationToken);
-        await RestoreSelectionAsync(selectedId, cancellationToken);
+        RestoreExpandedVirtualGroups(expandedGroups);
+        await RefreshGlobalVirtualGroupingAsync(cancellationToken);
+        await RefreshGlobalItemSortAsync(cancellationToken);
+        await RestoreSelectionAsync(selectedId, selectedGroupContainerId, selectedGroupKey, cancellationToken);
         await RefreshCurrentProfileAsync(cancellationToken);
 
         if (!wasFiltered)
@@ -2538,7 +3264,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         InventorySearchResult result = await _tree.SearchAsync(query, cancellationToken);
         ApplySearchResult(query, result);
-        await RestoreSelectionAsync(selectedId, cancellationToken);
+        await RestoreSelectionAsync(selectedId, selectedGroupContainerId, selectedGroupKey, cancellationToken);
         return true;
     }
 
@@ -2550,17 +3276,47 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ClearFilterBeforeMutation();
         }
 
-        Guid? selectedId = SelectedNode?.Id;
-        IReadOnlyList<Guid> expandedIds = CaptureExpandedContainers();
+        Guid? selectedId = SelectedNode is { IsVirtualGroup: false } ? SelectedNode.Id : null;
+        string? selectedGroupKey = SelectedNode is { IsVirtualGroup: true } vg ? vg.VirtualGroupKey : null;
+        Guid? selectedGroupContainerId = SelectedNode is { IsVirtualGroup: true } vgParent ? vgParent.ParentContainerId : null;
+        List<Guid> expandedIds = CaptureExpandedContainers();
+        List<(Guid ContainerId, string GroupKey)> expandedGroups = CaptureExpandedVirtualGroups();
 
         await RefreshLoadedBranchesAsync(cancellationToken);
         await RestoreExpandedContainersAsync(expandedIds, cancellationToken);
-        await RestoreSelectionAsync(selectedId, cancellationToken);
+        RestoreExpandedVirtualGroups(expandedGroups);
+        await RefreshGlobalVirtualGroupingAsync(cancellationToken);
+        await RefreshGlobalItemSortAsync(cancellationToken);
+        await RestoreSelectionAsync(selectedId, selectedGroupContainerId, selectedGroupKey, cancellationToken);
         await RefreshCurrentProfileAsync(cancellationToken);
     }
 
-    private async Task RestoreSelectionAsync(Guid? selectedId, CancellationToken cancellationToken)
+    private async Task RestoreSelectionAsync(
+        Guid? selectedId,
+        Guid? selectedGroupContainerId,
+        string? selectedGroupKey,
+        CancellationToken cancellationToken)
     {
+        if (selectedGroupKey is not null && selectedGroupContainerId is Guid containerId)
+        {
+            InventoryNodeViewModel? groupNode = FindVirtualGroupNode(containerId, selectedGroupKey);
+
+            if (groupNode is null)
+            {
+                SelectedNode = null;
+            }
+            else if (!ReferenceEquals(groupNode, SelectedNode))
+            {
+                SelectedNode = groupNode;
+            }
+            else
+            {
+                await RefreshSelectionAsync(cancellationToken);
+            }
+
+            return;
+        }
+
         if (selectedId is not Guid id)
         {
             return;
@@ -2574,10 +3330,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         else if (!ReferenceEquals(current, SelectedNode))
         {
+            if (current.ParentNode is { IsVirtualGroup: true } parentGroup)
+            {
+                parentGroup.IsExpanded = true;
+            }
+
             SelectedNode = current;
         }
         else
         {
+            if (current.ParentNode is { IsVirtualGroup: true } parentGroup)
+            {
+                parentGroup.IsExpanded = true;
+            }
+
             await RefreshSelectionAsync(cancellationToken);
         }
     }
@@ -2599,7 +3365,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             InventoryNodeViewModel node = pending.Dequeue();
 
-            if (node.IsPlaceholder || !visited.Add(node.Id) || !IsAttached(node))
+            if (node.IsPlaceholder || node.IsVirtualGroup || !visited.Add(node.Id) || !IsAttached(node))
             {
                 continue;
             }
@@ -2621,7 +3387,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    private IReadOnlyList<Guid> CaptureExpandedContainers()
+    private List<Guid> CaptureExpandedContainers()
     {
         List<Guid> expanded = [];
 
@@ -2636,13 +3402,56 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         return expanded;
     }
 
+    private List<(Guid ContainerId, string GroupKey)> CaptureExpandedVirtualGroups()
+    {
+        List<(Guid ContainerId, string GroupKey)> expanded = [];
+
+        foreach (InventoryNodeViewModel node in EnumerateLoadedNodes())
+        {
+            if (node.IsVirtualGroup &&
+                node.IsExpanded &&
+                node.ParentContainerId is Guid containerId &&
+                node.VirtualGroupKey is not null)
+            {
+                expanded.Add((containerId, node.VirtualGroupKey));
+            }
+        }
+
+        return expanded;
+    }
+
+    private void RestoreExpandedVirtualGroups(List<(Guid ContainerId, string GroupKey)> expandedGroups)
+    {
+        foreach ((Guid containerId, string groupKey) in expandedGroups)
+        {
+            InventoryNodeViewModel? groupNode = FindVirtualGroupNode(containerId, groupKey);
+            if (groupNode is not null)
+            {
+                groupNode.IsExpanded = true;
+            }
+        }
+    }
+
+    private InventoryNodeViewModel? FindVirtualGroupNode(Guid containerId, string groupKey)
+    {
+        InventoryNodeViewModel? container = FindLoadedNode(containerId);
+        if (container is null)
+        {
+            return null;
+        }
+
+        return container.Children.FirstOrDefault(child =>
+            child.IsVirtualGroup &&
+            string.Equals(child.VirtualGroupKey, groupKey, StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// Re-expands branches that survived a refresh. Existing view models keep
     /// their state on their own; this reconstitutes branches that were moved by
     /// another process and therefore had to be recreated under a new parent.
     /// </summary>
     private async Task RestoreExpandedContainersAsync(
-        IReadOnlyList<Guid> expandedIds,
+        List<Guid> expandedIds,
         CancellationToken cancellationToken)
     {
         foreach (Guid id in expandedIds)
@@ -2732,7 +3541,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return true;
         }
 
-        ServerStatus status = await _webServer.StopAsync();
+        ServerStatus status = await _webServer.StopAsync(CancellationToken.None);
 
         if (!status.IsRunning)
         {
@@ -2757,7 +3566,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         try
         {
-            await _webServer.StartIfEnabledAsync();
+            await _webServer.StartIfEnabledAsync(CancellationToken.None);
         }
         catch (Exception)
         {
@@ -2781,7 +3590,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         foreach (InventoryNodeViewModel node in EnumerateLoadedNodes().ToList())
         {
-            await node.RefreshSummaryAsync();
+            await node.RefreshSummaryAsync(CancellationToken.None);
+        }
+
+        foreach (InventoryNodeViewModel node in EnumerateLoadedNodes()
+                     .Where(static n => n.IsContainer &&
+                                        n.HasLoadedChildren &&
+                                        n.Children.Any(static child => child.IsVirtualGroup))
+                     .ToList())
+        {
+            await node.LoadChildrenAsync(forceReload: true, CancellationToken.None);
         }
     }
 
@@ -2856,6 +3674,31 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (node.IsVirtualGroup && node.VirtualGroup is { } group)
+        {
+            Guid pathQueryId = group.Members.Count > 0 ? group.Members[0].Id : group.ContainerId;
+            IReadOnlyList<ContainerPathNode> groupPath = await _tree.GetPathAsync(pathQueryId, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            IReadOnlyList<ContainerChoice> choices = await _tree.GetContainerChoicesAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!ReferenceEquals(SelectedNode, node))
+            {
+                return;
+            }
+
+            IReadOnlyList<ParentOption> moveTargets = ParentOptionFactory
+                .Build(choices)
+                .Where(option => option.Id != group.ContainerId)
+                .ToList();
+
+            ApplyVirtualGroupDetails(node, group, moveTargets);
+            SelectedPathText = string.Join(" / ", groupPath.Select(step => step.Name).Append(group.Name));
+            return;
+        }
+
         NodeDetails? details = await _tree.GetNodeAsync(node.Id, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -2888,12 +3731,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _selectedDetails = details;
 
         HasSelection = true;
-        IsItemSelected = details.Kind == NodeKind.Item;
+        IsVirtualGroupSelected = false;
         ShowSelectedInventoryFields =
             details.Kind == NodeKind.Item &&
             !(details.ItemKind is ItemKind kind && ItemKindRules.IsContent(kind));
         IsContainerSelected = details.Kind == NodeKind.Container;
         IsSelectedSystemNode = details.IsSystem;
+        SelectedContainerGroupingMode = details.Kind == NodeKind.Container
+            ? details.VirtualGroupingMode
+            : VirtualGroupingMode.Inherit;
+        SelectedContainerItemSortField = details.Kind == NodeKind.Container
+            ? details.ItemSortField
+            : ContainerItemSortField.Inherit;
+        SelectedContainerItemSortDirection = details.Kind == NodeKind.Container
+            ? details.ItemSortDirection
+            : ContainerSortDirection.Inherit;
         SelectedName = details.Name;
         SelectedTypeName = details.TypeName;
         SelectedIdText = details.Id.ToString("D");
@@ -2902,6 +3754,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         SelectedChildCountText = details.Kind == NodeKind.Container
             ? Plural(details.ChildCount, "direct child", "direct children")
             : null;
+        SelectedTotalItemsText = details.Kind == NodeKind.Container
+            ? $"Total items (including items in sub-containers): {details.TotalItemCount.ToString(CultureInfo.CurrentCulture)}"
+            : null;
+        SelectedTotalQuantityText = details.Kind == NodeKind.Container
+            ? $"Total quantity (including items in sub-containers): {FormatQuantity(details.TotalItemQuantity)}"
+            : null;
+        SelectedGroupMemberCountText = null;
+        SelectedGroupTotalQuantityText = null;
         SelectedQuantityText = details.Quantity?.ToString("0.#########", CultureInfo.CurrentCulture);
         SelectedMinimumQuantityText =
             details.MinimumQuantity?.ToString("0.#########", CultureInfo.CurrentCulture) ?? "—";
@@ -2924,6 +3784,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         SelectedListItems.Clear();
         SelectedAttachments.Clear();
+        SelectedGroupMembers.Clear();
+        VirtualGroupMoveTargets.Clear();
+        SelectedVirtualGroupMoveTarget = null;
         SelectedNotes = details.NoteText;
         HasSelectedNotes = !string.IsNullOrWhiteSpace(SelectedNotes);
 
@@ -2945,14 +3808,91 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         NotifySelectionCommands();
     }
 
+    private void ApplyVirtualGroupDetails(
+        InventoryNodeViewModel groupNode,
+        VirtualItemGroup group,
+        IReadOnlyList<ParentOption> moveTargets)
+    {
+        _selectedDetails = null;
+
+        HasSelection = true;
+        IsVirtualGroupSelected = true;
+        ShowSelectedInventoryFields = false;
+        IsContainerSelected = false;
+        IsSelectedSystemNode = false;
+        SelectedContainerGroupingMode = VirtualGroupingMode.Inherit;
+        SelectedContainerItemSortField = ContainerItemSortField.Inherit;
+        SelectedContainerItemSortDirection = ContainerSortDirection.Inherit;
+        SelectedName = group.Name;
+        SelectedTypeName = group.TypeName;
+        SelectedIdText = null;
+        SelectedCreatedText = null;
+        SelectedUpdatedText = null;
+        SelectedChildCountText = null;
+        SelectedGroupMemberCountText = group.Members.Count.ToString(CultureInfo.CurrentCulture);
+        SelectedGroupTotalQuantityText = FormatQuantity(group.TotalQuantity);
+        SelectedQuantityText = SelectedGroupTotalQuantityText;
+        SelectedMinimumQuantityText = FormatQuantity(group.MinimumQuantity);
+        CanConsumeSelected = false;
+        SelectedExpiryText = FormatDate(group.ExpiryDate) ?? "—";
+        SelectedMaintenanceText = FormatDate(group.MaintenanceDate) ?? "—";
+
+        SelectedFieldValues.Clear();
+        foreach (FieldValueView value in group.FieldValues)
+        {
+            SelectedFieldValues.Add(FieldValueDisplayViewModel.From(value));
+        }
+
+        HasFieldValues = SelectedFieldValues.Count > 0;
+
+        SelectedListItems.Clear();
+        SelectedAttachments.Clear();
+        SelectedNotes = null;
+        HasSelectedNotes = false;
+        HasSelectedListItems = false;
+        HasSelectedAttachments = false;
+
+        SelectedGroupMembers.Clear();
+        foreach (NodeSummary member in group.Members)
+        {
+            Guid memberId = member.Id;
+            SelectedGroupMembers.Add(new VirtualGroupMemberViewModel(member, id =>
+            {
+                InventoryNodeViewModel? target = groupNode.Children.FirstOrDefault(child => child.Id == id)
+                    ?? FindLoadedNode(id);
+
+                if (target is null)
+                {
+                    return;
+                }
+
+                groupNode.IsExpanded = true;
+                SelectedNode = target;
+            }));
+        }
+
+        VirtualGroupMoveTargets.Clear();
+        foreach (ParentOption option in moveTargets)
+        {
+            VirtualGroupMoveTargets.Add(option);
+        }
+
+        SelectedVirtualGroupMoveTarget = null;
+
+        NotifySelectionCommands();
+    }
+
     private void ClearDetails()
     {
         _selectedDetails = null;
         HasSelection = false;
-        IsItemSelected = false;
+        IsVirtualGroupSelected = false;
         ShowSelectedInventoryFields = false;
         IsContainerSelected = false;
         IsSelectedSystemNode = false;
+        SelectedContainerGroupingMode = VirtualGroupingMode.Inherit;
+        SelectedContainerItemSortField = ContainerItemSortField.Inherit;
+        SelectedContainerItemSortDirection = ContainerSortDirection.Inherit;
         SelectedName = null;
         SelectedTypeName = null;
         SelectedPathText = null;
@@ -2960,6 +3900,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         SelectedCreatedText = null;
         SelectedUpdatedText = null;
         SelectedChildCountText = null;
+        SelectedTotalItemsText = null;
+        SelectedTotalQuantityText = null;
+        SelectedGroupMemberCountText = null;
+        SelectedGroupTotalQuantityText = null;
         SelectedQuantityText = null;
         SelectedMinimumQuantityText = null;
         CanConsumeSelected = false;
@@ -2973,12 +3917,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         HasSelectedListItems = false;
         SelectedAttachments.Clear();
         HasSelectedAttachments = false;
+        SelectedGroupMembers.Clear();
+        VirtualGroupMoveTargets.Clear();
+        SelectedVirtualGroupMoveTarget = null;
         NotifySelectionCommands();
     }
 
     private void NotifySelectionCommands()
     {
         UpdateSelectedNodeExpansionState();
+        OnPropertyChanged(nameof(CanConfigureContainerVirtualGrouping));
 
         EditCommand.NotifyCanExecuteChanged();
         DuplicateCommand.NotifyCanExecuteChanged();
@@ -2987,6 +3935,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         CollapseSelectedCommand.NotifyCanExecuteChanged();
         ExpandAllCommand.NotifyCanExecuteChanged();
         CollapseAllCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerGroupingInheritCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerGroupingEnabledCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerGroupingDisabledCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerItemSortInheritCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerItemSortNameCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerItemSortExpiryCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerItemSortMaintenanceCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerItemSortDirectionInheritCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerItemSortDirectionAscendingCommand.NotifyCanExecuteChanged();
+        SetSelectedContainerItemSortDirectionDescendingCommand.NotifyCanExecuteChanged();
+        MoveSelectedVirtualGroupCommand.NotifyCanExecuteChanged();
     }
 
     private void NotifyDatabaseCommands()
@@ -2996,10 +3955,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ChangeDatabaseProfileCommand.NotifyCanExecuteChanged();
         ManageTypesCommand.NotifyCanExecuteChanged();
         ManageUsersCommand.NotifyCanExecuteChanged();
+        BackupDatabaseCommand.NotifyCanExecuteChanged();
         ExportJsonLinesCommand.NotifyCanExecuteChanged();
         ImportJsonLinesCommand.NotifyCanExecuteChanged();
         ImportDatabaseCommand.NotifyCanExecuteChanged();
         RefreshTreeCommand.NotifyCanExecuteChanged();
+        ToggleGlobalVirtualGroupingCommand.NotifyCanExecuteChanged();
+        ToggleGlobalItemSortDirectionCommand.NotifyCanExecuteChanged();
+        SetGlobalItemSortFieldNameCommand.NotifyCanExecuteChanged();
+        SetGlobalItemSortFieldExpiryCommand.NotifyCanExecuteChanged();
+        SetGlobalItemSortFieldMaintenanceCommand.NotifyCanExecuteChanged();
+        SetGlobalItemSortDirectionAscendingCommand.NotifyCanExecuteChanged();
+        SetGlobalItemSortDirectionDescendingCommand.NotifyCanExecuteChanged();
         SearchCommand.NotifyCanExecuteChanged();
         OpenItemsReportCommand.NotifyCanExecuteChanged();
         OpenMaintenanceReportCommand.NotifyCanExecuteChanged();
@@ -3034,7 +4001,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 continue;
             }
 
-            if (node.Id == nodeId)
+            if (!node.IsVirtualGroup && node.Id == nodeId)
             {
                 return node;
             }
@@ -3048,10 +4015,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         return null;
     }
 
-    private Guid DefaultParentId() =>
-        _selectedDetails is { Kind: NodeKind.Container } details && details.Id != ReservedContainers.RootId
-            ? details.Id
-            : ReservedContainers.UnallocatedId;
+    private Guid DefaultParentId()
+    {
+        if (_selectedDetails is { Kind: NodeKind.Container } details &&
+            details.Id != ReservedContainers.RootId)
+        {
+            return details.Id;
+        }
+
+        if (SelectedNode is { IsVirtualGroup: true, ParentContainerId: Guid groupContainerId } &&
+            groupContainerId != ReservedContainers.RootId)
+        {
+            return groupContainerId;
+        }
+
+        return ReservedContainers.UnallocatedId;
+    }
 
     /// <summary>
     /// The container whose subtree a report covers: the selected container, the

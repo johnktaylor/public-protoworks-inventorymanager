@@ -1,0 +1,14 @@
+{
+  "label": "LiPo battery pack",
+  "viewBox": 24,
+  "path": "M 4 7.5 L 17.5 7.5 L 17.5 10 L 21.5 10 L 21.5 12 L 17.5 12 L 17.5 13 L 21.5 13 L 21.5 15 L 17.5 15 L 17.5 17.5 L 4 17.5 Z M 11.5 9.2 L 8.2 13 L 10.7 13 L 9.8 15.8 L 13.5 11.8 L 11 11.8 Z",
+  "keywords": [
+    "lipo",
+    "lipos",
+    "li-ion",
+    "flight battery",
+    "flight batteries",
+    "smart flight battery",
+    "smart flight batteries"
+  ]
+}

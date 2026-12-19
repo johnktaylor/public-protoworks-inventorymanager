@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { MoveNodeDialog } from "../features/containers/MoveNodeDialog";
-import { defaultContainers, foodItem, ids, nodeSummary } from "./mocks/fixtures";
+import { defaultContainers, foodItem, ids, nodeSummary, virtualItemGroup } from "./mocks/fixtures";
 import { noContent, problem } from "./mocks/http";
 import { countRequests } from "./mocks/workspace";
 import { renderSignedIn } from "./helpers/renderApp";
@@ -47,11 +47,11 @@ describe("moving nodes", () => {
     expect(moves).toEqual([{ id: ids.beans, body: { containerId: ids.kitchen } }]);
     expect(await screen.findByText('"Beans" moved.')).toBeInTheDocument();
     await waitFor(() => {
-      expect(countRequests(log, `GET /api/containers/${ids.home}/children`)).toBeGreaterThanOrEqual(
-        2,
-      );
+      expect(
+        countRequests(log, `GET /api/containers/${ids.home}/children-view`),
+      ).toBeGreaterThanOrEqual(2);
+      expect(countRequests(log, "GET /api/containers")).toBeGreaterThanOrEqual(2);
     });
-    expect(countRequests(log, "GET /api/containers")).toBeGreaterThanOrEqual(2);
   });
 
   it("blocks a container from being moved onto itself or a descendant", async () => {
@@ -131,6 +131,33 @@ describe("moving nodes", () => {
     expect(within(dialog).getByRole("alert")).toHaveTextContent(
       "This system container cannot be moved.",
     );
+    expect(within(dialog).getByRole("button", { name: "Move" })).toBeDisabled();
+  });
+
+  it("renders virtual group move dialog blocking current container and showing plural/singular wording", () => {
+    render(
+      <MoveNodeDialog
+        virtualGroup={virtualItemGroup({
+          name: "Bolts",
+          containerId: ids.kitchen,
+          members: [foodItem({ id: "m1", parentContainerId: ids.kitchen })],
+        })}
+        containers={defaultContainers()}
+        onCancel={vi.fn()}
+        onMoved={vi.fn()}
+      />,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: 'Move "Bolts" group' });
+    expect(
+      within(dialog).getByText("All 1 item in this virtual group will move to the chosen container."),
+    ).toBeInTheDocument();
+
+    const destination = within(dialog).getByRole("combobox", {
+      name: "Destination container",
+    });
+    expect(within(destination).getByRole("option", { name: /Kitchen/ })).toBeDisabled();
+    expect(within(destination).getByRole("option", { name: /Home/ })).toBeEnabled();
     expect(within(dialog).getByRole("button", { name: "Move" })).toBeDisabled();
   });
 });

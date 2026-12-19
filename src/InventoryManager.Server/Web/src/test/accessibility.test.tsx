@@ -4,7 +4,7 @@ import { HttpResponse, http } from "msw";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { Modal } from "../components/Modal";
-import { foodItem, ids } from "./mocks/fixtures";
+import { childrenView, foodItem, ids } from "./mocks/fixtures";
 import { deferred, noContent } from "./mocks/http";
 import { renderSignedIn, waitForEnabled } from "./helpers/renderApp";
 
@@ -143,7 +143,15 @@ describe("focus after an action", () => {
     const user = await renderSignedIn({
       children: { [ids.home]: [foodItem()] },
       handlers: [
-        http.get("/api/containers/:containerId/children", () => HttpResponse.json(children)),
+        http.get("/api/containers/:containerId/children-view", ({ params }) =>
+          HttpResponse.json(
+            childrenView({
+              containerId: String(params.containerId),
+              items: children,
+              ungroupedItems: children,
+            }),
+          ),
+        ),
         http.delete("/api/items/:itemId", () => {
           children = [];
           return noContent();
@@ -164,7 +172,15 @@ describe("focus after an action", () => {
     const user = await renderSignedIn({
       children: { [ids.home]: [foodItem()] },
       handlers: [
-        http.get("/api/containers/:containerId/children", () => HttpResponse.json(children)),
+        http.get("/api/containers/:containerId/children-view", ({ params }) =>
+          HttpResponse.json(
+            childrenView({
+              containerId: String(params.containerId),
+              items: children,
+              ungroupedItems: children,
+            }),
+          ),
+        ),
         http.post("/api/items/:itemId/move", () => {
           children = [];
           return noContent();

@@ -174,7 +174,7 @@ public sealed class MainWindowHeadlessTests
                 parameter: null,
                 CultureInfo.InvariantCulture);
 
-            Assert.IsAssignableFrom<Geometry>(geometry);
+            Assert.IsType<Geometry>(geometry, exactMatch: false);
         }
     }
 
@@ -295,7 +295,7 @@ public sealed class MainWindowHeadlessTests
         Assert.False(home.HasLoadedChildren);
         Assert.True(home.HasPlaceholder);
         Assert.True(homeItem.ItemCount > 0);
-        Assert.True(harness.FindExpandChevron(homeItem).IsVisible);
+        Assert.True(HeadlessMainWindow.FindExpandChevron(homeItem).IsVisible);
 
         await harness.ExpandAsync(home);
 
@@ -309,7 +309,7 @@ public sealed class MainWindowHeadlessTests
         InventoryNodeViewModel beansNode = app.FindNode(beans)!;
         Assert.NotNull(harness.FindItem(shelfNode));
         Assert.NotNull(harness.FindItem(beansNode));
-        Assert.True(harness.FindExpandChevron(harness.FindItem(home)).IsVisible);
+        Assert.True(HeadlessMainWindow.FindExpandChevron(harness.FindItem(home)).IsVisible);
     }
 
     [AvaloniaFact]
@@ -339,7 +339,7 @@ public sealed class MainWindowHeadlessTests
         await harness.PumpAsync();
 
         Assert.Same(beansNode, app.ViewModel.SelectedNode);
-        Assert.True(app.ViewModel.IsItemSelected);
+        Assert.True(app.ViewModel.ShowSelectedInventoryFields);
         Assert.False(app.ViewModel.IsContainerSelected);
         Assert.Equal("Beans", app.ViewModel.SelectedName);
         Assert.Equal("Canned Food", app.ViewModel.SelectedTypeName);
@@ -353,8 +353,10 @@ public sealed class MainWindowHeadlessTests
         await harness.PumpAsync();
 
         Assert.Same(beansNode, app.ViewModel.SelectedNode);
-        Assert.True(app.ViewModel.IsItemSelected);
+        Assert.True(app.ViewModel.ShowSelectedInventoryFields);
+        Assert.False(app.ViewModel.IsContainerSelected);
         Assert.Equal("Beans", app.ViewModel.SelectedName);
+        Assert.Equal("Canned Food", app.ViewModel.SelectedTypeName);
         Assert.Equal("3", app.ViewModel.SelectedQuantityText);
         Assert.Equal("2027-04-30", app.ViewModel.SelectedExpiryText);
         Assert.True(harness.FindItem(beansNode).IsSelected);
@@ -366,7 +368,8 @@ public sealed class MainWindowHeadlessTests
         await harness.PumpAsync();
 
         Assert.Same(beansNode, app.ViewModel.SelectedNode);
-        Assert.True(app.ViewModel.IsItemSelected);
+        Assert.True(app.ViewModel.ShowSelectedInventoryFields);
+        Assert.False(app.ViewModel.IsContainerSelected);
         Assert.Equal("Beans", app.ViewModel.SelectedName);
         Assert.True(harness.FindItem(beansNode).IsSelected);
     }
@@ -663,7 +666,8 @@ public sealed class MainWindowHeadlessTests
         await harness.SelectAsync(app, survivorNode, "Survivor");
 
         Assert.Same(survivorNode, app.ViewModel.SelectedNode);
-        Assert.True(app.ViewModel.IsItemSelected);
+        Assert.True(app.ViewModel.ShowSelectedInventoryFields);
+        Assert.False(app.ViewModel.IsContainerSelected);
         Assert.Equal("Survivor", app.ViewModel.SelectedName);
         Assert.Equal("Canned Food", app.ViewModel.SelectedTypeName);
         Assert.Equal("2", app.ViewModel.SelectedQuantityText);
@@ -1657,7 +1661,7 @@ public sealed class MainWindowHeadlessTests
         openRecent.IsSubMenuOpen = true;
         await harness.PumpAsync();
 
-        IReadOnlyList<MenuItem> realizedItems = openRecent.GetRealizedContainers()
+        List<MenuItem> realizedItems = openRecent.GetRealizedContainers()
             .Select(container => Assert.IsType<MenuItem>(container))
             .ToList();
         Assert.Equal(app.ViewModel.RecentDatabases.Count, realizedItems.Count);

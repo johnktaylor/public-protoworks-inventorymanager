@@ -984,6 +984,121 @@ public sealed class TypeEditorViewModelTests : DatabaseTest
         Assert.DoesNotContain(editor.IconChoices, choice => choice.Key == "optics-lab/prism");
     }
 
+    [Fact]
+    public async Task PluralIconPreview_ShowsOnlyForNonContentItemTypes_AndUpdatesOnIconNameAndKindChanges()
+    {
+        IReadOnlyList<InventoryProfileDefinition> embedded = InventoryProfileLoader.LoadEmbeddedProfiles();
+        ProfileIconDefinition pluralIcon = ProfileIconLoader.LoadFromJson(
+            "dual-prism",
+            """
+            {
+              "label": "Dual Prism",
+              "viewBox": 24,
+              "path": "M12 3L3 20h18L12 3z",
+              "pluralPath": "M9 3L2 16h14L9 3z M15 7L8 20h14L15 7z"
+            }
+            """,
+            "optics-lab",
+            isBuiltIn: false);
+        ProfileIconDefinition singleIcon = ProfileIconLoader.LoadFromJson(
+            "single-lens",
+            """
+            {
+              "label": "Single Lens",
+              "viewBox": 24,
+              "path": "M4 12h16"
+            }
+            """,
+            "optics-lab",
+            isBuiltIn: false);
+
+        InventoryProfileDefinition opticsProfile = new(
+            "optics-lab",
+            "Optics Lab",
+            "Optical tools.",
+            DisplayOrder: 40,
+            IsBuiltIn: false,
+            ItemTypes:
+            [
+                new ProfileItemTypeDefinition(
+                    StableIds.Create("item-type", "Prisms"),
+                    "Prisms",
+                    ItemKind.Equipment,
+                    DisplayOrder: 1,
+                    IconKey: "optics-lab/dual-prism",
+                    IsBuiltIn: false,
+                    Fields: [],
+                    ProfileKeys: ["optics-lab"]),
+            ],
+            ContainerTypes: [])
+        {
+            Icons = [pluralIcon, singleIcon],
+        };
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.FromDefinitions(
+            [.. embedded, opticsProfile],
+            throwOnConflict: true);
+
+        await using TestDatabase customDb = await TestDatabase.CreateWithProfileAsync(
+            "optics-lab",
+            Clock,
+            catalog);
+
+        TypeEditorViewModel editor = new(
+            customDb.Types,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            catalog.Profiles,
+            "optics-lab",
+            catalog);
+        await editor.InitializeAsync();
+
+        List<string?> changed = [];
+        editor.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        // Ordinary Equipment / Food item types show the preview.
+        editor.NewItemTypeCommand.Execute(null);
+        Assert.True(editor.ShowPluralIconPreview);
+        Assert.Equal("can", editor.PreviewIconKey);
+        Assert.False(editor.HasCustomPluralPreviewIcon);
+
+        // Switching to a custom plural icon updates PreviewIconKey & HasCustomPluralPreviewIcon.
+        changed.Clear();
+        editor.SelectedIcon = IconCatalog.For("optics-lab/dual-prism", editor.IconChoices);
+        Assert.Equal("optics-lab/dual-prism", editor.PreviewIconKey);
+        Assert.True(editor.HasCustomPluralPreviewIcon);
+        Assert.Contains(nameof(TypeEditorViewModel.PreviewIconKey), changed);
+        Assert.Contains(nameof(TypeEditorViewModel.HasCustomPluralPreviewIcon), changed);
+
+        // Switching to an icon without pluralPath clears HasCustomPluralPreviewIcon.
+        editor.SelectedIcon = IconCatalog.For("optics-lab/single-lens", editor.IconChoices);
+        Assert.Equal("optics-lab/single-lens", editor.PreviewIconKey);
+        Assert.False(editor.HasCustomPluralPreviewIcon);
+
+        // Switching to Automatic uses Name / Kind fallback for PreviewIconKey.
+        changed.Clear();
+        editor.SelectedIcon = IconCatalog.Automatic;
+        editor.Name = "Canned Food";
+        Assert.Equal("can", editor.PreviewIconKey);
+        Assert.Contains(nameof(TypeEditorViewModel.PreviewIconKey), changed);
+
+        changed.Clear();
+        editor.SelectedKind = editor.KindChoices.Single(choice => choice.Value == ItemKind.Equipment);
+        Assert.True(editor.ShowPluralIconPreview);
+        Assert.Contains(nameof(TypeEditorViewModel.ShowPluralIconPreview), changed);
+
+        // Container types hide the plural item icon preview.
+        editor.NewContainerTypeCommand.Execute(null);
+        Assert.False(editor.ShowPluralIconPreview);
+
+        // Content item types (Note, List, Attachment) hide the plural item icon preview.
+        foreach (string contentTypeName in new[] { "Note", "List", "Attachment" })
+        {
+            editor.SelectedType = editor.Types.Single(type => type.IsItemType && type.Name == contentTypeName);
+            Assert.True(editor.IsContentKind);
+            Assert.False(editor.ShowPluralIconPreview);
+        }
+    }
+
     private async Task<TypeEditorViewModel> CreateEditorAsync(FakeConfirmationService? confirmations = null)
     {
         TypeEditorViewModel editor = new(

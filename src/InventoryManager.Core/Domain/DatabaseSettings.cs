@@ -15,5 +15,11 @@ public sealed class DatabaseSettings
 
     public string DefaultProfileKey { get; set; } = BuiltInTypes.DefaultProfileKey;
 
+    public bool VirtualGroupingEnabled { get; set; }
+
+    public ItemSortField ItemSortField { get; set; } = ItemSortField.Name;
+
+    public SortDirection ItemSortDirection { get; set; } = SortDirection.Ascending;
+
     public DateTimeOffset UpdatedAt { get; set; }
 }

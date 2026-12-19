@@ -22,7 +22,8 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
     private readonly IDatabaseChangeMonitor _changes;
     private readonly IReadOnlyList<ContainerTypeDetails> _allContainerTypes;
     private readonly NodeDetails? _existing;
-    private readonly DateTimeOffset? _lastKnownUpdatedAt;
+    private readonly ITreeQueryService? _tree;
+    private DateTimeOffset? _lastKnownUpdatedAt;
     private bool _suppressTypeChange;
 
     public ContainerEditorViewModel(
@@ -35,7 +36,11 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
         Guid defaultParentId,
         bool lockParent,
         IReadOnlyList<InventoryProfileSummary>? profiles = null,
-        string? defaultProfileKey = null)
+        string? defaultProfileKey = null,
+        bool globalVirtualGroupingEnabled = false,
+        ItemSortField globalItemSortField = ItemSortField.Name,
+        SortDirection globalItemSortDirection = SortDirection.Ascending,
+        ITreeQueryService? tree = null)
     {
         if (lockParent && existing is null)
         {
@@ -49,6 +54,7 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
         _changes = changes;
         _allContainerTypes = containerTypes;
         _existing = existing;
+        _tree = tree;
         _lastKnownUpdatedAt = existing?.UpdatedAt;
         ParentOptions = parentOptions;
         IsParentLocked = lockParent;
@@ -87,7 +93,25 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
 
         Guid parentId = existing?.ParentContainerId ?? defaultParentId;
         SelectedParent = ParentOptions.FirstOrDefault(option => option.Id == parentId)
-            ?? (existing is null ? ParentOptions.FirstOrDefault() : null);
+            ?? (existing is null && ParentOptions.Count > 0 ? ParentOptions[0] : null);
+
+        VirtualGroupingChoices = VirtualGroupingChoice.BuildChoices(globalVirtualGroupingEnabled);
+        VirtualGroupingMode initialGroupingMode = existing?.VirtualGroupingMode ?? VirtualGroupingMode.Inherit;
+        SelectedVirtualGroupingChoice =
+            VirtualGroupingChoices.FirstOrDefault(choice => choice.Mode == initialGroupingMode)
+            ?? VirtualGroupingChoices[0];
+
+        ItemSortFieldChoices = ContainerItemSortFieldChoice.BuildChoices(globalItemSortField);
+        ContainerItemSortField initialSortField = existing?.ItemSortField ?? ContainerItemSortField.Inherit;
+        SelectedItemSortFieldChoice =
+            ItemSortFieldChoices.FirstOrDefault(choice => choice.Field == initialSortField)
+            ?? ItemSortFieldChoices[0];
+
+        ItemSortDirectionChoices = ContainerSortDirectionChoice.BuildChoices(globalItemSortDirection);
+        ContainerSortDirection initialSortDirection = existing?.ItemSortDirection ?? ContainerSortDirection.Inherit;
+        SelectedItemSortDirectionChoice =
+            ItemSortDirectionChoices.FirstOrDefault(choice => choice.Direction == initialSortDirection)
+            ?? ItemSortDirectionChoices[0];
 
         RebuildFieldRows(SelectedContainerType?.Fields);
     }
@@ -105,12 +129,19 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
 
     public IReadOnlyList<ProfileFilterOption> ProfileFilterOptions { get; }
 
+    public IReadOnlyList<VirtualGroupingChoice> VirtualGroupingChoices { get; }
+
+    public IReadOnlyList<ContainerItemSortFieldChoice> ItemSortFieldChoices { get; }
+
+    public IReadOnlyList<ContainerSortDirectionChoice> ItemSortDirectionChoices { get; }
+
     public bool ShowProfileFilter => ProfileFilterOptions.Count > 1;
 
     public ObservableCollection<ContainerTypeDetails> ContainerTypes { get; } = [];
 
     public bool IsParentLocked { get; }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public string ParentLockedText => "Root (fixed)";
 
     public bool CanChooseParent => !IsParentLocked;
@@ -124,24 +155,33 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
     public EditorSaveResult? Result { get; private set; }
 
     [ObservableProperty]
-    private string _name = string.Empty;
+    public partial string Name { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private ProfileFilterOption? _selectedProfileFilter;
+    public partial ProfileFilterOption? SelectedProfileFilter { get; set; }
 
     [ObservableProperty]
-    private ContainerTypeDetails? _selectedContainerType;
+    public partial ContainerTypeDetails? SelectedContainerType { get; set; }
 
     [ObservableProperty]
-    private ParentOption? _selectedParent;
+    public partial ParentOption? SelectedParent { get; set; }
+
+    [ObservableProperty]
+    public partial VirtualGroupingChoice? SelectedVirtualGroupingChoice { get; set; }
+
+    [ObservableProperty]
+    public partial ContainerItemSortFieldChoice? SelectedItemSortFieldChoice { get; set; }
+
+    [ObservableProperty]
+    public partial ContainerSortDirectionChoice? SelectedItemSortDirectionChoice { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    private string? _validationMessage;
+    public partial string? ValidationMessage { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUseDialogActions))]
-    private bool _isSaving;
+    public partial bool IsSaving { get; set; }
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
@@ -240,13 +280,20 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
         {
             Guid savedId;
 
+            VirtualGroupingMode groupingMode = SelectedVirtualGroupingChoice?.Mode ?? VirtualGroupingMode.Inherit;
+            ContainerItemSortField itemSortField = SelectedItemSortFieldChoice?.Field ?? ContainerItemSortField.Inherit;
+            ContainerSortDirection itemSortDirection = SelectedItemSortDirectionChoice?.Direction ?? ContainerSortDirection.Inherit;
+
             if (_existing is null)
             {
                 savedId = await _inventory.CreateContainerAsync(new CreateContainerRequest(
                     name,
                     type.Id,
                     parentId,
-                    fieldValues));
+                    fieldValues,
+                    groupingMode,
+                    itemSortField,
+                    itemSortDirection));
             }
             else
             {
@@ -257,7 +304,10 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
                     parentId,
                     fieldValues,
                     confirmTypeChange,
-                    ExpectedUpdatedAt: _lastKnownUpdatedAt));
+                    ExpectedUpdatedAt: _lastKnownUpdatedAt,
+                    VirtualGroupingMode: groupingMode,
+                    ItemSortField: itemSortField,
+                    ItemSortDirection: itemSortDirection));
 
                 savedId = _existing.Id;
             }
@@ -267,7 +317,12 @@ public sealed partial class ContainerEditorViewModel : FieldEditorViewModelBase
         }
         catch (InventoryRuleException exception)
         {
-            ValidationMessage = exception.Message;
+            ValidationMessage = await ResolveSaveFailureAsync(
+                exception,
+                _tree,
+                _existing?.Id,
+                NodeKind.Container,
+                updatedAt => _lastKnownUpdatedAt = updatedAt);
         }
         catch (Exception)
         {

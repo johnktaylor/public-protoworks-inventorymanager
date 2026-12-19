@@ -18,6 +18,7 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
     private readonly Dictionary<Guid, IReadOnlyList<string>> _containerTypeProfileKeys;
     private readonly Dictionary<string, string> _itemIconKeysByName;
     private readonly Dictionary<string, string> _containerIconKeysByName;
+    private readonly KeywordRule[] _keywordRules;
 
     private InventoryProfileCatalog(
         IReadOnlyList<InventoryProfileSummary> profiles,
@@ -37,23 +38,93 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
         _itemTypeProfileKeys = itemTypes.ToDictionary(type => type.Id, type => type.ProfileKeys);
         _containerTypeProfileKeys = containerTypes.ToDictionary(type => type.Id, type => type.ProfileKeys);
 
-        _itemIconKeysByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (ProfileItemTypeDefinition type in itemTypes)
+        _itemIconKeysByName = BuildIconKeysByName(
+            itemTypes,
+            static type => type.Name,
+            static type => type.IconKey,
+            static type => type.IsBuiltIn,
+            static type => type.Aliases);
+
+        _containerIconKeysByName = BuildIconKeysByName(
+            containerTypes,
+            static type => type.Name,
+            static type => type.IconKey,
+            static type => type.IsBuiltIn,
+            static type => type.Aliases);
+
+        _keywordRules = CompileKeywordRules(icons, _profilesByKey);
+    }
+
+    private static Dictionary<string, string> BuildIconKeysByName<TType>(
+        IReadOnlyList<TType> types,
+        Func<TType, string> getName,
+        Func<TType, string?> getIconKey,
+        Func<TType, bool> getIsBuiltIn,
+        Func<TType, IReadOnlyList<string>?> getAliases)
+    {
+        Dictionary<string, string> result = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> builtInCanonicalNames = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> allCanonicalNames = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (TType type in types)
         {
-            if (type.IconKey is not null)
+            string name = getName(type);
+            allCanonicalNames.Add(name);
+            if (getIsBuiltIn(type))
             {
-                _itemIconKeysByName.TryAdd(type.Name, type.IconKey);
+                builtInCanonicalNames.Add(name);
             }
         }
 
-        _containerIconKeysByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (ProfileContainerTypeDefinition type in containerTypes)
+        // Pass 1: Built-in canonical names.
+        foreach (TType type in types)
         {
-            if (type.IconKey is not null)
+            if (getIsBuiltIn(type) && getIconKey(type) is string iconKey)
             {
-                _containerIconKeysByName.TryAdd(type.Name, type.IconKey);
+                result.TryAdd(getName(type), iconKey);
             }
         }
+
+        // Pass 2: Built-in aliases (never shadow any built-in canonical name).
+        foreach (TType type in types)
+        {
+            if (getIsBuiltIn(type) && getIconKey(type) is string iconKey && getAliases(type) is { } aliases)
+            {
+                foreach (string alias in aliases)
+                {
+                    if (!builtInCanonicalNames.Contains(alias))
+                    {
+                        result.TryAdd(alias, iconKey);
+                    }
+                }
+            }
+        }
+
+        // Pass 3: External canonical names.
+        foreach (TType type in types)
+        {
+            if (!getIsBuiltIn(type) && getIconKey(type) is string iconKey)
+            {
+                result.TryAdd(getName(type), iconKey);
+            }
+        }
+
+        // Pass 4: External aliases (never shadow any canonical name).
+        foreach (TType type in types)
+        {
+            if (!getIsBuiltIn(type) && getIconKey(type) is string iconKey && getAliases(type) is { } aliases)
+            {
+                foreach (string alias in aliases)
+                {
+                    if (!allCanonicalNames.Contains(alias))
+                    {
+                        result.TryAdd(alias, iconKey);
+                    }
+                }
+            }
+        }
+
+        return result;
     }
 
     /// <summary>The immutable built-in catalog loaded from embedded profile folders.</summary>
@@ -126,6 +197,7 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
         int totalExternalTypes = 0;
         int totalExternalFields = 0;
         int totalExternalIcons = 0;
+        int totalExternalKeywords = 0;
 
         foreach (InventoryProfileDefinition profile in ordered)
         {
@@ -146,6 +218,7 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
                 int profileTypes = InventoryProfileLoader.CountTypes(profile);
                 int profileFields = InventoryProfileLoader.CountFields(profile);
                 int profileIcons = profile.Icons.Count;
+                int profileKeywords = InventoryProfileLoader.CountKeywords(profile);
 
                 if (totalExternalTypes + profileTypes > InventoryProfileLoader.MaxTotalExternalTypes)
                 {
@@ -185,6 +258,19 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
                     warnings.Add($"Skipped profile '{profile.Key}': {message}");
                     continue;
                 }
+
+                if (profileKeywords > ProfileIconLoader.MaxTotalExternalKeywords - totalExternalKeywords)
+                {
+                    string message =
+                        $"External profiles exceed the cumulative limit of {ProfileIconLoader.MaxTotalExternalKeywords} keywords.";
+                    if (throwOnConflict)
+                    {
+                        throw new InventoryRuleException(message);
+                    }
+
+                    warnings.Add($"Skipped profile '{profile.Key}': {message}");
+                    continue;
+                }
             }
 
             // Validate the entire profile for kind and icon conflicts before mutating
@@ -207,6 +293,7 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
                 totalExternalTypes += InventoryProfileLoader.CountTypes(profile);
                 totalExternalFields += InventoryProfileLoader.CountFields(profile);
                 totalExternalIcons += profile.Icons.Count;
+                totalExternalKeywords += InventoryProfileLoader.CountKeywords(profile);
             }
 
             seenProfileKeys.Add(profile.Key);
@@ -227,7 +314,7 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
             {
                 if (itemTypesByName.TryGetValue(itemType.Name, out MutableItemType? existing))
                 {
-                    existing.AddProfileKey(profile.Key);
+                    existing.Merge(itemType, profile.Key);
                 }
                 else
                 {
@@ -241,7 +328,7 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
             {
                 if (containerTypesByName.TryGetValue(containerType.Name, out MutableContainerType? existing))
                 {
-                    existing.AddProfileKey(profile.Key);
+                    existing.Merge(containerType, profile.Key);
                 }
                 else
                 {
@@ -336,6 +423,140 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
             : null;
     }
 
+    public string? ResolveKeywordIconKey(string typeName)
+    {
+        if (string.IsNullOrWhiteSpace(typeName))
+        {
+            return null;
+        }
+
+        ReadOnlySpan<char> trimmed = typeName.AsSpan().Trim();
+        if (trimmed.Length > NameRules.MaxTypeNameLength)
+        {
+            return null;
+        }
+
+        foreach (KeywordRule rule in _keywordRules)
+        {
+            if (MatchesWholeWord(trimmed, rule.Keyword.AsSpan()))
+            {
+                return rule.IconKey;
+            }
+        }
+
+        return null;
+    }
+
+    private static KeywordRule[] CompileKeywordRules(
+        IReadOnlyList<ProfileIconDefinition> icons,
+        Dictionary<string, InventoryProfileSummary> profilesByKey)
+    {
+        List<KeywordRule> rules = [];
+
+        foreach (ProfileIconDefinition icon in icons)
+        {
+            if (icon.Keywords is null || icon.Keywords.Count == 0)
+            {
+                continue;
+            }
+
+            int profileDisplayOrder =
+                icon.ProfileKey is not null &&
+                profilesByKey.TryGetValue(icon.ProfileKey, out InventoryProfileSummary? profile)
+                    ? profile.DisplayOrder
+                    : int.MaxValue;
+
+            foreach (string rawKeyword in icon.Keywords)
+            {
+                string trimmed = rawKeyword.Trim();
+                if (trimmed.Length == 0)
+                {
+                    continue;
+                }
+
+                rules.Add(new KeywordRule(
+                    icon.IsBuiltIn,
+                    icon.KeywordPriority,
+                    CountWords(trimmed),
+                    trimmed,
+                    profileDisplayOrder,
+                    icon.Key));
+            }
+        }
+
+        return rules
+            .OrderByDescending(rule => rule.IsBuiltIn)
+            .ThenByDescending(rule => rule.KeywordPriority)
+            .ThenByDescending(rule => rule.WordCount)
+            .ThenByDescending(rule => rule.Keyword.Length)
+            .ThenBy(rule => rule.ProfileDisplayOrder)
+            .ThenBy(rule => rule.IconKey, StringComparer.Ordinal)
+            .ThenBy(rule => rule.Keyword, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static int CountWords(string keyword)
+    {
+        int count = 0;
+        bool inWord = false;
+
+        foreach (char character in keyword)
+        {
+            if (char.IsLetterOrDigit(character))
+            {
+                if (!inWord)
+                {
+                    count++;
+                    inWord = true;
+                }
+            }
+            else
+            {
+                inWord = false;
+            }
+        }
+
+        return count;
+    }
+
+    private static bool MatchesWholeWord(ReadOnlySpan<char> haystack, ReadOnlySpan<char> needle)
+    {
+        if (needle.Length == 0 || haystack.Length < needle.Length)
+        {
+            return false;
+        }
+
+        int offset = 0;
+        while (offset <= haystack.Length - needle.Length)
+        {
+            int relativeIndex = haystack[offset..].IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+            if (relativeIndex < 0)
+            {
+                return false;
+            }
+
+            int start = offset + relativeIndex;
+            int end = start + needle.Length;
+
+            bool leftBoundary = start == 0 ||
+                !char.IsLetterOrDigit(needle[0]) ||
+                !char.IsLetterOrDigit(haystack[start - 1]);
+
+            bool rightBoundary = end == haystack.Length ||
+                !char.IsLetterOrDigit(needle[^1]) ||
+                !char.IsLetterOrDigit(haystack[end]);
+
+            if (leftBoundary && rightBoundary)
+            {
+                return true;
+            }
+
+            offset = start + 1;
+        }
+
+        return false;
+    }
+
     private static string? FindKindConflict(
         InventoryProfileDefinition profile,
         Dictionary<string, MutableItemType> existingByName)
@@ -362,6 +583,11 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
 
         foreach (ProfileIconDefinition icon in profile.Icons)
         {
+            if (icon.IsBuiltIn != profile.IsBuiltIn)
+            {
+                return $"Icon '{NameRules.FormatForMessage(icon.Key)}' built-in flag does not match profile '{profile.Key}'.";
+            }
+
             if (!profile.IsBuiltIn && !icon.Key.StartsWith(requiredPrefix, StringComparison.Ordinal))
             {
                 return $"External icon '{NameRules.FormatForMessage(icon.Key)}' must be namespaced under '{profile.Key}/'.";
@@ -376,51 +602,106 @@ public sealed class InventoryProfileCatalog : IInventoryProfileCatalog
         return null;
     }
 
+    private sealed record KeywordRule(
+        bool IsBuiltIn,
+        int KeywordPriority,
+        int WordCount,
+        string Keyword,
+        int ProfileDisplayOrder,
+        string IconKey);
+
+    private static void MergeAliases(
+        IReadOnlyList<string>? aliases,
+        string canonicalName,
+        HashSet<string> seenAliases,
+        List<string> target)
+    {
+        if (aliases is null)
+        {
+            return;
+        }
+
+        foreach (string? rawAlias in aliases)
+        {
+            string trimmed = rawAlias?.Trim() ?? string.Empty;
+            if (trimmed.Length > 0 &&
+                !string.Equals(trimmed, canonicalName, StringComparison.OrdinalIgnoreCase) &&
+                seenAliases.Add(trimmed))
+            {
+                target.Add(trimmed);
+            }
+        }
+    }
+
     private sealed class MutableItemType
     {
         private readonly ProfileItemTypeDefinition _source;
         private readonly List<string> _profileKeys;
+        private readonly List<string> _aliases = [];
+        private readonly HashSet<string> _seenAliases = new(StringComparer.OrdinalIgnoreCase);
 
         public MutableItemType(ProfileItemTypeDefinition source, string initialProfileKey)
         {
             _source = source;
             _profileKeys = [initialProfileKey];
+            MergeAliases(source.Aliases, _source.Name, _seenAliases, _aliases);
         }
 
         public ItemKind Kind => _source.Kind;
 
-        public void AddProfileKey(string key)
+        public void Merge(ProfileItemTypeDefinition other, string profileKey)
         {
-            if (!_profileKeys.Contains(key, StringComparer.Ordinal))
+            if (!_profileKeys.Contains(profileKey, StringComparer.Ordinal))
             {
-                _profileKeys.Add(key);
+                _profileKeys.Add(profileKey);
+            }
+
+            if (other.IsBuiltIn || !_source.IsBuiltIn)
+            {
+                MergeAliases(other.Aliases, _source.Name, _seenAliases, _aliases);
             }
         }
 
         public ProfileItemTypeDefinition Build() =>
-            _source with { ProfileKeys = _profileKeys.ToArray() };
+            _source with
+            {
+                ProfileKeys = _profileKeys.ToArray(),
+                Aliases = _aliases.ToArray(),
+            };
     }
 
     private sealed class MutableContainerType
     {
         private readonly ProfileContainerTypeDefinition _source;
         private readonly List<string> _profileKeys;
+        private readonly List<string> _aliases = [];
+        private readonly HashSet<string> _seenAliases = new(StringComparer.OrdinalIgnoreCase);
 
         public MutableContainerType(ProfileContainerTypeDefinition source, string initialProfileKey)
         {
             _source = source;
             _profileKeys = [initialProfileKey];
+            MergeAliases(source.Aliases, _source.Name, _seenAliases, _aliases);
         }
 
-        public void AddProfileKey(string key)
+        public void Merge(ProfileContainerTypeDefinition other, string profileKey)
         {
-            if (!_profileKeys.Contains(key, StringComparer.Ordinal))
+            if (!_profileKeys.Contains(profileKey, StringComparer.Ordinal))
             {
-                _profileKeys.Add(key);
+                _profileKeys.Add(profileKey);
+            }
+
+            if (other.IsBuiltIn || !_source.IsBuiltIn)
+            {
+                MergeAliases(other.Aliases, _source.Name, _seenAliases, _aliases);
             }
         }
 
         public ProfileContainerTypeDefinition Build() =>
-            _source with { ProfileKeys = _profileKeys.ToArray() };
+            _source with
+            {
+                ProfileKeys = _profileKeys.ToArray(),
+                Aliases = _aliases.ToArray(),
+            };
     }
 }

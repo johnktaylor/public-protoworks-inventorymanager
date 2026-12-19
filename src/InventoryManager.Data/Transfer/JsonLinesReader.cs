@@ -368,7 +368,7 @@ internal static class JsonLinesReader
             foreach (AttachmentChunkAccumulator accumulator in chunkAccumulators.Values)
             {
                 accumulator.Attachment.Content = accumulator.ToBytes();
-                accumulator.Stream.Dispose();
+                await accumulator.Stream.DisposeAsync();
             }
 
             chunkAccumulators.Clear();
@@ -378,7 +378,7 @@ internal static class JsonLinesReader
             // Only a parse failure leaves accumulators here.
             foreach (AttachmentChunkAccumulator accumulator in chunkAccumulators.Values)
             {
-                accumulator.Stream.Dispose();
+                await accumulator.Stream.DisposeAsync();
             }
         }
 

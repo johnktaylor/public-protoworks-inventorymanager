@@ -655,7 +655,7 @@ public sealed class ItemAttachmentTests : DatabaseTest
             await SeedStoredAttachmentAsync(containerId, length: 1);
         }
 
-        ItemAttachmentView first = (await Db.Attachments.ListAsync(containerId)).First();
+        ItemAttachmentView first = (await Db.Attachments.ListAsync(containerId))[0];
         byte[] replacement = BuildBytes(16);
 
         ItemAttachmentView replaced = await Db.Attachments.ReplaceAsync(
@@ -926,6 +926,70 @@ public sealed class ItemAttachmentTests : DatabaseTest
             $"at most {ItemContentRules.MaxAttachmentsPerContainer} attachments",
             exception.Message);
         Assert.Equal(sourceId, (await Db.GetNodeAsync(added.Id)).ParentContainerId);
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_WithStaleExpectedUpdatedAt_ThrowsConflictRuleException()
+    {
+        Guid containerId = await Db.AddContainerAsync("Conflict box", ReservedContainers.MainId);
+        byte[] original = BuildBytes(120);
+        ItemAttachmentView added = await Db.Attachments.AddAsync(
+            containerId, "initial.txt", "text/plain", new MemoryStream(original));
+        DateTimeOffset initialUpdatedAt = (await Db.GetNodeAsync(added.Id)).UpdatedAt;
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(2));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            added.Id,
+            "Concurrent rename",
+            BuiltInTypes.AttachmentItemTypeId,
+            containerId,
+            1,
+            null,
+            null,
+            []));
+
+        InventoryRuleException exception = await Assert.ThrowsAsync<InventoryRuleException>(
+            () => Db.Attachments.ReplaceAsync(
+                added.Id,
+                "Dialog rename",
+                "replacement.txt",
+                "text/plain",
+                new MemoryStream(BuildBytes(90)),
+                expectedUpdatedAt: initialUpdatedAt));
+
+        Assert.True(exception.IsConflict);
+        Assert.Contains("changed since it was read", exception.Message);
+        Assert.Equal("initial.txt", (await Db.Attachments.GetAsync(added.Id))!.FileName);
+        Assert.Equal(original, await ReadAttachmentBytesAsync(added.Id));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WithStaleExpectedUpdatedAt_ThrowsConflictRuleException()
+    {
+        Guid containerId = await Db.AddContainerAsync("Delete conflict box", ReservedContainers.MainId);
+        byte[] original = BuildBytes(120);
+        ItemAttachmentView added = await Db.Attachments.AddAsync(
+            containerId, "keep.txt", "text/plain", new MemoryStream(original));
+        DateTimeOffset initialUpdatedAt = (await Db.GetNodeAsync(added.Id)).UpdatedAt;
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(2));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            added.Id,
+            "Concurrent rename",
+            BuiltInTypes.AttachmentItemTypeId,
+            containerId,
+            1,
+            null,
+            null,
+            []));
+
+        InventoryRuleException exception = await Assert.ThrowsAsync<InventoryRuleException>(
+            () => Db.Attachments.DeleteAsync(added.Id, expectedUpdatedAt: initialUpdatedAt));
+
+        Assert.True(exception.IsConflict);
+        Assert.Contains("changed since it was read", exception.Message);
+        Assert.NotNull(await Db.Attachments.GetAsync(added.Id));
+        Assert.Equal(original, await ReadAttachmentBytesAsync(added.Id));
     }
 
     private async Task<Guid> AddStringFieldToAttachmentTypeAsync(string name)

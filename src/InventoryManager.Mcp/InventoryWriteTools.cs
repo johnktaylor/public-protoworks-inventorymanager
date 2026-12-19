@@ -31,7 +31,7 @@ public sealed class InventoryWriteTools
                  "valid on an item.")]
     public Task<CallToolResult> CreateContainerAsync(
         [Description("The container to create. Field values must reference definitions of the chosen type.")]
-        CreateContainerRequest request,
+        CreateContainerToolRequest request,
         CancellationToken cancellationToken) =>
         _executor.WriteAsync(async token =>
         {
@@ -39,7 +39,13 @@ public sealed class InventoryWriteTools
                 request.FieldValues?.Count,
                 ToolLimits.MaxFieldValues,
                 "fieldValues");
-            Guid id = await _inventory.CreateContainerAsync(request, token);
+            Guid id = await _inventory.CreateContainerAsync(
+                new CreateContainerRequest(
+                    request.Name,
+                    request.ContainerTypeId,
+                    request.ParentContainerId,
+                    request.FieldValues ?? []),
+                token);
             return await LocationAsync(id, token);
         }, cancellationToken);
 
@@ -205,7 +211,7 @@ public sealed class InventoryWriteTools
                  "item's id and path.")]
     public Task<CallToolResult> DuplicateItemAsync(
         [Description("The item to copy (GUID).")] Guid itemId,
-        [Description("Optional name for the copy. When omitted, a \" (copy)\" suffix is used.")]
+        [Description("Optional name for the copy. When omitted, the source item's name is kept.")]
         string? newName = null,
         CancellationToken cancellationToken = default) =>
         _executor.WriteAsync(async token =>
@@ -232,7 +238,7 @@ public sealed class InventoryWriteTools
         _executor.DeleteAsync(async token =>
         {
             RequireId(containerId, "containerId");
-            RequireConfirmation(confirm, "deleting a container");
+            ToolGuards.RequireConfirmation(confirm, "deleting a container");
 
             NodeDetails node = await RequireNodeAsync(containerId, token);
             if (node.Kind != NodeKind.Container)
@@ -262,7 +268,7 @@ public sealed class InventoryWriteTools
         _executor.DeleteAsync(async token =>
         {
             RequireId(itemId, "itemId");
-            RequireConfirmation(confirm, "deleting an item");
+            ToolGuards.RequireConfirmation(confirm, "deleting an item");
 
             NodeDetails node = await RequireNodeAsync(itemId, token);
             if (node.Kind != NodeKind.Item)
@@ -296,16 +302,6 @@ public sealed class InventoryWriteTools
         throw new ToolFailureException(
             ToolErrorCodes.InvalidRequest,
             "mode must be exactly 'reparentChildren' or 'deleteContents'.");
-    }
-
-    private static void RequireConfirmation(bool confirm, string action)
-    {
-        if (!confirm)
-        {
-            throw new ToolFailureException(
-                ToolErrorCodes.ConfirmationRequired,
-                $"Set confirm=true to approve {action}.");
-        }
     }
 
     private static void RequireId(Guid id, string parameterName)

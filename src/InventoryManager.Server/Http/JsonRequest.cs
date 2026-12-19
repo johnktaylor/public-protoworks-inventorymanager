@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace InventoryManager.Server.Http;
 
@@ -10,19 +11,36 @@ namespace InventoryManager.Server.Http;
 /// </summary>
 internal static class JsonRequest
 {
+    public static bool HasBody(HttpRequest request) =>
+        request.HttpContext.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody
+        ?? (request.ContentLength is > 0 || request.Headers.ContainsKey("Transfer-Encoding"));
+
     public static async Task<T> ReadAsync<T>(HttpContext context, CancellationToken cancellationToken)
     {
-        T? body;
+        T? body = await DeserializeAsync<T>(context, cancellationToken);
+        return body ?? throw new BadRequestException("A JSON request body is required.");
+    }
 
+    public static async Task<T?> ReadOptionalAsync<T>(HttpContext context, CancellationToken cancellationToken)
+    {
+        if (!HasBody(context.Request))
+        {
+            return default;
+        }
+
+        T? body = await DeserializeAsync<T>(context, cancellationToken);
+        return body ?? throw new BadRequestException("The request body is not valid JSON for this endpoint.");
+    }
+
+    private static async Task<T?> DeserializeAsync<T>(HttpContext context, CancellationToken cancellationToken)
+    {
         try
         {
-            body = await context.Request.ReadFromJsonAsync<T>(cancellationToken);
+            return await context.Request.ReadFromJsonAsync<T>(cancellationToken);
         }
         catch (JsonException)
         {
             throw new BadRequestException("The request body is not valid JSON for this endpoint.");
         }
-
-        return body ?? throw new BadRequestException("A JSON request body is required.");
     }
 }

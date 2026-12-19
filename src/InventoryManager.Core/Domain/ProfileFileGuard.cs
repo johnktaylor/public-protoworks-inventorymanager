@@ -8,7 +8,7 @@ namespace InventoryManager.Core.Domain;
 /// Hardens external profile file reads against symbolic links, reparse points,
 /// FIFOs, device nodes, and TOCTOU swaps between validation and open.
 /// </summary>
-internal static class ProfileFileGuard
+internal static partial class ProfileFileGuard
 {
     private const uint FileTypeDisk = 1;
     private const uint FileNameNormalized = 0x0;
@@ -269,9 +269,9 @@ internal static class ProfileFileGuard
                 $"'{safeFileName}' exceeds the {maxBytes} byte size limit.");
         }
 
-        using SafeFileHandle handle = OpenRegularFileHandle(filePath, safeFileName);
+        using SafeFileHandle handle = OpenRegularFileHandle(filePath, safeFileName, out int? unixFd);
 
-        VerifyOpenedHandle(handle, canonicalDirectory, safeFileName, preOpenUnixStat);
+        VerifyOpenedHandle(handle, unixFd, canonicalDirectory, safeFileName, preOpenUnixStat);
 
         long handleLength = RandomAccess.GetLength(handle);
         if (handleLength > maxBytes)
@@ -313,10 +313,14 @@ internal static class ProfileFileGuard
         return Encoding.UTF8.GetString(buffer, offset, totalRead - offset);
     }
 
-    private static SafeFileHandle OpenRegularFileHandle(string filePath, string safeFileName)
+    private static SafeFileHandle OpenRegularFileHandle(
+        string filePath,
+        string safeFileName,
+        out int? unixFd)
     {
         if (OperatingSystem.IsWindows())
         {
+            unixFd = null;
             return File.OpenHandle(
                 filePath,
                 FileMode.Open,
@@ -349,6 +353,7 @@ internal static class ProfileFileGuard
                     $"'{safeFileName}' is not an accessible regular file and cannot be loaded.");
             }
 
+            unixFd = fd;
             return new SafeFileHandle((nint)fd, ownsHandle: true);
         }
 
@@ -358,6 +363,7 @@ internal static class ProfileFileGuard
 
     private static void VerifyOpenedHandle(
         SafeFileHandle handle,
+        int? unixFd,
         string canonicalDirectory,
         string safeFileName,
         UnixFileInfo? preOpenUnixStat)
@@ -404,7 +410,13 @@ internal static class ProfileFileGuard
 
         if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
         {
-            if (!TryGetUnixFstat(handle, out UnixFileInfo openedStat))
+            if (unixFd is not int fd)
+            {
+                throw new InventoryRuleException(
+                    $"'{safeFileName}' could not be verified as a regular file.");
+            }
+
+            if (!TryGetUnixFstat(handle, fd, out UnixFileInfo openedStat))
             {
                 throw new InventoryRuleException(
                     $"'{safeFileName}' could not be verified as a regular file.");
@@ -424,7 +436,7 @@ internal static class ProfileFileGuard
                     $"'{safeFileName}' changed while being opened and cannot be loaded.");
             }
 
-            if (!TryGetUnixFinalPath(handle, out string finalPath))
+            if (!TryGetUnixFinalPath(handle, fd, out string finalPath))
             {
                 throw new InventoryRuleException(
                     $"'{safeFileName}' could not be verified inside the profiles directory.");
@@ -602,15 +614,15 @@ internal static class ProfileFileGuard
         return true;
     }
 
-    private static bool TryGetUnixFinalPath(SafeFileHandle handle, out string finalPath)
+    private static bool TryGetUnixFinalPath(SafeFileHandle handle, int fd, out string finalPath)
     {
         finalPath = string.Empty;
         bool addedRef = false;
 
         try
         {
+            // Keep the SafeFileHandle refcount > 0 so fd cannot be closed concurrently.
             handle.DangerousAddRef(ref addedRef);
-            int fd = handle.DangerousGetHandle().ToInt32();
 
             if (OperatingSystem.IsLinux())
             {
@@ -691,7 +703,7 @@ internal static class ProfileFileGuard
         }
     }
 
-    private static bool TryGetUnixFstat(SafeFileHandle handle, out UnixFileInfo info)
+    private static bool TryGetUnixFstat(SafeFileHandle handle, int fd, out UnixFileInfo info)
     {
         info = default;
         if (!TryGetUnixStatOffsets(out UnixStatOffsets offsets))
@@ -702,8 +714,8 @@ internal static class ProfileFileGuard
         bool addedRef = false;
         try
         {
+            // Keep the SafeFileHandle refcount > 0 so fd cannot be closed concurrently.
             handle.DangerousAddRef(ref addedRef);
-            int fd = handle.DangerousGetHandle().ToInt32();
             byte[] buffer = new byte[512];
             int result = UseMacInode64
                 ? FstatMacInode64(fd, buffer)
@@ -799,12 +811,12 @@ internal static class ProfileFileGuard
         public uint FileIndexLow;
     }
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern uint GetFileType(SafeFileHandle handle);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial uint GetFileType(SafeFileHandle handle);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetFileInformationByHandle(
+    private static partial bool GetFileInformationByHandle(
         SafeFileHandle handle,
         out ByHandleFileInformation information);
 
@@ -821,17 +833,17 @@ internal static class ProfileFileGuard
         [Out] StringBuilder longPath,
         uint bufferLength);
 
-    [DllImport("libc", EntryPoint = "open", SetLastError = true)]
-    private static extern int UnixOpen(string path, int flags);
+    [LibraryImport("libc", EntryPoint = "open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int UnixOpen(string path, int flags);
 
-    [DllImport("libc", EntryPoint = "readlink", SetLastError = true)]
-    private static extern nint UnixReadlink(string path, [Out] byte[] buffer, nuint bufferSize);
+    [LibraryImport("libc", EntryPoint = "readlink", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint UnixReadlink(string path, [Out] byte[] buffer, nuint bufferSize);
 
-    [DllImport("libc", EntryPoint = "fcntl", SetLastError = true)]
-    private static extern int FcntlMacX64(int fd, int cmd, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "fcntl", SetLastError = true)]
+    private static partial int FcntlMacX64(int fd, int cmd, [Out] byte[] buffer);
 
-    [DllImport("libc", EntryPoint = "fcntl", SetLastError = true)]
-    private static extern int FcntlMacArm64(
+    [LibraryImport("libc", EntryPoint = "fcntl", SetLastError = true)]
+    private static partial int FcntlMacArm64(
         int fd,
         int cmd,
         nint pad1,
@@ -842,15 +854,15 @@ internal static class ProfileFileGuard
         nint pad6,
         [Out] byte[] buffer);
 
-    [DllImport("libc", EntryPoint = "lstat", SetLastError = true)]
-    private static extern int Lstat(string path, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "lstat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Lstat(string path, [Out] byte[] buffer);
 
-    [DllImport("libc", EntryPoint = "lstat$INODE64", SetLastError = true)]
-    private static extern int LstatMacInode64(string path, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "lstat$INODE64", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int LstatMacInode64(string path, [Out] byte[] buffer);
 
-    [DllImport("libc", EntryPoint = "fstat", SetLastError = true)]
-    private static extern int Fstat(int fd, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "fstat", SetLastError = true)]
+    private static partial int Fstat(int fd, [Out] byte[] buffer);
 
-    [DllImport("libc", EntryPoint = "fstat$INODE64", SetLastError = true)]
-    private static extern int FstatMacInode64(int fd, [Out] byte[] buffer);
+    [LibraryImport("libc", EntryPoint = "fstat$INODE64", SetLastError = true)]
+    private static partial int FstatMacInode64(int fd, [Out] byte[] buffer);
 }

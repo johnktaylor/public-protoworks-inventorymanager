@@ -24,26 +24,31 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
         ITreeQueryService tree,
         NodeSummary summary,
         Action<Exception> onError,
-        CancellationToken treeCancellationToken = default,
-        IInventoryProfileCatalog? profileCatalog = null)
+        IInventoryProfileCatalog? profileCatalog = null,
+        CancellationToken cancellationToken = default)
     {
         _tree = tree;
         _onError = onError;
-        _treeCancellationToken = treeCancellationToken;
+        _treeCancellationToken = cancellationToken;
         _profileCatalog = profileCatalog;
 
         Id = summary.Id;
         Kind = summary.Kind;
-        _name = summary.Name;
-        _typeName = summary.TypeName;
-        _typeIconKey = summary.TypeIconKey;
-        _childCount = summary.ChildCount;
-        _parentContainerId = summary.ParentContainerId;
-        _isSystem = summary.IsSystem;
-        _quantity = summary.Quantity;
-        _expiryDate = summary.ExpiryDate;
-        _maintenanceDate = summary.MaintenanceDate;
-        _itemKind = summary.ItemKind;
+        Name = summary.Name;
+        TypeName = summary.TypeName;
+        TypeIconKey = summary.TypeIconKey;
+        ChildCount = summary.ChildCount;
+        TotalItemCount = summary.TotalItemCount;
+        TotalItemQuantity = summary.TotalItemQuantity;
+        ParentContainerId = summary.ParentContainerId;
+        IsSystem = summary.IsSystem;
+        Quantity = summary.Quantity;
+        ExpiryDate = summary.ExpiryDate;
+        MaintenanceDate = summary.MaintenanceDate;
+        ItemKind = summary.ItemKind;
+        VirtualGroupingMode = summary.VirtualGroupingMode;
+        ItemSortField = summary.ItemSortField;
+        ItemSortDirection = summary.ItemSortDirection;
 
         UpdatePlaceholder();
     }
@@ -52,47 +57,74 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
         ITreeQueryService tree,
         NodeDetails details,
         Action<Exception> onError,
-        CancellationToken treeCancellationToken = default,
-        IInventoryProfileCatalog? profileCatalog = null)
+        IInventoryProfileCatalog? profileCatalog = null,
+        CancellationToken cancellationToken = default)
     {
         _tree = tree;
         _onError = onError;
-        _treeCancellationToken = treeCancellationToken;
+        _treeCancellationToken = cancellationToken;
         _profileCatalog = profileCatalog;
 
         Id = details.Id;
         Kind = details.Kind;
-        _name = details.Name;
-        _typeName = details.TypeName;
-        _typeIconKey = details.TypeIconKey;
-        _childCount = details.ChildCount;
-        _parentContainerId = details.ParentContainerId;
-        _isSystem = details.IsSystem;
-        _quantity = details.Quantity;
-        _expiryDate = details.ExpiryDate;
-        _maintenanceDate = details.MaintenanceDate;
-        _itemKind = details.ItemKind;
+        Name = details.Name;
+        TypeName = details.TypeName;
+        TypeIconKey = details.TypeIconKey;
+        ChildCount = details.ChildCount;
+        TotalItemCount = details.TotalItemCount;
+        TotalItemQuantity = details.TotalItemQuantity;
+        ParentContainerId = details.ParentContainerId;
+        IsSystem = details.IsSystem;
+        Quantity = details.Quantity;
+        ExpiryDate = details.ExpiryDate;
+        MaintenanceDate = details.MaintenanceDate;
+        ItemKind = details.ItemKind;
+        VirtualGroupingMode = details.VirtualGroupingMode;
+        ItemSortField = details.ItemSortField;
+        ItemSortDirection = details.ItemSortDirection;
 
         UpdatePlaceholder();
+    }
+
+    internal InventoryNodeViewModel(
+        ITreeQueryService tree,
+        VirtualItemGroup group,
+        Action<Exception> onError,
+        IInventoryProfileCatalog? profileCatalog = null,
+        CancellationToken cancellationToken = default)
+    {
+        _tree = tree;
+        _onError = onError;
+        _treeCancellationToken = cancellationToken;
+        _profileCatalog = profileCatalog;
+
+        Id = Guid.NewGuid();
+        Kind = NodeKind.Item;
+        IsVirtualGroup = true;
+        VirtualGroupKey = group.GroupKey;
+        HasLoadedChildren = true;
+        ParentContainerId = group.ContainerId;
+
+        ApplyVirtualGroup(group);
     }
 
     private InventoryNodeViewModel(
         ITreeQueryService tree,
         Action<Exception> onError,
-        CancellationToken treeCancellationToken,
-        IInventoryProfileCatalog? profileCatalog)
+        IInventoryProfileCatalog? profileCatalog = null,
+        CancellationToken cancellationToken = default)
     {
         _tree = tree;
         _onError = onError;
-        _treeCancellationToken = treeCancellationToken;
+        _treeCancellationToken = cancellationToken;
         _profileCatalog = profileCatalog;
 
         Id = Guid.NewGuid();
         Kind = NodeKind.Item;
-        _name = string.Empty;
-        _typeName = string.Empty;
-        _hasLoadedChildren = true;
         IsPlaceholder = true;
+        Name = string.Empty;
+        TypeName = string.Empty;
+        HasLoadedChildren = true;
     }
 
     public Guid Id { get; }
@@ -109,16 +141,28 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
     /// </summary>
     public bool IsPlaceholder { get; }
 
+    /// <summary>
+    /// True for a transient virtual item group node inside a container.
+    /// </summary>
+    public bool IsVirtualGroup { get; }
+
+    public string? VirtualGroupKey { get; }
+
+    public VirtualItemGroup? VirtualGroup { get; private set; }
+
     public bool IsVisible => !IsPlaceholder;
 
     public bool HasPlaceholder => Children.Any(child => child.IsPlaceholder);
 
     public bool CanDrag =>
         !IsPlaceholder &&
-        (!IsContainer || ReservedContainers.IsOrdinary(Id));
+        (IsVirtualGroup
+            ? VirtualGroupKey is not null && ParentContainerId is not null
+            : !IsContainer || ReservedContainers.IsOrdinary(Id));
 
     public bool CanAcceptDrop =>
         !IsPlaceholder &&
+        !IsVirtualGroup &&
         IsContainer &&
         Id != ReservedContainers.RootId;
 
@@ -129,20 +173,36 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
     public InventoryNodeViewModel? ParentNode { get; internal set; }
 
     [ObservableProperty]
-    private Guid? _parentContainerId;
+    public partial Guid? ParentContainerId { get; set; }
 
     [ObservableProperty]
-    private bool _isDropTarget;
+    public partial bool IsDropTarget { get; set; }
 
     public string IconKey => NodeIconKey.Resolve(Kind, TypeName, Id, TypeIconKey, _profileCatalog);
 
+    public bool HasCustomPluralIcon =>
+        IsVirtualGroup &&
+        !string.IsNullOrWhiteSpace(IconKey) &&
+        (_profileCatalog ?? InventoryProfileCatalog.BuiltIn).TryGetIcon(IconKey, out ProfileIconDefinition? icon) &&
+        !string.IsNullOrWhiteSpace(icon.PluralPathData);
+
     public bool ShowChildCount => IsContainer && ChildCount > 0;
 
-    public string AccessibleName => IsContainer
-        ? $"{Name}, {TypeName}, {ChildCount} children"
-        : string.IsNullOrEmpty(DetailText)
-            ? $"{Name}, {TypeName}"
-            : $"{Name}, {TypeName}, {DetailText}";
+    public bool ShowGroupBadge => IsVirtualGroup;
+
+    public string GroupBadgeText => IsVirtualGroup ? $"{GroupMemberCount} items" : string.Empty;
+
+    public string AccessibleName => IsVirtualGroup
+        ? string.IsNullOrEmpty(DetailText)
+            ? $"{Name}, virtual group of {GroupMemberCount} items, {TypeName}"
+            : $"{Name}, virtual group of {GroupMemberCount} items, {TypeName}, {DetailText}"
+        : IsContainer
+            ? string.IsNullOrEmpty(DetailText)
+                ? $"{Name}, {TypeName}, {ChildCount} children"
+                : $"{Name}, {TypeName}, {ChildCount} children, {DetailText}"
+            : string.IsNullOrEmpty(DetailText)
+                ? $"{Name}, {TypeName}"
+                : $"{Name}, {TypeName}, {DetailText}";
 
     /// <summary>
     /// True for Note, List, and Attachment leaves. Their quantity and dates are
@@ -154,16 +214,29 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
     {
         get
         {
-            if (IsContainer || IsContentItem)
+            if (IsPlaceholder || IsContentItem)
             {
                 return string.Empty;
+            }
+
+            if (IsContainer)
+            {
+                if (TotalItemCount <= 0)
+                {
+                    return string.Empty;
+                }
+
+                string itemLabel = TotalItemCount == 1 ? "1 item" : $"{TotalItemCount} items";
+                return $"{itemLabel} · ×{TotalItemQuantity.ToString("0.###", CultureInfo.CurrentCulture)} total";
             }
 
             List<string> parts = [];
 
             if (Quantity is double quantity)
             {
-                parts.Add($"×{quantity.ToString("0.###", CultureInfo.CurrentCulture)}");
+                parts.Add(IsVirtualGroup
+                    ? $"×{quantity.ToString("0.###", CultureInfo.CurrentCulture)} total"
+                    : $"×{quantity.ToString("0.###", CultureInfo.CurrentCulture)}");
             }
 
             if (ExpiryDate is DateOnly expiry)
@@ -184,62 +257,94 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
-    private string _name;
+    public partial string Name { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
     [NotifyPropertyChangedFor(nameof(IconKey))]
-    private string _typeName;
+    [NotifyPropertyChangedFor(nameof(HasCustomPluralIcon))]
+    public partial string TypeName { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IconKey))]
-    private string? _typeIconKey;
+    [NotifyPropertyChangedFor(nameof(HasCustomPluralIcon))]
+    public partial string? TypeIconKey { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowChildCount))]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
-    private int _childCount;
-
-    [ObservableProperty]
-    private bool _isSystem;
+    public partial int ChildCount { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DetailText))]
     [NotifyPropertyChangedFor(nameof(HasDetail))]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
-    private double? _quantity;
+    public partial int TotalItemCount { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DetailText))]
     [NotifyPropertyChangedFor(nameof(HasDetail))]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
-    private DateOnly? _expiryDate;
+    public partial double TotalItemQuantity { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsSystem { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DetailText))]
     [NotifyPropertyChangedFor(nameof(HasDetail))]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
-    private DateOnly? _maintenanceDate;
+    public partial double? Quantity { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DetailText))]
+    [NotifyPropertyChangedFor(nameof(HasDetail))]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    public partial DateOnly? ExpiryDate { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DetailText))]
+    [NotifyPropertyChangedFor(nameof(HasDetail))]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    public partial DateOnly? MaintenanceDate { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DetailText))]
     [NotifyPropertyChangedFor(nameof(HasDetail))]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
     [NotifyPropertyChangedFor(nameof(IsContentItem))]
-    private ItemKind? _itemKind;
+    public partial ItemKind? ItemKind { get; set; }
 
     [ObservableProperty]
-    private bool _isExpanded;
+    public partial bool IsExpanded { get; set; }
 
     /// <summary>True only for a node that matched the active search, not its ancestors.</summary>
     [ObservableProperty]
-    private bool _isSearchMatch;
+    public partial bool IsSearchMatch { get; set; }
 
     [ObservableProperty]
-    private bool _hasLoadedChildren;
+    public partial bool HasLoadedChildren { get; set; }
 
     [ObservableProperty]
-    private bool _isLoadingChildren;
+    public partial VirtualGroupingMode VirtualGroupingMode { get; set; }
+
+    [ObservableProperty]
+    public partial bool EffectiveVirtualGroupingEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial ContainerItemSortField ItemSortField { get; set; }
+
+    [ObservableProperty]
+    public partial ContainerSortDirection ItemSortDirection { get; set; }
+
+    public ItemSortField EffectiveItemSortField { get; private set; }
+
+    public SortDirection EffectiveItemSortDirection { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GroupBadgeText))]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    public partial int GroupMemberCount { get; set; }
 
     partial void OnIsExpandedChanged(bool value)
     {
@@ -297,6 +402,11 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
     /// </summary>
     public async Task RefreshSummaryAsync(CancellationToken cancellationToken = default)
     {
+        if (IsVirtualGroup || IsPlaceholder)
+        {
+            return;
+        }
+
         CancellationToken token = cancellationToken.CanBeCanceled
             ? cancellationToken
             : _treeCancellationToken;
@@ -315,6 +425,11 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
     /// </summary>
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
+        if (IsVirtualGroup || IsPlaceholder)
+        {
+            return;
+        }
+
         CancellationToken token = cancellationToken.CanBeCanceled
             ? cancellationToken
             : _treeCancellationToken;
@@ -338,18 +453,23 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
 
     private async Task LoadChildrenCoreAsync(CancellationToken cancellationToken)
     {
-        IsLoadingChildren = true;
-
         try
         {
-            IReadOnlyList<NodeSummary> summaries = await _tree.GetChildrenAsync(Id, cancellationToken);
-            ApplyChildren(summaries);
+            ContainerChildrenView view = await _tree.GetContainerChildrenViewAsync(Id, cancellationToken);
+            VirtualGroupingMode = view.ContainerVirtualGroupingMode;
+            EffectiveVirtualGroupingEnabled = view.EffectiveVirtualGroupingEnabled;
+            ItemSortField = view.ContainerItemSortField;
+            ItemSortDirection = view.ContainerItemSortDirection;
+            EffectiveItemSortField = view.EffectiveItemSortField;
+            EffectiveItemSortDirection = view.EffectiveItemSortDirection;
+            ApplyChildrenView(view);
             HasLoadedChildren = true;
-            ChildCount = Children.Count(child => !child.IsPlaceholder);
+            ChildCount = view.Containers.Count + view.Items.Count;
+            TotalItemCount = view.TotalItemCount;
+            TotalItemQuantity = view.TotalItemQuantity;
         }
         finally
         {
-            IsLoadingChildren = false;
             _loadTask = null;
         }
     }
@@ -370,31 +490,123 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
         }
     }
 
-    private void ApplyChildren(IReadOnlyList<NodeSummary> summaries)
+    private void ApplyChildrenView(ContainerChildrenView view)
     {
         RemovePlaceholders();
 
-        Dictionary<Guid, InventoryNodeViewModel> existing = Children.ToDictionary(child => child.Id);
-        List<InventoryNodeViewModel> desired = [];
+        Dictionary<Guid, InventoryNodeViewModel> existingNodes = [];
+        Dictionary<string, InventoryNodeViewModel> existingGroups = new(StringComparer.Ordinal);
 
-        foreach (NodeSummary summary in summaries)
+        foreach (InventoryNodeViewModel child in Children)
         {
-            if (existing.TryGetValue(summary.Id, out InventoryNodeViewModel? node))
+            if (child.IsVirtualGroup && child.VirtualGroupKey is not null)
             {
-                node.ApplySummary(summary);
-                desired.Add(node);
+                existingGroups[child.VirtualGroupKey] = child;
             }
-            else
+            else if (!child.IsPlaceholder)
             {
-                desired.Add(new InventoryNodeViewModel(
-                    _tree,
-                    summary,
-                    _onError,
-                    _treeCancellationToken,
-                    _profileCatalog));
+                existingNodes[child.Id] = child;
             }
         }
 
+        List<InventoryNodeViewModel> desired = [];
+
+        foreach (NodeSummary summary in view.Containers)
+        {
+            desired.Add(ReuseOrCreate(summary, existingNodes));
+        }
+
+        List<TreeItemEntry> itemEntries = new(view.UngroupedItems.Count + view.VirtualGroups.Count);
+        foreach (NodeSummary item in view.UngroupedItems)
+        {
+            itemEntries.Add(new TreeItemEntry(SortableItemKey.FromItem(item), item, null));
+        }
+
+        foreach (VirtualItemGroup group in view.VirtualGroups)
+        {
+            itemEntries.Add(new TreeItemEntry(SortableItemKey.FromGroup(group), null, group));
+        }
+
+        itemEntries.Sort((left, right) => ContainerItemSorter.Compare(
+            left.SortKey,
+            right.SortKey,
+            view.EffectiveItemSortField,
+            view.EffectiveItemSortDirection));
+
+        foreach (TreeItemEntry entry in itemEntries)
+        {
+            if (entry.Group is { } group)
+            {
+                if (existingGroups.TryGetValue(group.GroupKey, out InventoryNodeViewModel? existingGroup))
+                {
+                    existingGroup.ApplyVirtualGroup(group);
+                    desired.Add(existingGroup);
+                }
+                else
+                {
+                    desired.Add(new InventoryNodeViewModel(
+                        _tree,
+                        group,
+                        _onError,
+                        _profileCatalog,
+                        _treeCancellationToken));
+                }
+            }
+            else if (entry.Item is { } item)
+            {
+                desired.Add(ReuseOrCreate(item, existingNodes));
+            }
+        }
+
+        MergeChildren(desired);
+    }
+
+    private void ApplyVirtualGroup(VirtualItemGroup group)
+    {
+        VirtualGroup = group;
+        Name = group.Name;
+        TypeName = group.TypeName;
+        TypeIconKey = group.TypeIconKey;
+        ParentContainerId = group.ContainerId;
+        Quantity = group.TotalQuantity;
+        ExpiryDate = group.ExpiryDate;
+        MaintenanceDate = group.MaintenanceDate;
+        ItemKind = group.ItemKind;
+        GroupMemberCount = group.Members.Count;
+
+        Dictionary<Guid, InventoryNodeViewModel> existingMembers = Children
+            .Where(child => !child.IsPlaceholder)
+            .ToDictionary(child => child.Id);
+        List<InventoryNodeViewModel> desiredMembers = new(group.Members.Count);
+
+        foreach (NodeSummary member in group.Members)
+        {
+            desiredMembers.Add(ReuseOrCreate(member, existingMembers));
+        }
+
+        MergeChildren(desiredMembers);
+    }
+
+    private InventoryNodeViewModel ReuseOrCreate(
+        NodeSummary summary,
+        Dictionary<Guid, InventoryNodeViewModel> existing)
+    {
+        if (existing.TryGetValue(summary.Id, out InventoryNodeViewModel? node))
+        {
+            node.ApplySummary(summary);
+            return node;
+        }
+
+        return new InventoryNodeViewModel(
+            _tree,
+            summary,
+            _onError,
+            _profileCatalog,
+            _treeCancellationToken);
+    }
+
+    private void MergeChildren(List<InventoryNodeViewModel> desired)
+    {
         for (int index = Children.Count - 1; index >= 0; index--)
         {
             if (!desired.Contains(Children[index]))
@@ -429,6 +641,11 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
         }
     }
 
+    private readonly record struct TreeItemEntry(
+        SortableItemKey SortKey,
+        NodeSummary? Item,
+        VirtualItemGroup? Group);
+
     private void UpdatePlaceholder()
     {
         if (IsPlaceholder)
@@ -440,7 +657,7 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
 
         if (shouldShow && !HasPlaceholder)
         {
-            InventoryNodeViewModel placeholder = new(_tree, _onError, _treeCancellationToken, _profileCatalog)
+            InventoryNodeViewModel placeholder = new(_tree, _onError, _profileCatalog, _treeCancellationToken)
             {
                 ParentNode = this,
             };
@@ -470,12 +687,17 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
         TypeName = summary.TypeName;
         TypeIconKey = summary.TypeIconKey;
         ChildCount = summary.ChildCount;
+        TotalItemCount = summary.TotalItemCount;
+        TotalItemQuantity = summary.TotalItemQuantity;
         ParentContainerId = summary.ParentContainerId;
         IsSystem = summary.IsSystem;
         Quantity = summary.Quantity;
         ExpiryDate = summary.ExpiryDate;
         MaintenanceDate = summary.MaintenanceDate;
         ItemKind = summary.ItemKind;
+        VirtualGroupingMode = summary.VirtualGroupingMode;
+        ItemSortField = summary.ItemSortField;
+        ItemSortDirection = summary.ItemSortDirection;
     }
 
     private void ApplyDetails(NodeDetails details)
@@ -485,10 +707,15 @@ public sealed partial class InventoryNodeViewModel : ObservableObject
         TypeIconKey = details.TypeIconKey;
         IsSystem = details.IsSystem;
         ChildCount = details.ChildCount;
+        TotalItemCount = details.TotalItemCount;
+        TotalItemQuantity = details.TotalItemQuantity;
         ParentContainerId = details.ParentContainerId;
         Quantity = details.Quantity;
         ExpiryDate = details.ExpiryDate;
         MaintenanceDate = details.MaintenanceDate;
         ItemKind = details.ItemKind;
+        VirtualGroupingMode = details.VirtualGroupingMode;
+        ItemSortField = details.ItemSortField;
+        ItemSortDirection = details.ItemSortDirection;
     }
 }

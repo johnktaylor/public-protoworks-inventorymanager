@@ -1,0 +1,330 @@
+{
+  "key": "small-retailer",
+  "name": "Small Retailer & Online Seller Storeroom",
+  "description": "Retail shop merchandise, eBay and online marketplace listings, pre-owned and graded resale stock, bundles, customer returns, packing materials, shipping labels, POS supplies, and display fixtures.",
+  "displayOrder": 15,
+  "itemTypes": [
+    {
+      "name": "Retail Merchandise Stock",
+      "kind": "Equipment",
+      "displayOrder": 1600,
+      "iconKey": "price-tag",
+      "fields": [
+        { "name": "SKU", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Barcode (EAN / UPC)", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Variant (size / colour)", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Supplier or wholesaler", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Unit cost", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Retail price", "fieldType": "Number", "displayOrder": 6 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Online Marketplace Listings",
+      "kind": "Equipment",
+      "displayOrder": 1601,
+      "iconKey": "online-listing",
+      "fields": [
+        { "name": "SKU", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Marketplace", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. eBay, Etsy, Amazon, Shopify, Vinted" },
+        { "name": "Listing ID or item number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Listing status", "fieldType": "String", "displayOrder": 3, "helpText": "Draft, listed, reserved, or ended" },
+        { "name": "Condition grade", "fieldType": "String", "displayOrder": 4, "helpText": "New, open box, used - very good, or for parts" },
+        { "name": "Purchase cost", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Listing price", "fieldType": "Number", "displayOrder": 6 },
+        { "name": "Packed weight (g)", "fieldType": "Number", "displayOrder": 7 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 8 }
+      ]
+    },
+    {
+      "name": "Pre-Owned, Vintage and Graded Stock",
+      "kind": "Equipment",
+      "displayOrder": 1602,
+      "iconKey": "graded-item",
+      "fields": [
+        { "name": "SKU", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand, maker or era", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial or model number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Condition grade", "fieldType": "String", "displayOrder": 3, "helpText": "Mint, excellent, good, fair, or spares/repair" },
+        { "name": "Source or lot reference", "fieldType": "String", "displayOrder": 4 },
+        { "name": "Tested status", "fieldType": "String", "displayOrder": 5, "helpText": "Untested, tested working, refurbished, or faulty" },
+        { "name": "Acquisition cost", "fieldType": "Number", "displayOrder": 6 },
+        { "name": "Target sale price", "fieldType": "Number", "displayOrder": 7 },
+        { "name": "Flaws and accessories", "fieldType": "Text", "displayOrder": 8 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 9 }
+      ]
+    },
+    {
+      "name": "Bundles, Multi-Packs and Job Lots",
+      "kind": "Equipment",
+      "displayOrder": 1603,
+      "iconKey": "bundle-lot",
+      "fields": [
+        { "name": "SKU or lot ID", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Marketplace or channel", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Included items summary", "fieldType": "Text", "displayOrder": 2 },
+        { "name": "Unit or piece count", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Lot cost", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Target price", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 6 }
+      ]
+    },
+    {
+      "name": "Seasonal and Promotional Merchandise",
+      "kind": "Equipment",
+      "displayOrder": 1604,
+      "iconKey": "promo-badge",
+      "fields": [
+        { "name": "SKU", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Barcode (EAN / UPC)", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Season or campaign", "fieldType": "String", "displayOrder": 2, "helpText": "e.g. Winter, Back to School, Clearance" },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Unit cost", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Promo or clearance price", "fieldType": "Number", "displayOrder": 5 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 6 }
+      ]
+    },
+    {
+      "name": "Sold Orders Awaiting Dispatch",
+      "kind": "Equipment",
+      "displayOrder": 1605,
+      "iconKey": "order-parcel",
+      "fields": [
+        { "name": "Order number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Marketplace or channel", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Buyer name or handle", "fieldType": "String", "displayOrder": 2 },
+        { "name": "SKU or item summary", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Dispatch deadline", "fieldType": "String", "displayOrder": 4, "helpText": "YYYY-MM-DD" },
+        { "name": "Courier service", "fieldType": "String", "displayOrder": 5 },
+        { "name": "Tracking number", "fieldType": "String", "displayOrder": 6 },
+        { "name": "Packed weight (g)", "fieldType": "Number", "displayOrder": 7 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 8 }
+      ]
+    },
+    {
+      "name": "Customer Returns and Faulty Stock",
+      "kind": "Equipment",
+      "displayOrder": 1606,
+      "iconKey": "return-arrow",
+      "fields": [
+        { "name": "Order or RMA number", "fieldType": "String", "displayOrder": 0 },
+        { "name": "SKU", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Marketplace or channel", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Return reason", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Inspection outcome", "fieldType": "String", "displayOrder": 4, "helpText": "Restock, grade down, repair, supplier claim, or write-off" },
+        { "name": "Received date", "fieldType": "String", "displayOrder": 5, "helpText": "YYYY-MM-DD" },
+        { "name": "Refund amount", "fieldType": "Number", "displayOrder": 6 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 7 }
+      ]
+    },
+    {
+      "name": "Sample, Display and Tester Units",
+      "kind": "Equipment",
+      "displayOrder": 1607,
+      "iconKey": "display-stand",
+      "fields": [
+        { "name": "SKU", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Display location", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Condition", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Mailers, Cartons and Packing Supplies",
+      "kind": "Equipment",
+      "displayOrder": 1608,
+      "iconKey": "mailer-envelope",
+      "fields": [
+        { "name": "Supply type", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. Royal Mail PiP box, poly mailer, bubble wrap, void fill" },
+        { "name": "Internal dimensions", "fieldType": "String", "displayOrder": 1, "helpText": "L x W x H (mm)" },
+        { "name": "Postal size class", "fieldType": "String", "displayOrder": 2, "helpText": "e.g. Large Letter, Small Parcel, Medium Parcel" },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Unit cost", "fieldType": "Number", "displayOrder": 4 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 5 }
+      ]
+    },
+    {
+      "name": "Shipping Labels, Barcode Stickers and Price Tags",
+      "kind": "Equipment",
+      "displayOrder": 1609,
+      "iconKey": "barcode-tag",
+      "fields": [
+        { "name": "Label or tag type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Label dimensions", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. 100x150 mm, 50x25 mm, 80 mm roll" },
+        { "name": "Printer or gun compatibility", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Retail Bags, Tissue and Gift Wrapping",
+      "kind": "Equipment",
+      "displayOrder": 1610,
+      "iconKey": "shopping-bag",
+      "fields": [
+        { "name": "Supply type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Size and colour", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Unit cost", "fieldType": "Number", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "POS Hardware, Scales and Label Printers",
+      "kind": "Equipment",
+      "displayOrder": 1611,
+      "iconKey": "label-printer",
+      "fields": [
+        { "name": "Equipment type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Brand and model", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Serial number", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Supplier or warranty ref", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    },
+    {
+      "name": "Shop Fixtures, Signage and Display Hardware",
+      "kind": "Equipment",
+      "displayOrder": 1612,
+      "iconKey": "shop-signage",
+      "fields": [
+        { "name": "Fixture type", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Dimensions or fit", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Finish or colour", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Supplier", "fieldType": "String", "displayOrder": 3 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 4 }
+      ]
+    }
+  ],
+  "containerTypes": [
+    {
+      "name": "Shop Floor Display or Gondola",
+      "displayOrder": 1600,
+      "iconKey": "store-shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Aisle or section", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Glass Counter or Lockable Display Case",
+      "displayOrder": 1601,
+      "iconKey": "display-case",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Lock or key ref", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "SKU Picking Bin or Location Bay",
+      "displayOrder": 1602,
+      "iconKey": "sku-bin",
+      "fields": [
+        { "name": "Location code", "fieldType": "String", "displayOrder": 0, "helpText": "e.g. A1-B3, Bay 04" },
+        { "name": "SKU range or category", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Listing Prep and Photography Station",
+      "displayOrder": 1603,
+      "iconKey": "photo-station",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Queue stage", "fieldType": "String", "displayOrder": 1, "helpText": "e.g. Clean/test, photograph, draft listing" },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Packing Bench and Dispatch Station",
+      "displayOrder": 1604,
+      "iconKey": "packing-bench",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Default courier", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Collection or drop-off time", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Courier Outbound Tote or Mail Sack",
+      "displayOrder": 1605,
+      "iconKey": "mail-sack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Courier or postal service", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Manifest or pickup ref", "fieldType": "String", "displayOrder": 2 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 3 }
+      ]
+    },
+    {
+      "name": "Returns Quarantine and Inspection Bin",
+      "displayOrder": 1606,
+      "iconKey": "return-arrow",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Review frequency", "fieldType": "String", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Box",
+      "displayOrder": 2,
+      "iconKey": "box",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Internal volume (l)", "fieldType": "Number", "displayOrder": 1 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 2 }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "displayOrder": 4,
+      "iconKey": "shelf",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Bin or Tote",
+      "displayOrder": 5,
+      "iconKey": "storage-bin",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "displayOrder": 8,
+      "iconKey": "drawer",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Rack",
+      "displayOrder": 10,
+      "iconKey": "rack",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    },
+    {
+      "name": "Storage Room or Zone",
+      "displayOrder": 16,
+      "iconKey": "room",
+      "fields": [
+        { "name": "Label", "fieldType": "String", "displayOrder": 0 },
+        { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
+      ]
+    }
+  ]
+}

@@ -24,17 +24,25 @@ public sealed class TestApp : IAsyncDisposable
         FakeDatabaseChangeMonitor changes,
         IAppUserService? appUsers,
         InventoryWebServer? webServer,
-        IDatabaseProfileService? profileService)
+        IDatabaseProfileService? profileService,
+        IVirtualGroupingService? virtualGrouping,
+        IItemSortService? itemSort,
+        IDatabaseBackupService? backupService,
+        IInventoryProfileCatalog? profileCatalog)
     {
         AppUsers = appUsers;
         WebServer = webServer;
         ProfileService = profileService;
+        VirtualGrouping = virtualGrouping ?? database.VirtualGrouping;
+        ItemSort = itemSort ?? database.ItemSort;
         Database = database;
         Workspace = workspace;
         Dialogs = new FakeDialogService();
         Confirmations = new FakeConfirmationService();
         Files = new FakeFilePickerService();
         ReportExporter = new FakeReportPdfExporter();
+        FakeBackupService = new FakeDatabaseBackupService();
+        BackupService = backupService ?? FakeBackupService;
         ExportService = new FakeExportService();
         ImportService = new FakeImportService();
         ThemeService = themeService;
@@ -62,7 +70,11 @@ public sealed class TestApp : IAsyncDisposable
             new ApplicationInfo("Inventory Manager", AppVersion, "Protoworks"),
             appUsers,
             webServer,
-            profileService);
+            profileService,
+            profileCatalog: profileCatalog,
+            virtualGrouping: VirtualGrouping,
+            itemSort: ItemSort,
+            backupService: BackupService);
     }
 
     public IAppUserService? AppUsers { get; }
@@ -70,6 +82,10 @@ public sealed class TestApp : IAsyncDisposable
     public InventoryWebServer? WebServer { get; }
 
     public IDatabaseProfileService? ProfileService { get; }
+
+    public IVirtualGroupingService VirtualGrouping { get; }
+
+    public IItemSortService ItemSort { get; }
 
     public TestDatabase Database { get; }
 
@@ -82,6 +98,10 @@ public sealed class TestApp : IAsyncDisposable
     public FakeFilePickerService Files { get; }
 
     public FakeReportPdfExporter ReportExporter { get; }
+
+    public FakeDatabaseBackupService FakeBackupService { get; }
+
+    public IDatabaseBackupService BackupService { get; }
 
     public FakeExportService ExportService { get; }
 
@@ -109,7 +129,11 @@ public sealed class TestApp : IAsyncDisposable
         FakeDatabaseChangeMonitor? changes = null,
         IAppUserService? appUsers = null,
         InventoryWebServer? webServer = null,
-        IDatabaseProfileService? profileService = null)
+        IDatabaseProfileService? profileService = null,
+        IVirtualGroupingService? virtualGrouping = null,
+        IItemSortService? itemSort = null,
+        IDatabaseBackupService? backupService = null,
+        IInventoryProfileCatalog? profileCatalog = null)
     {
         TestWorkspace workspace = new(
             database.Workspace,
@@ -124,7 +148,11 @@ public sealed class TestApp : IAsyncDisposable
             changes ?? new FakeDatabaseChangeMonitor(),
             appUsers,
             webServer,
-            profileService ?? database.Profiles);
+            profileService ?? database.Profiles,
+            virtualGrouping ?? database.VirtualGrouping,
+            itemSort ?? database.ItemSort,
+            backupService,
+            profileCatalog);
     }
 
     public static async Task<TestApp> CreateAsync(
@@ -136,7 +164,11 @@ public sealed class TestApp : IAsyncDisposable
         FakeDatabaseChangeMonitor? changes = null,
         IAppUserService? appUsers = null,
         InventoryWebServer? webServer = null,
-        IDatabaseProfileService? profileService = null)
+        IDatabaseProfileService? profileService = null,
+        IVirtualGroupingService? virtualGrouping = null,
+        IItemSortService? itemSort = null,
+        IDatabaseBackupService? backupService = null,
+        IInventoryProfileCatalog? profileCatalog = null)
     {
         TestDatabase database = await TestDatabase.CreateAsync(clock);
         return Create(
@@ -148,7 +180,11 @@ public sealed class TestApp : IAsyncDisposable
             changes,
             appUsers,
             webServer,
-            profileService);
+            profileService,
+            virtualGrouping,
+            itemSort,
+            backupService,
+            profileCatalog);
     }
 
     public async Task InitializeAsync() => await ViewModel.InitializeAsync();
@@ -178,7 +214,7 @@ public sealed class TestApp : IAsyncDisposable
                 continue;
             }
 
-            if (node.Id == nodeId)
+            if (!node.IsVirtualGroup && node.Id == nodeId)
             {
                 return node;
             }

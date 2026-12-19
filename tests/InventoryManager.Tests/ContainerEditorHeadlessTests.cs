@@ -51,12 +51,33 @@ public sealed class ContainerEditorHeadlessTests
     }
 
     [AvaloniaFact]
-    public Task AddAttachmentButton_IsDisabledAtTheAttachmentCap()
+    public async Task AddAttachmentButton_IsDisabledAtTheAttachmentCap()
     {
         // Container attachments are now ordinary child items, so the container
-        // editor no longer owns an attachment cap. The cap is enforced by the
-        // attachment service and covered by ContainerAttachmentTests.
-        return Task.CompletedTask;
+        // editor no longer owns an attachment button or cap. The cap is enforced
+        // by the attachment service and covered by ContainerAttachmentTests.
+        await using TestDatabase database = await TestDatabase.CreateAsync();
+        Guid containerId = await database.AddContainerAsync(
+            "Container without attachment button",
+            ReservedContainers.MainId);
+        ContainerEditorViewModel editor = await CreateEditorAsync(database, containerId);
+
+        ContainerEditorWindow window = new() { DataContext = editor };
+        window.Show();
+        window.UpdateLayout();
+
+        try
+        {
+            Button[] buttons = window.GetVisualDescendants().OfType<Button>().ToArray();
+            Assert.DoesNotContain(
+                buttons,
+                button => (AutomationProperties.GetName(button) ?? button.Content?.ToString() ?? string.Empty)
+                    .Contains("attachment", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

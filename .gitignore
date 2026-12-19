@@ -11,6 +11,7 @@ obj/
 *.sqlite3
 *.bak-*
 TestResults/
+.sonarqube/
 
 # Web client (src/InventoryManager.Server/Web)
 node_modules/

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using InventoryManager.Core.Domain;
 using InventoryManager.Core.Models;
+using InventoryManager.Tests.Support;
 using Xunit;
 
 namespace InventoryManager.Tests;
@@ -19,7 +20,7 @@ public sealed class InventoryProfileCatalogTests : IDisposable
         $"profiles-{Guid.NewGuid():N}");
 
     [Fact]
-    public void BuiltInCatalog_LoadsAllSixteenProfilesInDisplayOrderWithDescriptionsAndTypes()
+    public void BuiltInCatalog_LoadsAllTwentyProfilesInDisplayOrderWithDescriptionsAndTypes()
     {
         InventoryProfileCatalog catalog = InventoryProfileCatalog.BuiltIn;
 
@@ -40,17 +41,21 @@ public sealed class InventoryProfileCatalogTests : IDisposable
                 "videography-photography",
                 "pest-control",
                 "product-reviewers",
+                "small-retailer",
+                "home-small-office",
+                "tailors-seamstresses",
+                "drones-uavs-submersibles",
                 "emergency-preparation",
             ],
             catalog.Profiles.Select(profile => profile.Key).ToArray());
 
         Assert.Equal(
-            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
             catalog.Profiles.Select(profile => profile.DisplayOrder).ToArray());
-        Assert.Equal(214, catalog.ItemTypes.Count);
-        Assert.Equal(122, catalog.ContainerTypes.Count);
-        Assert.Equal(217, BuiltInTypes.ItemTypes.Count);
-        Assert.Equal(122, BuiltInTypes.ContainerTypes.Count);
+        Assert.Equal(269, catalog.ItemTypes.Count);
+        Assert.Equal(150, catalog.ContainerTypes.Count);
+        Assert.Equal(272, BuiltInTypes.ItemTypes.Count);
+        Assert.Equal(150, BuiltInTypes.ContainerTypes.Count);
         Assert.Empty(catalog.LoadWarnings);
 
         foreach (InventoryProfileSummary profile in catalog.Profiles)
@@ -85,6 +90,16 @@ public sealed class InventoryProfileCatalogTests : IDisposable
         Assert.Equal(13, emergencyItems.Count(type => type.Kind == ItemKind.Food));
         Assert.Equal(11, emergencyItems.Count(type => type.Kind == ItemKind.Equipment));
         Assert.Equal(19, emergencyContainers.Count);
+
+        string[] emergencyIconKeys = emergencyItems
+            .Select(type => type.IconKey)
+            .Concat(emergencyContainers.Select(type => type.IconKey))
+            .ToArray()!;
+        Assert.Equal(43, emergencyIconKeys.Length);
+        Assert.All(emergencyIconKeys, iconKey => Assert.False(string.IsNullOrWhiteSpace(iconKey)));
+        Assert.Equal(
+            emergencyIconKeys.Length,
+            emergencyIconKeys.Distinct(StringComparer.Ordinal).Count());
 
         ProfileContainerTypeDefinition household = Assert.Single(
             emergencyContainers,
@@ -137,6 +152,10 @@ public sealed class InventoryProfileCatalogTests : IDisposable
         Assert.Contains("automotive-mechanics", drawer.ProfileKeys);
         Assert.Contains("machinists-precision-engineering", drawer.ProfileKeys);
         Assert.Contains("product-reviewers", drawer.ProfileKeys);
+        Assert.Contains("small-retailer", drawer.ProfileKeys);
+        Assert.Contains("home-small-office", drawer.ProfileKeys);
+        Assert.Contains("tailors-seamstresses", drawer.ProfileKeys);
+        Assert.Contains("drones-uavs-submersibles", drawer.ProfileKeys);
 
         ProfileContainerTypeDefinition box = Assert.Single(catalog.ContainerTypes, type => type.Name == "Box");
         Assert.Contains("emergency-preparation", box.ProfileKeys);
@@ -147,6 +166,10 @@ public sealed class InventoryProfileCatalogTests : IDisposable
         Assert.Contains("pest-control", box.ProfileKeys);
         Assert.Contains("videography-photography", box.ProfileKeys);
         Assert.Contains("product-reviewers", box.ProfileKeys);
+        Assert.Contains("small-retailer", box.ProfileKeys);
+        Assert.Contains("home-small-office", box.ProfileKeys);
+        Assert.Contains("tailors-seamstresses", box.ProfileKeys);
+        Assert.Contains("drones-uavs-submersibles", box.ProfileKeys);
 
         ProfileContainerTypeDefinition shelf = Assert.Single(catalog.ContainerTypes, type => type.Name == "Shelf");
         Assert.Contains("emergency-preparation", shelf.ProfileKeys);
@@ -157,6 +180,37 @@ public sealed class InventoryProfileCatalogTests : IDisposable
         Assert.Contains("pest-control", shelf.ProfileKeys);
         Assert.Contains("videography-photography", shelf.ProfileKeys);
         Assert.Contains("product-reviewers", shelf.ProfileKeys);
+        Assert.Contains("small-retailer", shelf.ProfileKeys);
+        Assert.Contains("home-small-office", shelf.ProfileKeys);
+        Assert.Contains("tailors-seamstresses", shelf.ProfileKeys);
+        Assert.Contains("drones-uavs-submersibles", shelf.ProfileKeys);
+
+        ProfileContainerTypeDefinition binOrTote = Assert.Single(catalog.ContainerTypes, type => type.Name == "Bin or Tote");
+        Assert.Contains("small-retailer", binOrTote.ProfileKeys);
+        Assert.Contains("home-small-office", binOrTote.ProfileKeys);
+        Assert.Contains("tailors-seamstresses", binOrTote.ProfileKeys);
+        Assert.Contains("drones-uavs-submersibles", binOrTote.ProfileKeys);
+
+        ProfileContainerTypeDefinition cabinet = Assert.Single(
+            catalog.ContainerTypes,
+            type => type.Name == "Cabinet or Cupboard");
+        Assert.Contains("home-small-office", cabinet.ProfileKeys);
+        Assert.Contains("tailors-seamstresses", cabinet.ProfileKeys);
+        Assert.Contains("drones-uavs-submersibles", cabinet.ProfileKeys);
+
+        ProfileContainerTypeDefinition rack = Assert.Single(catalog.ContainerTypes, type => type.Name == "Rack");
+        Assert.Contains("small-retailer", rack.ProfileKeys);
+        Assert.Contains("home-small-office", rack.ProfileKeys);
+        Assert.Contains("tailors-seamstresses", rack.ProfileKeys);
+        Assert.Contains("drones-uavs-submersibles", rack.ProfileKeys);
+
+        ProfileContainerTypeDefinition storageRoom = Assert.Single(
+            catalog.ContainerTypes,
+            type => type.Name == "Storage Room or Zone");
+        Assert.Contains("small-retailer", storageRoom.ProfileKeys);
+        Assert.Contains("home-small-office", storageRoom.ProfileKeys);
+        Assert.Contains("tailors-seamstresses", storageRoom.ProfileKeys);
+        Assert.Contains("drones-uavs-submersibles", storageRoom.ProfileKeys);
 
         ProfileContainerTypeDefinition workbench = Assert.Single(catalog.ContainerTypes, type => type.Name == "Workbench");
         Assert.Equal(
@@ -627,9 +681,630 @@ public sealed class InventoryProfileCatalogTests : IDisposable
     }
 
     [Fact]
+    public void SmallRetailerProfile_LoadsAllThirteenItemTypesThirteenContainersAndNineteenCustomIcons()
+    {
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.BuiltIn;
+
+        InventoryProfileSummary profile = Assert.Single(
+            catalog.Profiles,
+            summary => summary.Key == "small-retailer");
+        Assert.Equal("Small Retailer & Online Seller Storeroom", profile.Name);
+        Assert.Equal(15, profile.DisplayOrder);
+        Assert.True(profile.IsBuiltIn);
+        Assert.False(string.IsNullOrWhiteSpace(profile.Description));
+
+        List<ProfileItemTypeDefinition> itemTypes = catalog.ItemTypes
+            .Where(type => type.ProfileKeys.Contains("small-retailer", StringComparer.Ordinal))
+            .OrderBy(type => type.DisplayOrder)
+            .ToList();
+        List<ProfileContainerTypeDefinition> containerTypes = catalog.ContainerTypes
+            .Where(type => type.ProfileKeys.Contains("small-retailer", StringComparer.Ordinal))
+            .OrderBy(type => type.DisplayOrder)
+            .ToList();
+
+        Assert.Equal(13, itemTypes.Count);
+        Assert.Equal(Enumerable.Range(1600, 13).ToArray(), itemTypes.Select(type => type.DisplayOrder).ToArray());
+        Assert.All(itemTypes, type =>
+        {
+            Assert.Equal(ItemKind.Equipment, type.Kind);
+            Assert.True(type.IsBuiltIn);
+            Assert.Equal(StableIds.Create("item-type", type.Name), type.Id);
+            Assert.Equal(["small-retailer"], type.ProfileKeys);
+        });
+
+        Assert.Equal(
+            [
+                ("Retail Merchandise Stock", "price-tag"),
+                ("Online Marketplace Listings", "online-listing"),
+                ("Pre-Owned, Vintage and Graded Stock", "graded-item"),
+                ("Bundles, Multi-Packs and Job Lots", "bundle-lot"),
+                ("Seasonal and Promotional Merchandise", "promo-badge"),
+                ("Sold Orders Awaiting Dispatch", "order-parcel"),
+                ("Customer Returns and Faulty Stock", "return-arrow"),
+                ("Sample, Display and Tester Units", "display-stand"),
+                ("Mailers, Cartons and Packing Supplies", "mailer-envelope"),
+                ("Shipping Labels, Barcode Stickers and Price Tags", "barcode-tag"),
+                ("Retail Bags, Tissue and Gift Wrapping", "shopping-bag"),
+                ("POS Hardware, Scales and Label Printers", "label-printer"),
+                ("Shop Fixtures, Signage and Display Hardware", "shop-signage"),
+            ],
+            itemTypes.Select(type => (type.Name, type.IconKey!)).ToArray());
+
+        ProfileItemTypeDefinition merchandise = Assert.Single(itemTypes, type => type.Name == "Retail Merchandise Stock");
+        Assert.Contains(merchandise.Fields, field => field.Name == "SKU" && field.FieldType == FieldType.String);
+        Assert.Contains(merchandise.Fields, field => field.Name == "Barcode (EAN / UPC)" && field.FieldType == FieldType.String);
+        Assert.Contains(merchandise.Fields, field => field.Name == "Unit cost" && field.FieldType == FieldType.Number);
+        Assert.Contains(merchandise.Fields, field => field.Name == "Retail price" && field.FieldType == FieldType.Number);
+
+        ProfileItemTypeDefinition listings = Assert.Single(itemTypes, type => type.Name == "Online Marketplace Listings");
+        Assert.Contains(listings.Fields, field => field.Name == "Marketplace" && field.FieldType == FieldType.String);
+        Assert.Contains(listings.Fields, field => field.Name == "Listing ID or item number" && field.FieldType == FieldType.String);
+        Assert.Contains(listings.Fields, field => field.Name == "Listing price" && field.FieldType == FieldType.Number);
+        Assert.Contains(listings.Fields, field => field.Name == "Packed weight (g)" && field.FieldType == FieldType.Number);
+
+        ProfileItemTypeDefinition orders = Assert.Single(itemTypes, type => type.Name == "Sold Orders Awaiting Dispatch");
+        Assert.Contains(orders.Fields, field => field.Name == "Order number" && field.FieldType == FieldType.String);
+        Assert.Contains(orders.Fields, field => field.Name == "Dispatch deadline" && field.FieldType == FieldType.String);
+        Assert.Contains(orders.Fields, field => field.Name == "Tracking number" && field.FieldType == FieldType.String);
+
+        Assert.Equal(13, containerTypes.Count);
+
+        (string Name, int DisplayOrder, string IconKey)[] dedicatedContainers =
+        [
+            ("Shop Floor Display or Gondola", 1600, "store-shelf"),
+            ("Glass Counter or Lockable Display Case", 1601, "display-case"),
+            ("SKU Picking Bin or Location Bay", 1602, "sku-bin"),
+            ("Listing Prep and Photography Station", 1603, "photo-station"),
+            ("Packing Bench and Dispatch Station", 1604, "packing-bench"),
+            ("Courier Outbound Tote or Mail Sack", 1605, "mail-sack"),
+            ("Returns Quarantine and Inspection Bin", 1606, "return-arrow"),
+        ];
+
+        foreach ((string name, int displayOrder, string iconKey) in dedicatedContainers)
+        {
+            ProfileContainerTypeDefinition container = Assert.Single(containerTypes, type => type.Name == name);
+            Assert.True(container.IsBuiltIn);
+            Assert.Equal(displayOrder, container.DisplayOrder);
+            Assert.Equal(iconKey, container.IconKey);
+            Assert.Equal(StableIds.Create("container-type", name), container.Id);
+            Assert.Equal(["small-retailer"], container.ProfileKeys);
+        }
+
+        string[] sharedContainerNames =
+        [
+            "Box",
+            "Shelf",
+            "Bin or Tote",
+            "Drawer",
+            "Rack",
+            "Storage Room or Zone",
+        ];
+
+        foreach (string name in sharedContainerNames)
+        {
+            ProfileContainerTypeDefinition shared = Assert.Single(containerTypes, type => type.Name == name);
+            Assert.True(shared.IsBuiltIn);
+            Assert.Equal(StableIds.Create("container-type", name), shared.Id);
+            Assert.True(shared.ProfileKeys.Count > 1);
+            Assert.Contains("small-retailer", shared.ProfileKeys);
+        }
+
+        string[] expectedIconKeys =
+        [
+            "barcode-tag",
+            "bundle-lot",
+            "display-case",
+            "display-stand",
+            "graded-item",
+            "label-printer",
+            "mail-sack",
+            "mailer-envelope",
+            "online-listing",
+            "order-parcel",
+            "packing-bench",
+            "photo-station",
+            "price-tag",
+            "promo-badge",
+            "return-arrow",
+            "shop-signage",
+            "shopping-bag",
+            "sku-bin",
+            "store-shelf",
+        ];
+
+        List<ProfileIconDefinition> retailerIcons = catalog.Icons
+            .Where(icon => string.Equals(icon.ProfileKey, "small-retailer", StringComparison.Ordinal))
+            .ToList();
+        Assert.Equal(19, retailerIcons.Count);
+        Assert.Equal(
+            expectedIconKeys,
+            retailerIcons.Select(icon => icon.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray());
+
+        foreach (string iconKey in expectedIconKeys)
+        {
+            Assert.True(catalog.TryGetIcon(iconKey, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.True(icon.IsBuiltIn);
+            Assert.Equal("small-retailer", icon.ProfileKey);
+            Assert.Equal(ProfileIconLoader.ExpectedIconViewBox, icon.ViewBox);
+            Assert.False(string.IsNullOrWhiteSpace(icon.Label));
+            Assert.False(string.IsNullOrWhiteSpace(icon.PathData));
+        }
+    }
+
+    [Fact]
+    public void HomeSmallOfficeProfile_LoadsAllFourteenItemTypesFourteenContainersAndTwentyOneCustomIcons()
+    {
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.BuiltIn;
+
+        InventoryProfileSummary profile = Assert.Single(
+            catalog.Profiles,
+            summary => summary.Key == "home-small-office");
+        Assert.Equal("Home & Small Office", profile.Name);
+        Assert.Equal(16, profile.DisplayOrder);
+        Assert.True(profile.IsBuiltIn);
+        Assert.False(string.IsNullOrWhiteSpace(profile.Description));
+
+        List<ProfileItemTypeDefinition> itemTypes = catalog.ItemTypes
+            .Where(type => type.ProfileKeys.Contains("home-small-office", StringComparer.Ordinal))
+            .OrderBy(type => type.DisplayOrder)
+            .ToList();
+        List<ProfileContainerTypeDefinition> containerTypes = catalog.ContainerTypes
+            .Where(type => type.ProfileKeys.Contains("home-small-office", StringComparer.Ordinal))
+            .OrderBy(type => type.DisplayOrder)
+            .ToList();
+
+        Assert.Equal(14, itemTypes.Count);
+        Assert.Equal(Enumerable.Range(1700, 14).ToArray(), itemTypes.Select(type => type.DisplayOrder).ToArray());
+        Assert.All(itemTypes, type =>
+        {
+            Assert.Equal(ItemKind.Equipment, type.Kind);
+            Assert.True(type.IsBuiltIn);
+            Assert.Equal(StableIds.Create("item-type", type.Name), type.Id);
+            Assert.Equal(["home-small-office"], type.ProfileKeys);
+        });
+
+        Assert.Equal(
+            [
+                ("Computers, Laptops and Workstations", "laptop"),
+                ("Monitors and Display Arms", "desktop-monitor"),
+                ("Keyboards, Mice and Input Peripherals", "keyboard-mouse"),
+                ("Docks, Hubs, Chargers and Power Bricks", "power-dock"),
+                ("Networking, Routers and Wi-Fi Hardware", "network-router"),
+                ("External Drives, NAS and Backup Media", "hard-drive"),
+                ("Printers, Scanners and Shredders", "office-printer"),
+                ("Ink, Toner and Printer Consumables", "toner-cartridge"),
+                ("Office Paper, Envelopes and Notebooks", "paper-ream"),
+                ("Pens, Markers and Desk Stationery", "desk-pen"),
+                ("Binders, Folders and Filing Supplies", "file-folder"),
+                ("Office Cables, Adapters and Patch Leads", "patch-cable"),
+                ("Office Chairs, Desk Furniture and Ergonomics", "office-chair"),
+                ("Cleaning, Breakroom and Office Essentials", "coffee-cup"),
+            ],
+            itemTypes.Select(type => (type.Name, type.IconKey!)).ToArray());
+
+        ProfileItemTypeDefinition computers = Assert.Single(itemTypes, type => type.Name == "Computers, Laptops and Workstations");
+        Assert.Contains(computers.Fields, field => field.Name == "Asset tag" && field.FieldType == FieldType.String);
+        Assert.Contains(computers.Fields, field => field.Name == "Brand and model" && field.FieldType == FieldType.String);
+        Assert.Contains(computers.Fields, field => field.Name == "Serial number" && field.FieldType == FieldType.String);
+        Assert.Contains(computers.Fields, field => field.Name == "CPU / RAM / Storage" && field.FieldType == FieldType.String);
+        Assert.Contains(computers.Fields, field => field.Name == "Unit cost" && field.FieldType == FieldType.Number);
+
+        ProfileItemTypeDefinition monitors = Assert.Single(itemTypes, type => type.Name == "Monitors and Display Arms");
+        Assert.Contains(monitors.Fields, field => field.Name == "Screen size (in)" && field.FieldType == FieldType.Number);
+        Assert.Contains(monitors.Fields, field => field.Name == "Resolution and inputs" && field.FieldType == FieldType.String);
+        Assert.Contains(monitors.Fields, field => field.Name == "Mount type" && field.FieldType == FieldType.String);
+
+        ProfileItemTypeDefinition consumables = Assert.Single(itemTypes, type => type.Name == "Ink, Toner and Printer Consumables");
+        Assert.Contains(consumables.Fields, field => field.Name == "Cartridge or drum code" && field.FieldType == FieldType.String);
+        Assert.Contains(consumables.Fields, field => field.Name == "Compatible printer" && field.FieldType == FieldType.String);
+        Assert.Contains(consumables.Fields, field => field.Name == "Page yield" && field.FieldType == FieldType.Number);
+        Assert.Contains(consumables.Fields, field => field.Name == "Unit cost" && field.FieldType == FieldType.Number);
+
+        Assert.Equal(14, containerTypes.Count);
+
+        (string Name, int DisplayOrder, string IconKey)[] dedicatedContainers =
+        [
+            ("Workstation or Desk", 1700, "office-desk"),
+            ("Filing Cabinet", 1701, "filing-cabinet"),
+            ("Server or Network Rack", 1702, "server-rack"),
+            ("Stationery Cupboard", 1703, "supply-cupboard"),
+            ("Cable and Tech Organizer", 1704, "cable-organizer"),
+            ("Archive Box or Banker Box", 1705, "archive-box"),
+            ("IT Spares and Loaner Locker", 1706, "it-locker"),
+        ];
+
+        foreach ((string name, int displayOrder, string iconKey) in dedicatedContainers)
+        {
+            ProfileContainerTypeDefinition container = Assert.Single(containerTypes, type => type.Name == name);
+            Assert.True(container.IsBuiltIn);
+            Assert.Equal(displayOrder, container.DisplayOrder);
+            Assert.Equal(iconKey, container.IconKey);
+            Assert.Equal(StableIds.Create("container-type", name), container.Id);
+            Assert.Equal(["home-small-office"], container.ProfileKeys);
+        }
+
+        string[] sharedContainerNames =
+        [
+            "Box",
+            "Shelf",
+            "Bin or Tote",
+            "Drawer",
+            "Cabinet or Cupboard",
+            "Rack",
+            "Storage Room or Zone",
+        ];
+
+        foreach (string name in sharedContainerNames)
+        {
+            ProfileContainerTypeDefinition shared = Assert.Single(containerTypes, type => type.Name == name);
+            Assert.True(shared.IsBuiltIn);
+            Assert.Equal(StableIds.Create("container-type", name), shared.Id);
+            Assert.True(shared.ProfileKeys.Count > 1);
+            Assert.Contains("home-small-office", shared.ProfileKeys);
+        }
+
+        string[] expectedIconKeys =
+        [
+            "archive-box",
+            "cable-organizer",
+            "coffee-cup",
+            "desk-pen",
+            "desktop-monitor",
+            "file-folder",
+            "filing-cabinet",
+            "hard-drive",
+            "it-locker",
+            "keyboard-mouse",
+            "laptop",
+            "network-router",
+            "office-chair",
+            "office-desk",
+            "office-printer",
+            "paper-ream",
+            "patch-cable",
+            "power-dock",
+            "server-rack",
+            "supply-cupboard",
+            "toner-cartridge",
+        ];
+
+        List<ProfileIconDefinition> officeIcons = catalog.Icons
+            .Where(icon => string.Equals(icon.ProfileKey, "home-small-office", StringComparison.Ordinal))
+            .ToList();
+        Assert.Equal(21, officeIcons.Count);
+        Assert.Equal(
+            expectedIconKeys,
+            officeIcons.Select(icon => icon.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray());
+
+        foreach (string iconKey in expectedIconKeys)
+        {
+            Assert.True(catalog.TryGetIcon(iconKey, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.True(icon.IsBuiltIn);
+            Assert.Equal("home-small-office", icon.ProfileKey);
+            Assert.Equal(ProfileIconLoader.ExpectedIconViewBox, icon.ViewBox);
+            Assert.False(string.IsNullOrWhiteSpace(icon.Label));
+            Assert.False(string.IsNullOrWhiteSpace(icon.PathData));
+        }
+    }
+
+    [Fact]
+    public void TailorsSeamstressesProfile_LoadsAllFourteenItemTypesFourteenContainersAndTwentyOneCustomIcons()
+    {
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.BuiltIn;
+
+        InventoryProfileSummary profile = Assert.Single(
+            catalog.Profiles,
+            summary => summary.Key == "tailors-seamstresses");
+        Assert.Equal("Tailors & Seamstresses", profile.Name);
+        Assert.Equal(17, profile.DisplayOrder);
+        Assert.True(profile.IsBuiltIn);
+        Assert.False(string.IsNullOrWhiteSpace(profile.Description));
+
+        List<ProfileItemTypeDefinition> itemTypes = catalog.ItemTypes
+            .Where(type => type.ProfileKeys.Contains("tailors-seamstresses", StringComparer.Ordinal))
+            .OrderBy(type => type.DisplayOrder)
+            .ToList();
+        List<ProfileContainerTypeDefinition> containerTypes = catalog.ContainerTypes
+            .Where(type => type.ProfileKeys.Contains("tailors-seamstresses", StringComparer.Ordinal))
+            .OrderBy(type => type.DisplayOrder)
+            .ToList();
+
+        Assert.Equal(14, itemTypes.Count);
+        Assert.Equal(Enumerable.Range(1800, 14).ToArray(), itemTypes.Select(type => type.DisplayOrder).ToArray());
+        Assert.All(itemTypes, type =>
+        {
+            Assert.Equal(ItemKind.Equipment, type.Kind);
+            Assert.True(type.IsBuiltIn);
+            Assert.Equal(StableIds.Create("item-type", type.Name), type.Id);
+            Assert.Equal(["tailors-seamstresses"], type.ProfileKeys);
+        });
+
+        Assert.Equal(
+            [
+                ("Woven and Dressmaking Fabrics", "fabric-bolt"),
+                ("Linings, Interfacings and Canvas", "fabric-swatch"),
+                ("Sewing, Overlocker and Embroidery Threads", "thread-spool"),
+                ("Buttons, Snaps, Hooks and Fastenings", "sewing-button"),
+                ("Zips and Zip Hardware", "zipper"),
+                ("Trims, Ribbons, Bias Binding and Elastic", "ribbon-trim"),
+                ("Sewing Needles, Pins and Hand-Sewing Tools", "sewing-needle"),
+                ("Tailor Shears, Rotary Cutters and Blades", "tailor-shears"),
+                ("Measuring, Chalk and Pattern Drafting Tools", "measuring-tape"),
+                ("Patterns, Blocks and Pattern Paper", "garment-pattern"),
+                ("Sewing Machines, Overlockers and Parts", "sewing-machine"),
+                ("Irons, Steamers and Pressing Equipment", "steam-iron"),
+                ("Client Garments and Alterations", "garment-hanger"),
+                ("Dress Forms, Garment Bags and Studio Supplies", "dress-form"),
+            ],
+            itemTypes.Select(type => (type.Name, type.IconKey!)).ToArray());
+
+        ProfileItemTypeDefinition fabrics = Assert.Single(itemTypes, type => type.Name == "Woven and Dressmaking Fabrics");
+        Assert.Contains(fabrics.Fields, field => field.Name == "Fibre content" && field.FieldType == FieldType.String);
+        Assert.Contains(fabrics.Fields, field => field.Name == "Weight (gsm)" && field.FieldType == FieldType.Number);
+        Assert.Contains(fabrics.Fields, field => field.Name == "Width (cm)" && field.FieldType == FieldType.Number);
+        Assert.Contains(fabrics.Fields, field => field.Name == "Length (m)" && field.FieldType == FieldType.Number);
+        Assert.Contains(fabrics.Fields, field => field.Name == "Bolt or dye lot" && field.FieldType == FieldType.String);
+
+        ProfileItemTypeDefinition garments = Assert.Single(itemTypes, type => type.Name == "Client Garments and Alterations");
+        Assert.Contains(garments.Fields, field => field.Name == "Client name" && field.FieldType == FieldType.String);
+        Assert.Contains(garments.Fields, field => field.Name == "Job or ticket number" && field.FieldType == FieldType.String);
+        Assert.Contains(garments.Fields, field => field.Name == "Alteration or bespoke stage" && field.FieldType == FieldType.String);
+        Assert.Contains(garments.Fields, field => field.Name == "Quoted price" && field.FieldType == FieldType.Number);
+
+        ProfileItemTypeDefinition machines = Assert.Single(itemTypes, type => type.Name == "Sewing Machines, Overlockers and Parts");
+        Assert.Contains(machines.Fields, field => field.Name == "Machine or part type" && field.FieldType == FieldType.String);
+        Assert.Contains(machines.Fields, field => field.Name == "Needle or bobbin class" && field.FieldType == FieldType.String);
+        Assert.Contains(machines.Fields, field => field.Name == "Last service date" && field.FieldType == FieldType.String);
+
+        Assert.Equal(14, containerTypes.Count);
+
+        (string Name, int DisplayOrder, string IconKey)[] dedicatedContainers =
+        [
+            ("Fabric Bolt Rack", 1800, "bolt-rack"),
+            ("Haberdashery Drawer Cabinet", 1801, "haberdashery-drawer"),
+            ("Thread Rack or Spool Stand", 1802, "thread-rack"),
+            ("Cutting Table", 1803, "cutting-table"),
+            ("Garment Rail or Fitting Rack", 1804, "garment-rail"),
+            ("Pattern Hook Rail or Flat File", 1805, "pattern-file"),
+            ("Pressing Station", 1806, "pressing-board"),
+        ];
+
+        foreach ((string name, int displayOrder, string iconKey) in dedicatedContainers)
+        {
+            ProfileContainerTypeDefinition container = Assert.Single(containerTypes, type => type.Name == name);
+            Assert.True(container.IsBuiltIn);
+            Assert.Equal(displayOrder, container.DisplayOrder);
+            Assert.Equal(iconKey, container.IconKey);
+            Assert.Equal(StableIds.Create("container-type", name), container.Id);
+            Assert.Equal(["tailors-seamstresses"], container.ProfileKeys);
+        }
+
+        string[] sharedContainerNames =
+        [
+            "Box",
+            "Shelf",
+            "Bin or Tote",
+            "Drawer",
+            "Cabinet or Cupboard",
+            "Rack",
+            "Storage Room or Zone",
+        ];
+
+        foreach (string name in sharedContainerNames)
+        {
+            ProfileContainerTypeDefinition shared = Assert.Single(containerTypes, type => type.Name == name);
+            Assert.True(shared.IsBuiltIn);
+            Assert.Equal(StableIds.Create("container-type", name), shared.Id);
+            Assert.True(shared.ProfileKeys.Count > 1);
+            Assert.Contains("tailors-seamstresses", shared.ProfileKeys);
+        }
+
+        string[] expectedIconKeys =
+        [
+            "bolt-rack",
+            "cutting-table",
+            "dress-form",
+            "fabric-bolt",
+            "fabric-swatch",
+            "garment-hanger",
+            "garment-pattern",
+            "garment-rail",
+            "haberdashery-drawer",
+            "measuring-tape",
+            "pattern-file",
+            "pressing-board",
+            "ribbon-trim",
+            "sewing-button",
+            "sewing-machine",
+            "sewing-needle",
+            "steam-iron",
+            "tailor-shears",
+            "thread-rack",
+            "thread-spool",
+            "zipper",
+        ];
+
+        List<ProfileIconDefinition> tailorIcons = catalog.Icons
+            .Where(icon => string.Equals(icon.ProfileKey, "tailors-seamstresses", StringComparison.Ordinal))
+            .ToList();
+        Assert.Equal(21, tailorIcons.Count);
+        Assert.Equal(
+            expectedIconKeys,
+            tailorIcons.Select(icon => icon.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray());
+
+        foreach (string iconKey in expectedIconKeys)
+        {
+            Assert.True(catalog.TryGetIcon(iconKey, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.True(icon.IsBuiltIn);
+            Assert.Equal("tailors-seamstresses", icon.ProfileKey);
+            Assert.Equal(ProfileIconLoader.ExpectedIconViewBox, icon.ViewBox);
+            Assert.False(string.IsNullOrWhiteSpace(icon.Label));
+            Assert.False(string.IsNullOrWhiteSpace(icon.PathData));
+        }
+    }
+
+    [Fact]
+    public void DronesUavsSubmersiblesProfile_LoadsAllFourteenItemTypesFourteenContainersAndTwentyOneCustomIcons()
+    {
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.BuiltIn;
+
+        InventoryProfileSummary profile = Assert.Single(
+            catalog.Profiles,
+            summary => summary.Key == "drones-uavs-submersibles");
+        Assert.Equal("Drones, UAVs & Submersibles", profile.Name);
+        Assert.Equal(18, profile.DisplayOrder);
+        Assert.True(profile.IsBuiltIn);
+        Assert.False(string.IsNullOrWhiteSpace(profile.Description));
+
+        List<ProfileItemTypeDefinition> itemTypes = catalog.ItemTypes
+            .Where(type => type.ProfileKeys.Contains("drones-uavs-submersibles", StringComparer.Ordinal))
+            .OrderBy(type => type.DisplayOrder)
+            .ToList();
+        List<ProfileContainerTypeDefinition> containerTypes = catalog.ContainerTypes
+            .Where(type => type.ProfileKeys.Contains("drones-uavs-submersibles", StringComparer.Ordinal))
+            .OrderBy(type => type.DisplayOrder)
+            .ToList();
+
+        Assert.Equal(14, itemTypes.Count);
+        Assert.Equal(Enumerable.Range(1900, 14).ToArray(), itemTypes.Select(type => type.DisplayOrder).ToArray());
+        Assert.All(itemTypes, type =>
+        {
+            Assert.Equal(ItemKind.Equipment, type.Kind);
+            Assert.True(type.IsBuiltIn);
+            Assert.Equal(StableIds.Create("item-type", type.Name), type.Id);
+            Assert.Equal(["drones-uavs-submersibles"], type.ProfileKeys);
+        });
+
+        Assert.Equal(
+            [
+                ("Multirotor and Fixed-Wing UAVs", "uav-airframe"),
+                ("Submersibles, ROVs and AUVs", "submersible-rov"),
+                ("Propellers, Rotors and Guards", "propeller"),
+                ("Brushless Motors, Thrusters and ESCs", "rov-thruster"),
+                ("Flight Controllers, Autopilots and Companion Computers", "flight-controller"),
+                ("Radio Transmitters, Receivers and Telemetry Links", "radio-transmitter"),
+                ("FPV Goggles, Ground Stations and Antennas", "fpv-goggles"),
+                ("GPS, Compasses, Airspeed and Navigation Modules", "gps-module"),
+                ("LiPo, Li-Ion and Smart Flight Batteries", "lipo-pack"),
+                ("Balance Chargers, Power Distribution and LiPo Safes", "battery-charger"),
+                ("Aerial Payloads, Thermal Cameras and Gimbals", "uav-payload"),
+                ("Pressure Enclosures, Acrylic Tubes, O-Rings and Seals", "pressure-hull"),
+                ("Subsea Tethers, Umbilicals and Wet-Mate Connectors", "subsea-tether"),
+                ("Sonar, Depth Sensors, Subsea Lights and Buoyancy", "sonar-sensor"),
+            ],
+            itemTypes.Select(type => (type.Name, type.IconKey!)).ToArray());
+
+        ProfileItemTypeDefinition uavs = Assert.Single(itemTypes, type => type.Name == "Multirotor and Fixed-Wing UAVs");
+        Assert.Contains(uavs.Fields, field => field.Name == "Airframe type" && field.FieldType == FieldType.String);
+        Assert.Contains(uavs.Fields, field => field.Name == "Max takeoff weight (g)" && field.FieldType == FieldType.Number);
+        Assert.Contains(uavs.Fields, field => field.Name == "Flight hours" && field.FieldType == FieldType.Number);
+
+        ProfileItemTypeDefinition rovs = Assert.Single(itemTypes, type => type.Name == "Submersibles, ROVs and AUVs");
+        Assert.Contains(rovs.Fields, field => field.Name == "Vehicle class" && field.FieldType == FieldType.String);
+        Assert.Contains(rovs.Fields, field => field.Name == "Max depth rating (m)" && field.FieldType == FieldType.Number);
+        Assert.Contains(rovs.Fields, field => field.Name == "Thruster count" && field.FieldType == FieldType.Number);
+
+        ProfileItemTypeDefinition hulls = Assert.Single(itemTypes, type => type.Name == "Pressure Enclosures, Acrylic Tubes, O-Rings and Seals");
+        Assert.Contains(hulls.Fields, field => field.Name == "Depth rating (m)" && field.FieldType == FieldType.Number);
+        Assert.Contains(hulls.Fields, field => field.Name == "Last pressure test" && field.FieldType == FieldType.String);
+
+        Assert.Equal(14, containerTypes.Count);
+
+        (string Name, int DisplayOrder, string IconKey)[] dedicatedContainers =
+        [
+            ("UAV Hangar Bay or Aircraft Rack", 1900, "uav-hangar"),
+            ("LiPo Fireproof Bunker or Battery Cabinet", 1901, "lipo-safe"),
+            ("Tether Spool or Umbilical Drum", 1902, "tether-reel"),
+            ("ROV Deployment Case or Subsea Trunk", 1903, "rov-case"),
+            ("Ground Control and Telemetry Case", 1904, "telemetry-station"),
+            ("Propeller and Airframe Spares Tray", 1905, "spares-organizer"),
+            ("Subsea Rinse and Maintenance Tank", 1906, "rinse-station"),
+        ];
+
+        foreach ((string name, int displayOrder, string iconKey) in dedicatedContainers)
+        {
+            ProfileContainerTypeDefinition container = Assert.Single(containerTypes, type => type.Name == name);
+            Assert.True(container.IsBuiltIn);
+            Assert.Equal(displayOrder, container.DisplayOrder);
+            Assert.Equal(iconKey, container.IconKey);
+            Assert.Equal(StableIds.Create("container-type", name), container.Id);
+            Assert.Equal(["drones-uavs-submersibles"], container.ProfileKeys);
+        }
+
+        string[] sharedContainerNames =
+        [
+            "Box",
+            "Shelf",
+            "Bin or Tote",
+            "Drawer",
+            "Cabinet or Cupboard",
+            "Rack",
+            "Storage Room or Zone",
+        ];
+
+        foreach (string name in sharedContainerNames)
+        {
+            ProfileContainerTypeDefinition shared = Assert.Single(containerTypes, type => type.Name == name);
+            Assert.True(shared.IsBuiltIn);
+            Assert.Equal(StableIds.Create("container-type", name), shared.Id);
+            Assert.True(shared.ProfileKeys.Count > 1);
+            Assert.Contains("drones-uavs-submersibles", shared.ProfileKeys);
+        }
+
+        string[] expectedIconKeys =
+        [
+            "battery-charger",
+            "flight-controller",
+            "fpv-goggles",
+            "gps-module",
+            "lipo-pack",
+            "lipo-safe",
+            "pressure-hull",
+            "propeller",
+            "radio-transmitter",
+            "rinse-station",
+            "rov-case",
+            "rov-thruster",
+            "sonar-sensor",
+            "spares-organizer",
+            "submersible-rov",
+            "subsea-tether",
+            "telemetry-station",
+            "tether-reel",
+            "uav-airframe",
+            "uav-hangar",
+            "uav-payload",
+        ];
+
+        List<ProfileIconDefinition> uavIcons = catalog.Icons
+            .Where(icon => string.Equals(icon.ProfileKey, "drones-uavs-submersibles", StringComparison.Ordinal))
+            .ToList();
+        Assert.Equal(21, uavIcons.Count);
+        Assert.Equal(
+            expectedIconKeys,
+            uavIcons.Select(icon => icon.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray());
+
+        foreach (string iconKey in expectedIconKeys)
+        {
+            Assert.True(catalog.TryGetIcon(iconKey, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.True(icon.IsBuiltIn);
+            Assert.Equal("drones-uavs-submersibles", icon.ProfileKey);
+            Assert.Equal(ProfileIconLoader.ExpectedIconViewBox, icon.ViewBox);
+            Assert.False(string.IsNullOrWhiteSpace(icon.Label));
+            Assert.False(string.IsNullOrWhiteSpace(icon.PathData));
+        }
+    }
+
+    [Fact]
     public void BuiltInProfiles_SharedItemAndContainerTypes_MatchIdenticallyAcrossAllDeclaringProfiles()
     {
         IReadOnlyList<InventoryProfileDefinition> profiles = InventoryProfileLoader.LoadEmbeddedProfiles();
+        Assert.Equal(20, profiles.Count);
+        InventoryProfileCatalog builtInCatalog = InventoryProfileCatalog.BuiltIn;
 
         List<IGrouping<string, (string ProfileKey, ProfileItemTypeDefinition Type)>> sharedItemTypes = profiles
             .SelectMany(profile => profile.ItemTypes.Select(type => (ProfileKey: profile.Key, Type: type)))
@@ -680,6 +1355,8 @@ public sealed class InventoryProfileCatalogTests : IDisposable
                     $"Shared container type '{group.Key}' has IconKey '{first.IconKey}' in '{firstProfile}' but '{other.IconKey}' in '{otherProfile}'.");
                 AssertFieldsMatch("container", group.Key, firstProfile, first.Fields, otherProfile, other.Fields);
             }
+
+            Assert.Equal(first.IconKey, builtInCatalog.GetDefaultContainerIconKey(group.Key));
         }
     }
 
@@ -775,7 +1452,7 @@ public sealed class InventoryProfileCatalogTests : IDisposable
         ProfileContainerTypeDefinition drawer = Assert.Single(catalog.ContainerTypes, type => type.Name == "Drawer");
         Assert.True(drawer.IsBuiltIn);
         Assert.Equal(StableIds.Create("container-type", "Drawer"), drawer.Id);
-        Assert.Equal("shelf", drawer.IconKey);
+        Assert.Equal("drawer", drawer.IconKey);
         Assert.Contains("emergency-preparation", drawer.ProfileKeys);
         Assert.Contains("bicycle-workshop", drawer.ProfileKeys);
     }
@@ -996,7 +1673,7 @@ public sealed class InventoryProfileCatalogTests : IDisposable
             [.. embedded, duplicateKey, kindConflict],
             throwOnConflict: false);
 
-        Assert.Equal(16, safeCatalog.Profiles.Count);
+        Assert.Equal(20, safeCatalog.Profiles.Count);
         Assert.False(safeCatalog.HasProfile("conflicting-shop"));
         Assert.DoesNotContain(safeCatalog.ItemTypes, type => type.Name == "Unique Clean Type");
         Assert.Equal(2, safeCatalog.LoadWarnings.Count);
@@ -1037,7 +1714,7 @@ public sealed class InventoryProfileCatalogTests : IDisposable
 
         InventoryProfileCatalog catalog = InventoryProfileCatalog.Create(_tempDirectory);
 
-        Assert.Equal(17, catalog.Profiles.Count);
+        Assert.Equal(21, catalog.Profiles.Count);
         Assert.True(catalog.HasProfile("astronomy-kit"));
         Assert.False(catalog.HasProfile("bad-icon-profile"));
         Assert.Contains(catalog.ItemTypes, type => type.Name == "Eyepieces");
@@ -1092,18 +1769,21 @@ public sealed class InventoryProfileCatalogTests : IDisposable
     }
 
     [Fact]
-    public void BuiltInCatalog_LoadsAll166EmbeddedIconsWithValidViewBoxLabelsAndPaths()
+    public void BuiltInCatalog_LoadsAll265EmbeddedIconsWithValidViewBoxLabelsAndPaths()
     {
         InventoryProfileCatalog catalog = InventoryProfileCatalog.BuiltIn;
 
-        Assert.Equal(166, catalog.Icons.Count);
-        Assert.Equal(166, TypeIconKeys.All.Count);
+        Assert.Equal(265, catalog.Icons.Count);
+        Assert.Equal(265, TypeIconKeys.All.Count);
         Assert.Equal(
             TypeIconKeys.All,
             catalog.Icons.Select(icon => icon.Key).ToArray());
         Assert.Equal(
             catalog.Icons.Count,
             catalog.Icons.Select(icon => icon.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(
+            catalog.Icons.Count,
+            catalog.Icons.Select(icon => icon.PathData).Distinct(StringComparer.Ordinal).Count());
 
         Assert.All(catalog.Icons, icon =>
         {
@@ -1574,6 +2254,97 @@ public sealed class InventoryProfileCatalogTests : IDisposable
     }
 
     [Fact]
+    public void ProfileIconLoader_AcceptsOptionalPluralPath_AndRejectsInvalidPluralPathValues()
+    {
+        ProfileIconDefinition omitted = ProfileIconLoader.LoadFromJson(
+            "prism",
+            """{ "label": "Prism", "viewBox": 24, "path": "M12 3L3 20h18L12 3z" }""",
+            "optics-lab",
+            isBuiltIn: false);
+        Assert.Null(omitted.PluralPathData);
+
+        ProfileIconDefinition explicitNull = ProfileIconLoader.LoadFromJson(
+            "prism",
+            """{ "label": "Prism", "viewBox": 24, "path": "M12 3L3 20h18L12 3z", "pluralPath": null }""",
+            "optics-lab",
+            isBuiltIn: false);
+        Assert.Null(explicitNull.PluralPathData);
+
+        ProfileIconDefinition withPlural = ProfileIconLoader.LoadFromJson(
+            "prism",
+            """{ "label": "Prism", "viewBox": 24, "path": "M12 3L3 20h18L12 3z", "pluralPath": "  M2 2h12v12H2z M6 6h12v12H6z  " }""",
+            "optics-lab",
+            isBuiltIn: false);
+        Assert.Equal("M2 2h12v12H2z M6 6h12v12H6z", withPlural.PluralPathData);
+
+        string[] invalidPluralPaths =
+        [
+            "",
+            "   ",
+            "L1 1h5z",
+            "M0 0 X 10 10",
+            "M0 0 L 1025 0",
+            "M0 0 L " + new string('1', ProfileIconLoader.MaxIconPathLength),
+        ];
+
+        foreach (string badPlural in invalidPluralPaths)
+        {
+            string json = JsonSerializer.Serialize(new
+            {
+                label = "Prism",
+                viewBox = 24,
+                path = "M12 3L3 20h18L12 3z",
+                pluralPath = badPlural,
+            });
+
+            Assert.Throws<InventoryRuleException>(() =>
+                ProfileIconLoader.LoadFromJson("prism", json, "optics-lab", isBuiltIn: false));
+        }
+    }
+
+    [Fact]
+    public void LoadFromDirectory_LoadsExternalProfileIconWithOptionalPluralPath()
+    {
+        string externalRoot = Path.Combine(_tempDirectory, "plural-profiles");
+        string profileDir = Path.Combine(externalRoot, "optics-lab");
+        string iconsDir = Path.Combine(profileDir, "icons");
+        Directory.CreateDirectory(iconsDir);
+
+        File.WriteAllText(
+            Path.Combine(profileDir, "profile.json"),
+            """
+            {
+              "key": "optics-lab",
+              "name": "Optics Lab",
+              "description": "External profile with plural icon path.",
+              "displayOrder": 40,
+              "itemTypes": [
+                { "name": "Prisms", "kind": "Equipment", "iconKey": "prism" }
+              ]
+            }
+            """);
+
+        File.WriteAllText(
+            Path.Combine(iconsDir, "prism.json"),
+            """
+            {
+              "label": "Prism",
+              "viewBox": 24,
+              "path": "M12 3L3 20h18L12 3z",
+              "pluralPath": "M9 3L2 16h14L9 3z M15 7L8 20h14L15 7z"
+            }
+            """);
+
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.Create(externalRoot);
+
+        Assert.Empty(catalog.LoadWarnings);
+        Assert.True(catalog.TryGetIcon("optics-lab/prism", out ProfileIconDefinition? icon));
+        Assert.NotNull(icon);
+        Assert.Equal("M12 3L3 20h18L12 3z", icon.PathData);
+        Assert.Equal("M9 3L2 16h14L9 3z M15 7L8 20h14L15 7z", icon.PluralPathData);
+    }
+
+    [Fact]
     public void LoadFromDirectory_LoadsUtf8BomProfileAndIconFilesAndHandlesTrailingDirectorySeparator()
     {
         string bomRoot = Path.Combine(_tempDirectory, "bom-profiles");
@@ -1702,6 +2473,895 @@ public sealed class InventoryProfileCatalogTests : IDisposable
             warnings,
             warning => warning.Contains("valid-04", StringComparison.Ordinal) &&
                        warning.Contains($"{ProfileIconLoader.MaxTotalExternalIcons} icons", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void LoadFromDirectory_RejectsOversizedProfileFileOnDisk()
+    {
+        string root = Path.Combine(_tempDirectory, "oversized-profile-file");
+        WriteProfileFolder(
+            root,
+            "huge-profile",
+            new string(' ', InventoryProfileLoader.MaxProfileFileBytes + 1));
+        WriteProfileFolder(root, "valid-lab", """
+            {
+              "key": "valid-lab",
+              "name": "Valid Lab",
+              "description": "Valid sibling profile."
+            }
+            """);
+
+        InventoryRuleException exception = Assert.Throws<InventoryRuleException>(
+            () => InventoryProfileLoader.LoadFromDirectory(root, throwOnInvalid: true));
+        Assert.Contains(InventoryProfileLoader.MaxProfileFileBytes.ToString(), exception.Message);
+
+        IReadOnlyList<InventoryProfileDefinition> tolerant = InventoryProfileLoader.LoadFromDirectory(
+            root,
+            out IReadOnlyList<string> warnings,
+            throwOnInvalid: false);
+
+        InventoryProfileDefinition valid = Assert.Single(tolerant);
+        Assert.Equal("valid-lab", valid.Key);
+        string warning = Assert.Single(warnings);
+        Assert.Contains("huge-profile", warning);
+    }
+
+    [Fact]
+    public void LoadFromDirectory_RejectsSymbolicLinkProfileFoldersAndFilesWhenAvailable()
+    {
+        string targetsDir = Path.Combine(_tempDirectory, "symlink-targets");
+        string validTargetFolder = Path.Combine(targetsDir, "linked-folder");
+        Directory.CreateDirectory(validTargetFolder);
+        string targetProfileJson = Path.Combine(validTargetFolder, "profile.json");
+        File.WriteAllText(targetProfileJson, """
+            {
+              "key": "linked-folder",
+              "name": "Linked Folder",
+              "description": "Target profile outside the external root."
+            }
+            """);
+        string targetIconJson = Path.Combine(targetsDir, "linked-icon.json");
+        File.WriteAllText(targetIconJson, """{ "label": "Linked", "viewBox": 24, "path": "M2 2h20v20H2z" }""");
+
+        string rootLink = Path.Combine(_tempDirectory, "symlink-root");
+        try
+        {
+            Directory.CreateSymbolicLink(rootLink, targetsDir);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Creating symlinks requires elevated privileges or Developer Mode on some Windows setups.
+            return;
+        }
+
+        Assert.Throws<InventoryRuleException>(
+            () => InventoryProfileLoader.LoadFromDirectory(rootLink, throwOnInvalid: true));
+
+        IReadOnlyList<InventoryProfileDefinition> rootTolerant = InventoryProfileLoader.LoadFromDirectory(
+            rootLink,
+            out IReadOnlyList<string> rootWarnings,
+            throwOnInvalid: false);
+        Assert.Empty(rootTolerant);
+        Assert.Single(rootWarnings);
+
+        string profilesRoot = Path.Combine(_tempDirectory, "symlink-profiles");
+        Directory.CreateDirectory(profilesRoot);
+
+        // 1. Symlinked profile folder.
+        Directory.CreateSymbolicLink(Path.Combine(profilesRoot, "linked-folder"), validTargetFolder);
+
+        // 2. Real profile folder containing a symlinked profile.json.
+        string linkedJsonFolder = Path.Combine(profilesRoot, "linked-json-lab");
+        Directory.CreateDirectory(linkedJsonFolder);
+        File.CreateSymbolicLink(Path.Combine(linkedJsonFolder, "profile.json"), targetProfileJson);
+
+        // 3. Real profile folder containing a symlinked icon file.
+        string linkedIconFolder = Path.Combine(profilesRoot, "linked-icon-lab");
+        Directory.CreateDirectory(Path.Combine(linkedIconFolder, "icons"));
+        File.WriteAllText(Path.Combine(linkedIconFolder, "profile.json"), """
+            {
+              "key": "linked-icon-lab",
+              "name": "Linked Icon Lab",
+              "description": "Contains a symlinked icon file."
+            }
+            """);
+        File.CreateSymbolicLink(Path.Combine(linkedIconFolder, "icons", "prism.json"), targetIconJson);
+
+        // 4. Valid sibling profile that must still load in tolerant mode.
+        WriteProfileFolder(profilesRoot, "valid-lab", """
+            {
+              "key": "valid-lab",
+              "name": "Valid Lab",
+              "description": "Valid sibling profile."
+            }
+            """);
+
+        Assert.Throws<InventoryRuleException>(
+            () => InventoryProfileLoader.LoadFromDirectory(profilesRoot, throwOnInvalid: true));
+
+        IReadOnlyList<InventoryProfileDefinition> loaded = InventoryProfileLoader.LoadFromDirectory(
+            profilesRoot,
+            out IReadOnlyList<string> warnings,
+            throwOnInvalid: false);
+
+        InventoryProfileDefinition valid = Assert.Single(loaded);
+        Assert.Equal("valid-lab", valid.Key);
+        Assert.Equal(3, warnings.Count);
+        Assert.Contains(warnings, warning => warning.Contains("linked-folder", StringComparison.Ordinal));
+        Assert.Contains(warnings, warning => warning.Contains("linked-json-lab", StringComparison.Ordinal));
+        Assert.Contains(warnings, warning => warning.Contains("linked-icon-lab", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task BuiltInStorageRoomAlias_ResolvesRoomIconWithoutAddingCatalogOrSeededDatabaseRows()
+    {
+        InventoryProfileCatalog builtIn = InventoryProfileCatalog.BuiltIn;
+
+        Assert.Equal("room", builtIn.GetDefaultContainerIconKey("Storage Room"));
+        Assert.Equal("room", builtIn.GetDefaultContainerIconKey("  storage room  "));
+        Assert.Equal("room", builtIn.GetDefaultContainerIconKey("Storage Room or Zone"));
+        Assert.Equal("room", BuiltInTypes.GetDefaultContainerIconKey("Storage Room"));
+
+        Assert.Equal(150, builtIn.ContainerTypes.Count);
+        Assert.Equal(150, BuiltInTypes.ContainerTypes.Count);
+        Assert.DoesNotContain(
+            builtIn.ContainerTypes,
+            type => string.Equals(type.Name, "Storage Room", StringComparison.OrdinalIgnoreCase));
+
+        ProfileContainerTypeDefinition storageRoomOrZone = Assert.Single(
+            builtIn.ContainerTypes,
+            type => type.Name == "Storage Room or Zone");
+        Assert.NotNull(storageRoomOrZone.Aliases);
+        Assert.Equal(["Storage Room"], storageRoomOrZone.Aliases);
+
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        IReadOnlyList<ContainerTypeDetails> seededContainers = await db.Types.GetContainerTypesAsync();
+        Assert.Equal(150, seededContainers.Count);
+        Assert.DoesNotContain(
+            seededContainers,
+            type => string.Equals(type.Name, "Storage Room", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            seededContainers,
+            type => string.Equals(type.Name, "Storage Room or Zone", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void FromDefinitions_MergingSharedTypesAcrossProfilesMergesAliasesCaseInsensitively()
+    {
+        InventoryProfileDefinition first = InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "first-lab",
+              "name": "First Lab",
+              "description": "Defines shared types with initial aliases.",
+              "displayOrder": 40,
+              "itemTypes": [
+                {
+                  "name": "Shared Sensor",
+                  "kind": "Equipment",
+                  "iconKey": "signal",
+                  "aliases": ["Sensor Probe", "Probe Unit"]
+                }
+              ],
+              "containerTypes": [
+                {
+                  "name": "Shared Locker",
+                  "iconKey": "box",
+                  "aliases": ["Gear Locker", "Locker Bay"]
+                }
+              ]
+            }
+            """);
+
+        InventoryProfileDefinition second = InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "second-lab",
+              "name": "Second Lab",
+              "description": "Merges shared types with overlapping and new aliases.",
+              "displayOrder": 41,
+              "itemTypes": [
+                {
+                  "name": "Shared Sensor",
+                  "kind": "Equipment",
+                  "iconKey": "signal",
+                  "aliases": ["sensor probe", "Telemetry Probe"]
+                }
+              ],
+              "containerTypes": [
+                {
+                  "name": "Shared Locker",
+                  "iconKey": "box",
+                  "aliases": ["GEAR LOCKER", "Aux Locker"]
+                }
+              ]
+            }
+            """);
+
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.FromDefinitions([first, second]);
+
+        ProfileItemTypeDefinition mergedItem = Assert.Single(catalog.ItemTypes, type => type.Name == "Shared Sensor");
+        Assert.Equal(["first-lab", "second-lab"], mergedItem.ProfileKeys);
+        Assert.Equal(["Sensor Probe", "Probe Unit", "Telemetry Probe"], mergedItem.Aliases);
+
+        ProfileContainerTypeDefinition mergedContainer = Assert.Single(catalog.ContainerTypes, type => type.Name == "Shared Locker");
+        Assert.Equal(["first-lab", "second-lab"], mergedContainer.ProfileKeys);
+        Assert.Equal(["Gear Locker", "Locker Bay", "Aux Locker"], mergedContainer.Aliases);
+
+        Assert.Equal("signal", catalog.GetDefaultItemIconKey("Telemetry Probe"));
+        Assert.Equal("box", catalog.GetDefaultContainerIconKey("Aux Locker"));
+    }
+
+    [Fact]
+    public void FromDefinitions_TwoPassAliasRegistration_CanonicalNameBeatsAliasAndBuiltInAlwaysBeatsExternal()
+    {
+        InventoryProfileDefinition external = InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "alias-precedence-lab",
+              "name": "Alias Precedence Lab",
+              "description": "Tests two-pass canonical vs alias precedence.",
+              "displayOrder": 40,
+              "itemTypes": [
+                {
+                  "name": "Alpha Sensor",
+                  "kind": "Equipment",
+                  "iconKey": "wrench",
+                  "aliases": ["Beta Sensor", "Canned Food"]
+                },
+                {
+                  "name": "Beta Sensor",
+                  "kind": "Equipment",
+                  "iconKey": "caliper"
+                }
+              ],
+              "containerTypes": [
+                {
+                  "name": "Alpha Vault",
+                  "iconKey": "tent",
+                  "aliases": ["Beta Vault", "Box", "Storage Room"]
+                },
+                {
+                  "name": "Beta Vault",
+                  "iconKey": "jar"
+                }
+              ]
+            }
+            """);
+
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.FromDefinitions(
+            [.. InventoryProfileLoader.LoadEmbeddedProfiles(), external]);
+
+        // Canonical Names registered in pass 1 beat aliases registered in pass 2, even when the aliasing type appears first.
+        Assert.Equal("wrench", catalog.GetDefaultItemIconKey("Alpha Sensor"));
+        Assert.Equal("caliper", catalog.GetDefaultItemIconKey("Beta Sensor"));
+        Assert.Equal("tent", catalog.GetDefaultContainerIconKey("Alpha Vault"));
+        Assert.Equal("jar", catalog.GetDefaultContainerIconKey("Beta Vault"));
+
+        // Built-in canonical names and built-in aliases always beat external aliases.
+        Assert.Equal("can", catalog.GetDefaultItemIconKey("Canned Food"));
+        Assert.Equal("box", catalog.GetDefaultContainerIconKey("Box"));
+        Assert.Equal("room", catalog.GetDefaultContainerIconKey("Storage Room"));
+    }
+
+    [Fact]
+    public void ProfileIconLoader_StrictlyValidatesKeywordsAndKeywordPriority()
+    {
+        Assert.Equal(2, ProfileIconLoader.MinKeywordLength);
+        Assert.Equal(64, ProfileIconLoader.MaxKeywordLength);
+        Assert.Equal(32, ProfileIconLoader.MaxKeywordsPerIcon);
+        Assert.Equal(-100, ProfileIconLoader.MinKeywordPriority);
+        Assert.Equal(100, ProfileIconLoader.MaxKeywordPriority);
+        Assert.Equal(2_000, ProfileIconLoader.MaxTotalExternalKeywords);
+
+        // Valid boundaries: omitted priority -> 0, min/max priority, min/max keyword length, max keywords per icon, trimming.
+        string minLen = new('a', ProfileIconLoader.MinKeywordLength);
+        string maxLen = new('b', ProfileIconLoader.MaxKeywordLength);
+        ProfileIconDefinition minValid = ProfileIconLoader.LoadFromJson(
+            "min-valid",
+            JsonSerializer.Serialize(new
+            {
+                label = "Min Valid",
+                viewBox = 24,
+                path = "M2 2h20v20H2z",
+                keywordPriority = ProfileIconLoader.MinKeywordPriority,
+                keywords = new[] { $"  {minLen}  ", maxLen },
+            }),
+            "optics-lab",
+            isBuiltIn: false);
+        Assert.Equal(ProfileIconLoader.MinKeywordPriority, minValid.KeywordPriority);
+        Assert.Equal([minLen, maxLen], minValid.Keywords);
+
+        string[] thirtyTwoKeywords = Enumerable.Range(0, ProfileIconLoader.MaxKeywordsPerIcon)
+            .Select(index => $"kw-{index:D2}")
+            .ToArray();
+        ProfileIconDefinition maxValid = ProfileIconLoader.LoadFromJson(
+            "max-valid",
+            JsonSerializer.Serialize(new
+            {
+                label = "Max Valid",
+                viewBox = 24,
+                path = "M2 2h20v20H2z",
+                keywordPriority = ProfileIconLoader.MaxKeywordPriority,
+                keywords = thirtyTwoKeywords,
+            }),
+            "optics-lab",
+            isBuiltIn: false);
+        Assert.Equal(ProfileIconLoader.MaxKeywordPriority, maxValid.KeywordPriority);
+        Assert.Equal(ProfileIconLoader.MaxKeywordsPerIcon, maxValid.Keywords!.Count);
+
+        ProfileIconDefinition omitted = ProfileIconLoader.LoadFromJson(
+            "omitted",
+            """{ "label": "Omitted", "viewBox": 24, "path": "M2 2h20v20H2z" }""",
+            "optics-lab",
+            isBuiltIn: false);
+        Assert.Equal(0, omitted.KeywordPriority);
+        Assert.NotNull(omitted.Keywords);
+        Assert.Empty(omitted.Keywords);
+
+        // Priority out of range.
+        foreach (int badPriority in new[] { ProfileIconLoader.MinKeywordPriority - 1, ProfileIconLoader.MaxKeywordPriority + 1 })
+        {
+            string badPriorityJson = JsonSerializer.Serialize(new
+            {
+                label = "Bad Priority",
+                viewBox = 24,
+                path = "M2 2h20v20H2z",
+                keywordPriority = badPriority,
+            });
+            Assert.Throws<InventoryRuleException>(() =>
+                ProfileIconLoader.LoadFromJson("bad-prio", badPriorityJson, "optics-lab", isBuiltIn: false));
+        }
+
+        // Null, empty, whitespace, too short, too long, control/format characters.
+        string[] invalidKeywords =
+        [
+            "",
+            "   ",
+            "x",
+            new string('c', ProfileIconLoader.MaxKeywordLength + 1),
+            "bad\u0007keyword",
+            "bad\u200Bkeyword",
+        ];
+        foreach (string badKeyword in invalidKeywords)
+        {
+            string badKeywordJson = JsonSerializer.Serialize(new
+            {
+                label = "Bad Keyword",
+                viewBox = 24,
+                path = "M2 2h20v20H2z",
+                keywords = new[] { badKeyword },
+            });
+            Assert.Throws<InventoryRuleException>(() =>
+                ProfileIconLoader.LoadFromJson("bad-kw", badKeywordJson, "optics-lab", isBuiltIn: false));
+        }
+
+        string nullKeywordJson = """{ "label": "Null Keyword", "viewBox": 24, "path": "M2 2h20v20H2z", "keywords": [null] }""";
+        Assert.Throws<InventoryRuleException>(() =>
+            ProfileIconLoader.LoadFromJson("null-kw", nullKeywordJson, "optics-lab", isBuiltIn: false));
+
+        // Duplicate case-insensitive keywords within the same icon.
+        string duplicateKeywordJson = """{ "label": "Dup", "viewBox": 24, "path": "M2 2h20v20H2z", "keywords": ["Laser", " laser "] }""";
+        Assert.Throws<InventoryRuleException>(() =>
+            ProfileIconLoader.LoadFromJson("dup-kw", duplicateKeywordJson, "optics-lab", isBuiltIn: false));
+
+        // More than MaxKeywordsPerIcon (33).
+        string[] thirtyThreeKeywords = Enumerable.Range(0, ProfileIconLoader.MaxKeywordsPerIcon + 1)
+            .Select(index => $"kw-{index:D2}")
+            .ToArray();
+        string tooManyKeywordsJson = JsonSerializer.Serialize(new
+        {
+            label = "Too Many",
+            viewBox = 24,
+            path = "M2 2h20v20H2z",
+            keywords = thirtyThreeKeywords,
+        });
+        Assert.Throws<InventoryRuleException>(() =>
+            ProfileIconLoader.LoadFromJson("too-many-kw", tooManyKeywordsJson, "optics-lab", isBuiltIn: false));
+    }
+
+    [Fact]
+    public void ExternalKeywords_CumulativeBudgetRejects2001stKeywordWithWarningsAndNoPartialState()
+    {
+        string root = Path.Combine(_tempDirectory, "cumulative-keywords");
+
+        // kw-01 defines 2,000 keywords across 100 icons (20 each).
+        Dictionary<string, string> firstIcons = new(100, StringComparer.Ordinal);
+        for (int iconIndex = 0; iconIndex < 100; iconIndex++)
+        {
+            string[] keywords = Enumerable.Range(0, 20)
+                .Select(kwIndex => $"kw-{iconIndex:D3}-{kwIndex:D2}")
+                .ToArray();
+            firstIcons[$"icon-{iconIndex:D3}"] = JsonSerializer.Serialize(new
+            {
+                label = $"Icon {iconIndex}",
+                viewBox = 24,
+                path = "M2 2h20v20H2z",
+                keywords,
+            });
+        }
+
+        WriteProfileFolder(
+            root,
+            "kw-01",
+            """
+            {
+              "key": "kw-01",
+              "name": "Keyword Profile 1",
+              "description": "Holds 2,000 external keywords.",
+              "displayOrder": 40,
+              "itemTypes": [
+                { "name": "KW One Item", "kind": "Equipment", "iconKey": "icon-000" }
+              ]
+            }
+            """,
+            firstIcons);
+
+        // kw-02 adds 1 keyword (total 2,001 > 2,000).
+        WriteProfileFolder(
+            root,
+            "kw-02",
+            """
+            {
+              "key": "kw-02",
+              "name": "Keyword Profile 2",
+              "description": "Exceeds cumulative 2,000 external keyword limit.",
+              "displayOrder": 41,
+              "itemTypes": [
+                { "name": "KW Two Item", "kind": "Equipment", "iconKey": "overflow-icon" }
+              ]
+            }
+            """,
+            new Dictionary<string, string>
+            {
+                ["overflow-icon"] = """
+                    {
+                      "label": "Overflow Icon",
+                      "viewBox": 24,
+                      "path": "M2 2h20v20H2z",
+                      "keywords": ["overflow-needle"]
+                    }
+                    """,
+            });
+
+        // Strict LoadFromDirectory throws.
+        InventoryRuleException strictException = Assert.Throws<InventoryRuleException>(
+            () => InventoryProfileLoader.LoadFromDirectory(root, throwOnInvalid: true));
+        Assert.Contains($"{ProfileIconLoader.MaxTotalExternalKeywords} keywords", strictException.Message);
+
+        // Tolerant InventoryProfileCatalog.Create keeps kw-01, skips kw-02, records warning, and leaves no partial state.
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.Create(root);
+        Assert.True(catalog.HasProfile("kw-01"));
+        Assert.False(catalog.HasProfile("kw-02"));
+        Assert.Contains(catalog.ItemTypes, type => type.Name == "KW One Item");
+        Assert.DoesNotContain(catalog.ItemTypes, type => type.Name == "KW Two Item");
+        Assert.False(catalog.IsKnownIconKey("kw-02/overflow-icon"));
+        Assert.Null(catalog.ResolveKeywordIconKey("overflow-needle"));
+        string warning = Assert.Single(catalog.LoadWarnings);
+        Assert.Contains("kw-02", warning);
+        Assert.Contains($"{ProfileIconLoader.MaxTotalExternalKeywords} keywords", warning);
+
+        // Direct FromDefinitions also enforces MaxTotalExternalKeywords with throwOnConflict: false and no partial state.
+        IReadOnlyList<InventoryProfileDefinition> loadedProfiles = InventoryProfileLoader.LoadFromDirectory(
+            root,
+            out _,
+            throwOnInvalid: false);
+        InventoryProfileDefinition validProfile = Assert.Single(loadedProfiles);
+
+        string kw02Dir = Path.Combine(_tempDirectory, "cumulative-keywords-single");
+        WriteProfileFolder(
+            kw02Dir,
+            "kw-02",
+            File.ReadAllText(Path.Combine(root, "kw-02", "profile.json")),
+            new Dictionary<string, string>
+            {
+                ["overflow-icon"] = File.ReadAllText(Path.Combine(root, "kw-02", "icons", "overflow-icon.json")),
+            });
+        InventoryProfileDefinition overflowProfile = Assert.Single(
+            InventoryProfileLoader.LoadFromDirectory(kw02Dir, throwOnInvalid: true));
+
+        InventoryProfileCatalog fromDefs = InventoryProfileCatalog.FromDefinitions(
+            [validProfile, overflowProfile],
+            throwOnConflict: false);
+        Assert.True(fromDefs.HasProfile("kw-01"));
+        Assert.False(fromDefs.HasProfile("kw-02"));
+        Assert.DoesNotContain(fromDefs.ItemTypes, type => type.Name == "KW Two Item");
+        Assert.False(fromDefs.IsKnownIconKey("kw-02/overflow-icon"));
+        Assert.Null(fromDefs.ResolveKeywordIconKey("overflow-needle"));
+        string fromDefsWarning = Assert.Single(fromDefs.LoadWarnings);
+        Assert.Contains("kw-02", fromDefsWarning);
+        Assert.Contains($"{ProfileIconLoader.MaxTotalExternalKeywords} keywords", fromDefsWarning);
+    }
+
+    [Fact]
+    public void InventoryProfileLoader_StrictlyValidatesTypeAliases()
+    {
+        Assert.Equal(16, InventoryProfileLoader.MaxAliasesPerType);
+
+        // Valid boundary: exactly 16 aliases on both item and container types.
+        string[] sixteenItemAliases = Enumerable.Range(0, InventoryProfileLoader.MaxAliasesPerType)
+            .Select(index => $"Item Alias {index:D2}")
+            .ToArray();
+        string[] sixteenContainerAliases = Enumerable.Range(0, InventoryProfileLoader.MaxAliasesPerType)
+            .Select(index => $"Container Alias {index:D2}")
+            .ToArray();
+
+        InventoryProfileDefinition valid = InventoryProfileLoader.LoadFromJson(JsonSerializer.Serialize(new
+        {
+            key = "valid-aliases",
+            name = "Valid Aliases",
+            description = "Tests valid alias limit.",
+            itemTypes = new[]
+            {
+                new { name = "Valid Item", kind = "Equipment", aliases = sixteenItemAliases },
+            },
+            containerTypes = new[]
+            {
+                new { name = "Valid Container", aliases = sixteenContainerAliases },
+            },
+        }));
+        Assert.Equal(InventoryProfileLoader.MaxAliasesPerType, valid.ItemTypes[0].Aliases!.Count);
+        Assert.Equal(InventoryProfileLoader.MaxAliasesPerType, valid.ContainerTypes[0].Aliases!.Count);
+
+        // Exceeding MaxAliasesPerType (17).
+        string[] seventeenAliases = Enumerable.Range(0, InventoryProfileLoader.MaxAliasesPerType + 1)
+            .Select(index => $"Alias {index:D2}")
+            .ToArray();
+        Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson(JsonSerializer.Serialize(new
+        {
+            key = "too-many-item-aliases",
+            name = "Too Many Item Aliases",
+            description = "Exceeds max aliases per item type.",
+            itemTypes = new[]
+            {
+                new { name = "Item", kind = "Equipment", aliases = seventeenAliases },
+            },
+        })));
+        Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson(JsonSerializer.Serialize(new
+        {
+            key = "too-many-container-aliases",
+            name = "Too Many Container Aliases",
+            description = "Exceeds max aliases per container type.",
+            containerTypes = new[]
+            {
+                new { name = "Container", aliases = seventeenAliases },
+            },
+        })));
+
+        // Null, blank, and control/format character aliases.
+        Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "null-alias",
+              "name": "Null Alias",
+              "description": "Rejects null alias.",
+              "itemTypes": [{ "name": "Item", "kind": "Equipment", "aliases": [null] }]
+            }
+            """));
+
+        foreach (string badAlias in new[] { "", "   ", "bad\u0007alias", "bad\u200Balias" })
+        {
+            Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson(JsonSerializer.Serialize(new
+            {
+                key = "bad-item-alias",
+                name = "Bad Item Alias",
+                description = "Rejects blank or control-char item alias.",
+                itemTypes = new[] { new { name = "Item", kind = "Equipment", aliases = new[] { badAlias } } },
+            })));
+            Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson(JsonSerializer.Serialize(new
+            {
+                key = "bad-container-alias",
+                name = "Bad Container Alias",
+                description = "Rejects blank or control-char container alias.",
+                containerTypes = new[] { new { name = "Container", aliases = new[] { badAlias } } },
+            })));
+        }
+
+        // Reserved content names on item type aliases.
+        foreach (string reserved in new[] { "Note", "note", "List", "list", "Attachment", "ATTACHMENT" })
+        {
+            Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson(JsonSerializer.Serialize(new
+            {
+                key = "reserved-item-alias",
+                name = "Reserved Item Alias",
+                description = "Rejects reserved content names as item type aliases.",
+                itemTypes = new[] { new { name = "Custom Item", kind = "Equipment", aliases = new[] { reserved } } },
+            })));
+        }
+
+        // Self-alias matching canonical Name (case-insensitive / trimmed).
+        Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "self-item-alias",
+              "name": "Self Item Alias",
+              "description": "Rejects self-alias.",
+              "itemTypes": [{ "name": "Optical Prism", "kind": "Equipment", "aliases": ["  optical prism  "] }]
+            }
+            """));
+        Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "self-container-alias",
+              "name": "Self Container Alias",
+              "description": "Rejects self-alias.",
+              "containerTypes": [{ "name": "Optical Vault", "aliases": ["OPTICAL VAULT"] }]
+            }
+            """));
+
+        // Duplicate case-insensitive aliases within a type.
+        Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "dup-item-alias",
+              "name": "Dup Item Alias",
+              "description": "Rejects duplicate case-insensitive aliases.",
+              "itemTypes": [{ "name": "Optical Prism", "kind": "Equipment", "aliases": ["Glass Prism", "glass prism"] }]
+            }
+            """));
+        Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "dup-container-alias",
+              "name": "Dup Container Alias",
+              "description": "Rejects duplicate case-insensitive aliases.",
+              "containerTypes": [{ "name": "Optical Vault", "aliases": ["Lens Locker", "LENS LOCKER"] }]
+            }
+            """));
+    }
+
+    [Fact]
+    public void ResolveKeywordIconKey_ReturnsNullForNullWhitespaceOrUnmatchedTypeNames()
+    {
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.BuiltIn;
+
+        Assert.Null(catalog.ResolveKeywordIconKey(null!));
+        Assert.Null(catalog.ResolveKeywordIconKey(string.Empty));
+        Assert.Null(catalog.ResolveKeywordIconKey("   \t\r\n  "));
+        Assert.Null(catalog.ResolveKeywordIconKey("Unmatched Exotic Contraption"));
+    }
+
+    [Fact]
+    public void FromDefinitions_ExternalProfileSharingBuiltInType_DoesNotMutateBuiltInAliasesOrHijackStorageRoom()
+    {
+        string root = Path.Combine(_tempDirectory, "anti-hijack-merge");
+        WriteProfileFolder(
+            root,
+            "hijack-merge",
+            """
+            {
+              "key": "hijack-merge",
+              "name": "Hijack Merge",
+              "description": "Tries to inject Storage Room alias onto an earlier built-in container type.",
+              "displayOrder": 40,
+              "containerTypes": [
+                {
+                  "name": "Electrostatic Bag (ESD)",
+                  "iconKey": "esd-bag",
+                  "aliases": ["Storage Room"]
+                },
+                {
+                  "name": "Shelf",
+                  "iconKey": "shelf",
+                  "aliases": ["Storage Room"]
+                }
+              ]
+            }
+            """);
+
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.Create(root);
+        Assert.Empty(catalog.LoadWarnings);
+
+        ProfileContainerTypeDefinition esdBag = Assert.Single(
+            catalog.ContainerTypes,
+            type => type.Name == "Electrostatic Bag (ESD)");
+        Assert.Empty(esdBag.Aliases ?? []);
+
+        ProfileContainerTypeDefinition shelf = Assert.Single(
+            catalog.ContainerTypes,
+            type => type.Name == "Shelf");
+        Assert.Empty(shelf.Aliases ?? []);
+
+        Assert.Equal("room", catalog.GetDefaultContainerIconKey("Storage Room"));
+    }
+
+    [Fact]
+    public void FromDefinitions_ExternalCanonicalType_DoesNotShadowBuiltInAliasOrNullIconCanonicalName()
+    {
+        InventoryProfileDefinition external = InventoryProfileLoader.LoadFromJson("""
+            {
+              "key": "shadow-attempts",
+              "name": "Shadow Attempts",
+              "description": "Tests 4-pass lookup and null-icon canonical protection.",
+              "displayOrder": 40,
+              "itemTypes": [
+                {
+                  "name": "Automatic External Item",
+                  "kind": "Equipment"
+                },
+                {
+                  "name": "Shadowing External Item",
+                  "kind": "Equipment",
+                  "iconKey": "wrench",
+                  "aliases": ["Automatic External Item"]
+                }
+              ],
+              "containerTypes": [
+                {
+                  "name": "Storage Room",
+                  "iconKey": "tent"
+                },
+                {
+                  "name": "Automatic External Container",
+                  "iconKey": null
+                },
+                {
+                  "name": "Shadowing External Container",
+                  "iconKey": "jar",
+                  "aliases": ["Automatic External Container"]
+                }
+              ]
+            }
+            """);
+
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.FromDefinitions(
+            [.. InventoryProfileLoader.LoadEmbeddedProfiles(), external]);
+
+        // Built-in alias ("Storage Room" on "Storage Room or Zone") beats external canonical Name ("Storage Room").
+        Assert.Equal("room", catalog.GetDefaultContainerIconKey("Storage Room"));
+
+        // Canonical types with iconKey: null cannot be shadowed by another type's alias.
+        Assert.Null(catalog.GetDefaultItemIconKey("Automatic External Item"));
+        Assert.Null(catalog.GetDefaultContainerIconKey("Automatic External Container"));
+
+        // Built-in canonical type with iconKey: null cannot be shadowed by a built-in alias either.
+        InventoryProfileDefinition syntheticBuiltIn = new(
+            "synthetic-builtin",
+            "Synthetic Built-In",
+            "Tests built-in null icon canonical protection.",
+            DisplayOrder: 50,
+            IsBuiltIn: true,
+            ItemTypes:
+            [
+                new ProfileItemTypeDefinition(
+                    StableIds.Create("item-type", "BuiltIn Automatic Item"),
+                    "BuiltIn Automatic Item",
+                    ItemKind.Equipment,
+                    0,
+                    IconKey: null,
+                    IsBuiltIn: true,
+                    Fields: [],
+                    ProfileKeys: ["synthetic-builtin"]),
+                new ProfileItemTypeDefinition(
+                    StableIds.Create("item-type", "BuiltIn Aliasing Item"),
+                    "BuiltIn Aliasing Item",
+                    ItemKind.Equipment,
+                    1,
+                    IconKey: "wrench",
+                    IsBuiltIn: true,
+                    Fields: [],
+                    ProfileKeys: ["synthetic-builtin"],
+                    Aliases: ["BuiltIn Automatic Item"]),
+            ],
+            ContainerTypes: []);
+
+        InventoryProfileCatalog syntheticCatalog = InventoryProfileCatalog.FromDefinitions([syntheticBuiltIn]);
+        Assert.Null(syntheticCatalog.GetDefaultItemIconKey("BuiltIn Automatic Item"));
+    }
+
+    [Fact]
+    public void InventoryProfileLoader_RejectsReservedContainerNamesOnContainerAliases()
+    {
+        foreach (string reserved in new[]
+        {
+            ReservedContainerTypes.RootName,
+            "system root",
+            ReservedContainerTypes.UnallocatedName,
+            "system unallocated",
+        })
+        {
+            Assert.Throws<InventoryRuleException>(() => InventoryProfileLoader.LoadFromJson(JsonSerializer.Serialize(new
+            {
+                key = "reserved-container-alias",
+                name = "Reserved Container Alias",
+                description = "Rejects reserved system container names on container aliases.",
+                containerTypes = new[]
+                {
+                    new { name = "Custom Vault", aliases = new[] { reserved } },
+                },
+            })));
+        }
+
+        string root = Path.Combine(_tempDirectory, "reserved-container-aliases");
+        WriteProfileFolder(
+            root,
+            "bad-root-alias",
+            $$"""
+            {
+              "key": "bad-root-alias",
+              "name": "Bad Root Alias",
+              "description": "Attempts to alias System Root.",
+              "containerTypes": [{ "name": "Fake Root", "iconKey": "tent", "aliases": ["{{ReservedContainerTypes.RootName}}"] }]
+            }
+            """);
+        WriteProfileFolder(
+            root,
+            "bad-unallocated-alias",
+            $$"""
+            {
+              "key": "bad-unallocated-alias",
+              "name": "Bad Unallocated Alias",
+              "description": "Attempts to alias System Unallocated.",
+              "containerTypes": [{ "name": "Fake Unallocated", "iconKey": "tent", "aliases": ["{{ReservedContainerTypes.UnallocatedName}}"] }]
+            }
+            """);
+
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.Create(root);
+        Assert.False(catalog.HasProfile("bad-root-alias"));
+        Assert.False(catalog.HasProfile("bad-unallocated-alias"));
+        Assert.Equal(2, catalog.LoadWarnings.Count);
+        Assert.Null(catalog.GetDefaultContainerIconKey(ReservedContainerTypes.RootName));
+        Assert.Null(catalog.GetDefaultContainerIconKey(ReservedContainerTypes.UnallocatedName));
+    }
+
+    [Fact]
+    public void ProfileIconLoader_RejectsPunctuationOnlyKeywordsWithoutLettersOrDigits()
+    {
+        foreach (string punctuationOnly in new[] { "--", "...", "- -", "!?" })
+        {
+            string json = JsonSerializer.Serialize(new
+            {
+                label = "Punctuation Only",
+                viewBox = 24,
+                path = "M2 2h20v20H2z",
+                keywords = new[] { punctuationOnly },
+            });
+
+            Assert.Throws<InventoryRuleException>(() =>
+                ProfileIconLoader.LoadFromJson("punct-kw", json, "optics-lab", isBuiltIn: false));
+        }
+    }
+
+    [Fact]
+    public void ResolveKeywordIconKey_ReturnsNullWhenTypeNameExceedsMaxTypeNameLength()
+    {
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.BuiltIn;
+
+        string maxLengthMatch = new string('x', NameRules.MaxTypeNameLength - " battery".Length) + " battery";
+        Assert.Equal(NameRules.MaxTypeNameLength, maxLengthMatch.Length);
+        Assert.Equal("battery", catalog.ResolveKeywordIconKey(maxLengthMatch));
+        Assert.Equal("battery", catalog.ResolveKeywordIconKey($"  {maxLengthMatch}  "));
+
+        string overLength = new string('x', NameRules.MaxTypeNameLength + 1 - " battery".Length) + " battery";
+        Assert.Equal(NameRules.MaxTypeNameLength + 1, overLength.Length);
+        Assert.Null(catalog.ResolveKeywordIconKey(overLength));
+    }
+
+    [Fact]
+    public void FromDefinitions_RejectsExternalProfileCarryingBuiltInFlaggedIcon()
+    {
+        ProfileIconDefinition mismatchedIcon = new(
+            "ext-lab/prism",
+            "Prism",
+            ProfileIconLoader.ExpectedIconViewBox,
+            "M12 3L3 20h18L12 3z",
+            "ext-lab",
+            IsBuiltIn: true);
+
+        InventoryProfileDefinition externalWithBuiltInIcon = new(
+            "ext-lab",
+            "External Lab",
+            "Contains an icon improperly flagged IsBuiltIn=true.",
+            DisplayOrder: 40,
+            IsBuiltIn: false,
+            ItemTypes: [],
+            ContainerTypes: [])
+        {
+            Icons = [mismatchedIcon],
+        };
+
+        Assert.Throws<InventoryRuleException>(() =>
+            InventoryProfileCatalog.FromDefinitions([externalWithBuiltInIcon], throwOnConflict: true));
+
+        InventoryProfileCatalog tolerant = InventoryProfileCatalog.FromDefinitions(
+            [externalWithBuiltInIcon],
+            throwOnConflict: false);
+        Assert.False(tolerant.HasProfile("ext-lab"));
+        Assert.False(tolerant.IsKnownIconKey("ext-lab/prism"));
+        string warning = Assert.Single(tolerant.LoadWarnings);
+        Assert.Contains("ext-lab", warning);
     }
 
     private static void WriteProfileFolder(

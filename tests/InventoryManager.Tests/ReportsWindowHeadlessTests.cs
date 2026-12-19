@@ -188,24 +188,17 @@ public sealed class ReportsWindowHeadlessTests
     }
 
     [AvaloniaFact]
-    public async Task MaintenanceReport_StatusHeader_IsDisabledAndLeavesTheRowsAlone()
+    public async Task MaintenanceReport_StatusHeader_IsEnabledAndSortsByRelativeDayOffset()
     {
         ReportsViewModel viewModel = CreateViewModel(
             ReportData.Create(
                 ReportKind.MaintenanceDue,
                 [
-                    ReportData.MaintenanceRow(
-                        "Beans",
-                        "Canned Food",
-                        "Home / Pantry",
-                        "2026-10-27",
-                        "Overdue by 2 days"),
-                    ReportData.MaintenanceRow(
-                        "Rice",
-                        "Dry Goods",
-                        "Home / Pantry",
-                        "2026-10-30",
-                        "Due in 1 day"),
+                    ReportData.MaintenanceRow("Due10", "Lighting", "Home / Shed", "2026-11-08", "Due in 10 days"),
+                    ReportData.MaintenanceRow("Overdue2", "Canned Food", "Home / Pantry", "2026-10-27", "Overdue by 2 days"),
+                    ReportData.MaintenanceRow("Due1", "Dry Goods", "Home / Pantry", "2026-10-30", "Due in 1 day"),
+                    ReportData.MaintenanceRow("Overdue10", "Lighting", "Home / Shed", "2026-10-19", "Overdue by 10 days"),
+                    ReportData.MaintenanceRow("Today", "Lighting", "Home / Shed", "2026-10-29", "Due today"),
                 ]));
         await WaitForLoadAsync(viewModel);
 
@@ -215,12 +208,56 @@ public sealed class ReportsWindowHeadlessTests
         {
             Show(window);
 
-            Button statusHeader = HeaderButton(window, "Status, cannot be sorted");
-            Assert.False(statusHeader.IsEnabled);
+            Button statusHeader = HeaderButton(window, "Sort by Status");
+            Assert.True(statusHeader.IsEnabled);
+
+            Click(window, statusHeader);
+            Pump(window);
+
+            Assert.Equal(["Overdue10", "Overdue2", "Today", "Due1", "Due10"], RenderedItemOrder(window));
+
+            Click(window, statusHeader);
+            Pump(window);
+
+            Assert.Equal(["Due10", "Due1", "Today", "Overdue2", "Overdue10"], RenderedItemOrder(window));
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ReportColumnWithCanSortFalse_HeaderIsDisabledAndLeavesTheRowsAlone()
+    {
+        IReadOnlyList<ReportColumn> columns =
+        [
+            new ReportColumn("Item", 2.0),
+            new ReportColumn("Derived", 1.4, CanSort: false),
+        ];
+
+        ReportsViewModel viewModel = CreateViewModel(
+            ReportData.Create(
+                ReportKind.ItemsByContainer,
+                [
+                    new ReportRow(["Beans", "Second"]),
+                    new ReportRow(["Rice", "First"]),
+                ],
+                columns: columns));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            Button derivedHeader = HeaderButton(window, "Derived, cannot be sorted");
+            Assert.False(derivedHeader.IsEnabled);
             Assert.True(HeaderButton(window, "Sort by Item").IsEnabled);
 
             List<string> before = RenderedItemOrder(window);
-            Click(window, statusHeader);
+            Click(window, derivedHeader);
             Pump(window);
 
             Assert.Equal(before, RenderedItemOrder(window));
@@ -913,6 +950,484 @@ public sealed class ReportsWindowHeadlessTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task DoubleClickingDivider_ExpandsClippedColumnToFitHeaderAndCellTextWithoutSorting()
+    {
+        const string longItemName = "Extra-long emergency water purification kit with dual filters";
+
+        ReportsViewModel viewModel = CreateViewModel(
+            ReportData.Create(
+                ReportKind.MaintenanceDue,
+                [
+                    ReportData.MaintenanceRow(
+                        longItemName,
+                        "Water",
+                        "Home / Pantry",
+                        "2026-10-27",
+                        "Overdue by 2 days"),
+                ]));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel, Width = 820 };
+
+        try
+        {
+            Show(window);
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            int dateIndex = ColumnIndex(viewModel, "Maintenance date");
+
+            TextBlock itemCell = RowCells(window)[itemIndex];
+            TextBlock dateCaption = HeaderCaption(HeaderButton(window, "Sort by Maintenance date"), "Maintenance date");
+
+            Assert.True(
+                itemCell.TextLayout.TextLines[0].HasCollapsed,
+                $"Expected cell text to start clipped. width={itemCell.Bounds.Width}.");
+            Assert.True(
+                dateCaption.TextLayout.TextLines[0].HasCollapsed,
+                $"Expected header caption to start clipped. width={dateCaption.Bounds.Width}.");
+
+            DoubleClick(window, ResizeSeparator(window, "Resize Maintenance date column"));
+            Pump(window);
+
+            Assert.False(
+                HeaderCaption(HeaderButton(window, "Sort by Maintenance date"), "Maintenance date").TextLayout.TextLines[0].HasCollapsed,
+                $"Maintenance date header caption stayed clipped after double-click auto-fit. width={HeaderButtons(window)[dateIndex].Bounds.Width}.");
+
+            DoubleClick(window, ResizeSeparator(window, "Resize Item column"));
+            Pump(window);
+
+            Assert.False(
+                RowCells(window)[itemIndex].TextLayout.TextLines[0].HasCollapsed,
+                $"Cell text stayed clipped after double-click auto-fit. width={RowCells(window)[itemIndex].Bounds.Width}.");
+            Assert.False(
+                HeaderCaption(HeaderButton(window, "Sort by Item"), "Item").TextLayout.TextLines[0].HasCollapsed,
+                "Item header caption clipped after double-click auto-fit.");
+
+            // Double-clicking the divider must never trigger header sorting.
+            Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DoubleClickingDivider_MeasuresOffScreenVirtualizedRows()
+    {
+        const string longOffscreenName = "Offscreen ultra-long emergency generator replacement cable assembly with waterproof connectors";
+
+        List<ReportRow> rows = [];
+        for (int i = 0; i < 80; i++)
+        {
+            rows.Add(ReportData.ItemRow($"Item {i:D2}", "Canned Food", "1", "Home / Pantry"));
+        }
+
+        rows.Add(ReportData.ItemRow(longOffscreenName, "Equipment", "1", "Home / Shed"));
+
+        ReportsViewModel viewModel = CreateViewModel(ReportData.Create(rows: rows));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            // Confirm the final row is virtualised off-screen before auto-fit.
+            Assert.DoesNotContain(longOffscreenName, RenderedItemOrder(window));
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            double widthBefore = viewModel.Columns[itemIndex].Width;
+
+            DoubleClick(window, ResizeSeparator(window, "Resize Item column"));
+            Pump(window);
+
+            Assert.True(
+                viewModel.Columns[itemIndex].Width > widthBefore,
+                $"Expected auto-fit to widen Item column for off-screen row. before={widthBefore}, after={viewModel.Columns[itemIndex].Width}.");
+            Assert.False(viewModel.Columns[itemIndex].IsSorted);
+
+            // Scroll the off-screen row into view and confirm it renders without clipping.
+            ListBox listBox = window.GetVisualDescendants().OfType<ListBox>().Single();
+            listBox.ScrollIntoView(viewModel.Rows[^1]);
+            Pump(window);
+
+            TextBlock offscreenCell = window.GetVisualDescendants()
+                .OfType<TextBlock>()
+                .Single(text => text.Classes.Contains("report-cell") && text.Text == longOffscreenName);
+
+            Assert.False(
+                offscreenCell.TextLayout.TextLines[0].HasCollapsed,
+                $"Off-screen row stayed clipped after double-click auto-fit. width={offscreenCell.Bounds.Width}.");
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(MouseButton.Right)]
+    [InlineData(MouseButton.Middle)]
+    public async Task DoubleClickingDivider_WithNonLeftButton_DoesNotAutoFitOrSort(MouseButton button)
+    {
+        const string longItemName = "Extra-long emergency water purification kit with dual filters";
+
+        ReportsViewModel viewModel = CreateViewModel(
+            ReportData.Create(rows: [ReportData.ItemRow(longItemName, "Water", "1", "Home / Pantry")]));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            double widthBefore = viewModel.Columns[itemIndex].Width;
+
+            DoubleClick(window, ResizeSeparator(window, "Resize Item column"), button);
+            Pump(window);
+
+            Assert.Equal(widthBefore, viewModel.Columns[itemIndex].Width);
+            Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DoubleClickingDivider_SurvivesSortAndRefresh_AndResetsWhenSwitchingReports()
+    {
+        const double tolerance = 2;
+        const string longItemName = "Extra-long emergency water purification kit with dual filters";
+
+        FakeInventoryReportService service = new()
+        {
+            BuildReport = (kind, _) => kind switch
+            {
+                ReportKind.ItemsByContainer => ReportData.Create(
+                    kind,
+                    [
+                        ReportData.ItemRow("Banana", "Canned Food", "1", "Home / Pantry"),
+                        ReportData.ItemRow(longItemName, "Water", "2", "Home / Shed"),
+                    ]),
+                _ => ReportData.Create(kind),
+            },
+        };
+
+        ReportsViewModel viewModel = new(
+            service,
+            new FakeReportPdfExporter(),
+            new FakeFilePickerService(),
+            new FakeConfirmationService(),
+            activeDatabasePath: null,
+            knownDatabasePaths: [],
+            scopeContainerId: null,
+            initialKind: ReportKind.ItemsByContainer);
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            double initialWidth = viewModel.Columns[itemIndex].Width;
+
+            DoubleClick(window, ResizeSeparator(window, "Resize Item column"));
+            Pump(window);
+
+            double autoFitWidth = viewModel.Columns[itemIndex].Width;
+            Assert.True(autoFitWidth > initialWidth);
+            Assert.False(viewModel.Columns[itemIndex].IsSorted);
+
+            Click(window, HeaderButton(window, "Sort by Item"));
+            Pump(window);
+
+            Assert.Equal(autoFitWidth, viewModel.Columns[itemIndex].Width);
+            Assert.True(
+                Math.Abs(HeaderButtons(window)[itemIndex].Bounds.Width - autoFitWidth) <= tolerance,
+                $"Sorted header lost auto-fit width. expected={autoFitWidth}, actual={HeaderButtons(window)[itemIndex].Bounds.Width}.");
+
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+            await WaitForLoadAsync(viewModel);
+            Pump(window);
+
+            Assert.Equal(autoFitWidth, viewModel.Columns[itemIndex].Width);
+            Assert.True(
+                Math.Abs(HeaderButtons(window)[itemIndex].Bounds.Width - autoFitWidth) <= tolerance,
+                $"Refreshed header lost auto-fit width. expected={autoFitWidth}, actual={HeaderButtons(window)[itemIndex].Bounds.Width}.");
+
+            viewModel.SelectedReport = viewModel.ReportChoices.Single(
+                choice => choice.Kind == ReportKind.ExpiringSoon);
+            await WaitForLoadAsync(viewModel);
+            Pump(window);
+
+            viewModel.SelectedReport = viewModel.ReportChoices.Single(
+                choice => choice.Kind == ReportKind.ItemsByContainer);
+            await WaitForLoadAsync(viewModel);
+            Pump(window);
+
+            Assert.Equal(initialWidth, viewModel.Columns[itemIndex].Width);
+            Assert.True(
+                Math.Abs(HeaderButtons(window)[itemIndex].Bounds.Width - initialWidth) <= tolerance,
+                $"Switched-back header did not reset to initial width. expected={initialWidth}, actual={HeaderButtons(window)[itemIndex].Bounds.Width}.");
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DoubleClickingDivider_OnEmptyReport_AutoFitsToHeaderCaptionWithoutClipping()
+    {
+        ReportsViewModel viewModel = CreateViewModel(ReportData.Create(ReportKind.MaintenanceDue));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel, Width = 820 };
+
+        try
+        {
+            Show(window);
+
+            Assert.True(viewModel.IsEmpty);
+            int dateIndex = ColumnIndex(viewModel, "Maintenance date");
+            double widthBefore = viewModel.Columns[dateIndex].Width;
+
+            TextBlock captionBefore = HeaderCaption(HeaderButton(window, "Sort by Maintenance date"), "Maintenance date");
+            Assert.True(
+                captionBefore.TextLayout.TextLines[0].HasCollapsed,
+                $"Expected empty report Maintenance date caption to start clipped. width={captionBefore.Bounds.Width}.");
+
+            DoubleClick(window, ResizeSeparator(window, "Resize Maintenance date column"));
+            Pump(window);
+
+            Assert.True(viewModel.Columns[dateIndex].Width > widthBefore);
+            Assert.False(
+                HeaderCaption(HeaderButton(window, "Sort by Maintenance date"), "Maintenance date").TextLayout.TextLines[0].HasCollapsed,
+                "Empty report header caption stayed clipped after double-click auto-fit.");
+            Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DraggingDividerAfterWideAutoFit_ShrinksSmoothlyWithoutSnapping()
+    {
+        const double tolerance = 2;
+        string veryLongName = new('W', 120);
+
+        ReportsViewModel viewModel = CreateViewModel(
+            ReportData.Create(rows: [ReportData.ItemRow(veryLongName, "Equipment", "1", "Home / Shed")]));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            DoubleClick(window, ResizeSeparator(window, "Resize Item column"));
+            Pump(window);
+
+            double autoFitWidth = viewModel.Columns[itemIndex].Width;
+            Assert.True(autoFitWidth > 800, $"Expected wide auto-fit > 800 px, got {autoFitWidth}.");
+
+            Thumb separator = ResizeSeparator(window, "Resize Item column");
+            separator.BringIntoView();
+            Pump(window);
+
+            DragRight(window, separator, -60);
+            Pump(window);
+
+            double widthAfterDrag = viewModel.Columns[itemIndex].Width;
+            Assert.True(
+                Math.Abs(widthAfterDrag - (autoFitWidth - 60)) <= tolerance,
+                $"Expected smooth shrink from {autoFitWidth} by -60 without snapping to 800, got {widthAfterDrag}.");
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DoubleClickingWideDivider_ShrinksToFitWithoutSortingAdjacentHeader()
+    {
+        ReportsViewModel viewModel = CreateViewModel(
+            ReportData.Create(
+                rows:
+                [
+                    ReportData.ItemRow("Beans", "Canned Food", "2", "Home / Pantry"),
+                    ReportData.ItemRow("Rice", "Dry Goods", "3", "Home / Shed"),
+                ]));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            DragRight(window, ResizeSeparator(window, "Resize Item column"), 220);
+            Pump(window);
+
+            double widenedWidth = viewModel.Columns[itemIndex].Width;
+
+            DoubleClick(window, ResizeSeparator(window, "Resize Item column"));
+            Pump(window);
+
+            double shrunkenWidth = viewModel.Columns[itemIndex].Width;
+            Assert.True(
+                shrunkenWidth < widenedWidth,
+                $"Expected double-click on wide column to shrink it. before={widenedWidth}, after={shrunkenWidth}.");
+            Assert.False(
+                RowCells(window)[itemIndex].TextLayout.TextLines[0].HasCollapsed,
+                "Shrunk column clipped cell text.");
+            Assert.False(
+                HeaderCaption(HeaderButton(window, "Sort by Item"), "Item").TextLayout.TextLines[0].HasCollapsed,
+                "Shrunk column clipped header caption.");
+            Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DoubleClickingHeaderButton_SortsInsteadOfAutoFitting()
+    {
+        const string longItemName = "Extra-long emergency water purification kit with dual filters";
+
+        ReportsViewModel viewModel = CreateViewModel(
+            ReportData.Create(
+                rows:
+                [
+                    ReportData.ItemRow(longItemName, "Water", "1", "Home / Pantry"),
+                    ReportData.ItemRow("Apple", "Food", "2", "Home / Shed"),
+                ]));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            double initialWidth = viewModel.Columns[itemIndex].Width;
+
+            DoubleClick(window, HeaderButton(window, "Sort by Item"));
+            Pump(window);
+
+            // Two rapid clicks on the sort button toggle ascending then descending
+            // and never trigger divider auto-fit.
+            Assert.Equal(initialWidth, viewModel.Columns[itemIndex].Width);
+            Assert.True(viewModel.Columns[itemIndex].IsSorted);
+            Assert.True(viewModel.Columns[itemIndex].SortDescending);
+            Assert.Equal([longItemName, "Apple"], RenderedItemOrder(window));
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DoubleClickingDivider_WithOversizedAndMultilineCells_ClampsWithinCapWithoutHanging()
+    {
+        string oversizedName = new('W', 1500);
+        const string multilineName = "First line of description\nSecond line\r\nThird line with more detail";
+
+        ReportsViewModel viewModel = CreateViewModel(
+            ReportData.Create(
+                rows:
+                [
+                    ReportData.ItemRow(multilineName, "Equipment", "1", "Home / Shed"),
+                    ReportData.ItemRow(oversizedName, "Equipment", "2", "Home / Garage"),
+                ]));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            double widthBefore = viewModel.Columns[itemIndex].Width;
+
+            DoubleClick(window, ResizeSeparator(window, "Resize Item column"));
+            Pump(window);
+
+            double widthAfter = viewModel.Columns[itemIndex].Width;
+            Assert.True(widthAfter > widthBefore);
+            Assert.True(widthAfter <= 4000, $"Expected auto-fit width <= 4000, got {widthAfter}.");
+            Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DoubleClickingDivider_WhenRightButtonPressedWhileLeftHeld_DoesNotAutoFit()
+    {
+        const string longItemName = "Extra-long emergency water purification kit with dual filters";
+
+        ReportsViewModel viewModel = CreateViewModel(
+            ReportData.Create(rows: [ReportData.ItemRow(longItemName, "Water", "1", "Home / Pantry")]));
+        await WaitForLoadAsync(viewModel);
+
+        ReportsWindow window = new() { DataContext = viewModel };
+
+        try
+        {
+            Show(window);
+
+            int itemIndex = ColumnIndex(viewModel, "Item");
+            double widthBefore = viewModel.Columns[itemIndex].Width;
+
+            Thumb separator = ResizeSeparator(window, "Resize Item column");
+            separator.BringIntoView();
+            Pump(window);
+
+            Point center = separator.TranslatePoint(
+                               new Point(separator.Bounds.Width / 2, separator.Bounds.Height / 2),
+                               window)
+                           ?? throw new InvalidOperationException("The separator is not in the window.");
+
+            // First left click, then chord a right press while left modifier is active:
+            // PointerUpdateKind is RightButtonPressed, not LeftButtonPressed.
+            window.MouseDown(center, MouseButton.Left, RawInputModifiers.None);
+            window.MouseUp(center, MouseButton.Left, RawInputModifiers.None);
+            window.MouseDown(center, MouseButton.Right, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(center, MouseButton.Right, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.Equal(widthBefore, viewModel.Columns[itemIndex].Width);
+            Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
+        }
+        finally
+        {
+            Close(window);
+        }
+    }
+
     private static IReadOnlyList<ReportRow> SortRows() =>
     [
         ReportData.ItemRow("Cherry", "Snacks", "10", "Home / Shed"),
@@ -1033,6 +1548,25 @@ public sealed class ReportsWindowHeadlessTests
 
         window.MouseDown(center, MouseButton.Left, RawInputModifiers.None);
         window.MouseUp(center, MouseButton.Left, RawInputModifiers.None);
+    }
+
+    private static void DoubleClick(
+        Window window,
+        Control target,
+        MouseButton button = MouseButton.Left)
+    {
+        target.BringIntoView();
+        Pump(window);
+
+        Point center = target.TranslatePoint(
+                           new Point(target.Bounds.Width / 2, target.Bounds.Height / 2),
+                           window)
+                       ?? throw new InvalidOperationException("The control is not in the window.");
+
+        window.MouseDown(center, button, RawInputModifiers.None);
+        window.MouseUp(center, button, RawInputModifiers.None);
+        window.MouseDown(center, button, RawInputModifiers.None);
+        window.MouseUp(center, button, RawInputModifiers.None);
     }
 
     private static ReportsViewModel CreateViewModel(InventoryReport report)

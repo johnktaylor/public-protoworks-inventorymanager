@@ -48,13 +48,6 @@ export function collectSubtreeIds(
   return subtreeIds;
 }
 
-export function findContainer(
-  containers: readonly ContainerChoiceDto[],
-  containerId: string,
-): ContainerChoiceDto | null {
-  return containers.find((container) => container.id === containerId) ?? null;
-}
-
 /**
  * The first container in path order, used when nothing is selected yet. Home
  * sorts before Unallocated, so the organised inventory is the natural start.

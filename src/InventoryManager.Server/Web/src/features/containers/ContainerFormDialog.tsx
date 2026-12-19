@@ -3,11 +3,16 @@ import type { FormEvent } from "react";
 import { createContainer, getNode, updateContainer } from "../../api/nodesApi";
 import type {
   ContainerChoiceDto,
+  ContainerItemSortField,
+  ContainerSortDirection,
   ContainerTypeDto,
   CreateContainerDto,
+  ItemSortField,
   NodeDetailsDto,
   ProfileDto,
+  SortDirection,
   UpdateContainerDto,
+  VirtualGroupingMode,
 } from "../../api/types";
 import { ContainerSelect } from "../../components/ContainerSelect";
 import { ErrorNotice } from "../../components/ErrorNotice";
@@ -15,6 +20,10 @@ import { FormField } from "../../components/FormField";
 import { LoadingState } from "../../components/LoadingState";
 import { Modal } from "../../components/Modal";
 import { useAsync } from "../../hooks/useAsync";
+import {
+  formatItemSortFieldLabel,
+  formatSortDirectionLabel,
+} from "../items/itemSort";
 import { describeSaveFailure } from "../nodes/saveConflict";
 import { DynamicFields } from "../types/DynamicFields";
 import {
@@ -39,6 +48,9 @@ export interface ContainerFormDialogProps {
   defaultParentId: string | null;
   profiles?: readonly ProfileDto[];
   defaultProfileKey?: string | null;
+  globalVirtualGroupingEnabled?: boolean;
+  globalItemSortField?: ItemSortField;
+  globalItemSortDirection?: SortDirection;
   onCancel: () => void;
   onSaved: (message: string) => void;
 }
@@ -60,6 +72,9 @@ export function ContainerFormDialog({
   defaultParentId,
   profiles = [],
   defaultProfileKey = null,
+  globalVirtualGroupingEnabled = false,
+  globalItemSortField = "Name",
+  globalItemSortDirection = "Ascending",
   onCancel,
   onSaved,
 }: ContainerFormDialogProps) {
@@ -75,6 +90,9 @@ export function ContainerFormDialog({
           defaultParentId={defaultParentId}
           profiles={profiles}
           defaultProfileKey={defaultProfileKey}
+          globalVirtualGroupingEnabled={globalVirtualGroupingEnabled}
+          globalItemSortField={globalItemSortField}
+          globalItemSortDirection={globalItemSortDirection}
           isSaving={isSaving}
           onSavingChange={setIsSaving}
           onCancel={onCancel}
@@ -91,6 +109,9 @@ export function ContainerFormDialog({
       containerTypes={containerTypes}
       profiles={profiles}
       defaultProfileKey={defaultProfileKey}
+      globalVirtualGroupingEnabled={globalVirtualGroupingEnabled}
+      globalItemSortField={globalItemSortField}
+      globalItemSortDirection={globalItemSortDirection}
       isSaving={isSaving}
       onSavingChange={setIsSaving}
       onCancel={onCancel}
@@ -105,6 +126,9 @@ interface EditContainerDialogProps extends SavingState {
   containerTypes: readonly ContainerTypeDto[];
   profiles: readonly ProfileDto[];
   defaultProfileKey: string | null;
+  globalVirtualGroupingEnabled: boolean;
+  globalItemSortField: ItemSortField;
+  globalItemSortDirection: SortDirection;
   onCancel: () => void;
   onSaved: (message: string) => void;
 }
@@ -115,6 +139,9 @@ function EditContainerDialog({
   containerTypes,
   profiles,
   defaultProfileKey,
+  globalVirtualGroupingEnabled,
+  globalItemSortField,
+  globalItemSortDirection,
   isSaving,
   onSavingChange,
   onCancel,
@@ -142,6 +169,9 @@ function EditContainerDialog({
           defaultParentId={null}
           profiles={profiles}
           defaultProfileKey={defaultProfileKey}
+          globalVirtualGroupingEnabled={globalVirtualGroupingEnabled}
+          globalItemSortField={globalItemSortField}
+          globalItemSortDirection={globalItemSortDirection}
           isSaving={isSaving}
           onSavingChange={onSavingChange}
           onCancel={onCancel}
@@ -159,6 +189,9 @@ interface ContainerFormProps extends SavingState {
   defaultParentId: string | null;
   profiles: readonly ProfileDto[];
   defaultProfileKey: string | null;
+  globalVirtualGroupingEnabled: boolean;
+  globalItemSortField: ItemSortField;
+  globalItemSortDirection: SortDirection;
   onCancel: () => void;
   onSaved: (message: string) => void;
 }
@@ -170,6 +203,9 @@ function ContainerForm({
   defaultParentId,
   profiles,
   defaultProfileKey,
+  globalVirtualGroupingEnabled,
+  globalItemSortField,
+  globalItemSortDirection,
   isSaving,
   onSavingChange,
   onCancel,
@@ -178,6 +214,9 @@ function ContainerForm({
   const nameId = useId();
   const profileId = useId();
   const typeId = useId();
+  const groupingId = useId();
+  const sortFieldId = useId();
+  const sortDirectionId = useId();
   const fieldIdPrefix = useId();
 
   const isEditing = details !== null;
@@ -198,6 +237,15 @@ function ContainerForm({
   });
   const [parentContainerId, setParentContainerId] = useState(
     details?.parentContainerId ?? defaultParentId ?? "",
+  );
+  const [virtualGroupingMode, setVirtualGroupingMode] = useState<VirtualGroupingMode>(
+    details?.virtualGroupingMode ?? "Inherit",
+  );
+  const [itemSortField, setItemSortField] = useState<ContainerItemSortField>(
+    details?.itemSortField ?? "Inherit",
+  );
+  const [itemSortDirection, setItemSortDirection] = useState<ContainerSortDirection>(
+    details?.itemSortDirection ?? "Inherit",
   );
   const [drafts, setDrafts] = useState<FieldDraftValues>(() =>
     details === null
@@ -287,6 +335,9 @@ function ContainerForm({
       containerTypeId: selectedTypeId,
       parentContainerId,
       fieldValues: toFieldValueDtos(definitions, drafts),
+      virtualGroupingMode,
+      itemSortField,
+      itemSortDirection,
     };
 
     setSubmitError(null);
@@ -411,6 +462,64 @@ function ContainerForm({
           hint="Choose where this container lives."
         />
       )}
+
+      <FormField id={groupingId} label="Virtual item grouping">
+        {(controlProps) => (
+          <select
+            {...controlProps}
+            value={virtualGroupingMode}
+            disabled={isSaving}
+            onChange={(event) => {
+              setVirtualGroupingMode(event.target.value as VirtualGroupingMode);
+            }}
+          >
+            <option value="Inherit">
+              {globalVirtualGroupingEnabled ? "Inherit global (On)" : "Inherit global (Off)"}
+            </option>
+            <option value="Enabled">Always group identical items</option>
+            <option value="Disabled">Never group items</option>
+          </select>
+        )}
+      </FormField>
+
+      <FormField id={sortFieldId} label="Item sort">
+        {(controlProps) => (
+          <select
+            {...controlProps}
+            value={itemSortField}
+            disabled={isSaving}
+            onChange={(event) => {
+              setItemSortField(event.target.value as ContainerItemSortField);
+            }}
+          >
+            <option value="Inherit">
+              {`Inherit (${formatItemSortFieldLabel(globalItemSortField)})`}
+            </option>
+            <option value="Name">Name</option>
+            <option value="ExpiryDate">Expiry date</option>
+            <option value="MaintenanceDate">Maintenance date</option>
+          </select>
+        )}
+      </FormField>
+
+      <FormField id={sortDirectionId} label="Sort direction">
+        {(controlProps) => (
+          <select
+            {...controlProps}
+            value={itemSortDirection}
+            disabled={isSaving}
+            onChange={(event) => {
+              setItemSortDirection(event.target.value as ContainerSortDirection);
+            }}
+          >
+            <option value="Inherit">
+              {`Inherit (${formatSortDirectionLabel(globalItemSortDirection)})`}
+            </option>
+            <option value="Ascending">Ascending</option>
+            <option value="Descending">Descending</option>
+          </select>
+        )}
+      </FormField>
 
       {requiresDiscardConfirmation && (
         <div className="notice notice-warning" role="status">

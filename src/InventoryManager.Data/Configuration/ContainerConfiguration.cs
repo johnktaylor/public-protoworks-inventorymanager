@@ -25,6 +25,15 @@ internal sealed class ContainerConfiguration : IEntityTypeConfiguration<Containe
             table.HasCheckConstraint(
                 "CK_Containers_ReservedPositions",
                 ReservedStructureSql.ReservedPositions);
+            table.HasCheckConstraint(
+                "CK_Containers_VirtualGroupingMode",
+                "\"VirtualGroupingMode\" IN ('Inherit', 'Enabled', 'Disabled')");
+            table.HasCheckConstraint(
+                "CK_Containers_ItemSortField",
+                "\"ItemSortField\" IN ('Inherit', 'Name', 'ExpiryDate', 'MaintenanceDate')");
+            table.HasCheckConstraint(
+                "CK_Containers_ItemSortDirection",
+                "\"ItemSortDirection\" IN ('Inherit', 'Ascending', 'Descending')");
         });
 
         builder.HasKey(container => container.Id);
@@ -32,6 +41,24 @@ internal sealed class ContainerConfiguration : IEntityTypeConfiguration<Containe
         builder.Property(container => container.Name)
             .IsRequired()
             .HasMaxLength(NameRules.MaxNodeNameLength);
+
+        builder.Property(container => container.VirtualGroupingMode)
+            .HasConversion<string>()
+            .HasMaxLength(16)
+            .IsRequired()
+            .HasDefaultValue(VirtualGroupingMode.Inherit);
+
+        builder.Property(container => container.ItemSortField)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .IsRequired()
+            .HasDefaultValue(ContainerItemSortField.Inherit);
+
+        builder.Property(container => container.ItemSortDirection)
+            .HasConversion<string>()
+            .HasMaxLength(16)
+            .IsRequired()
+            .HasDefaultValue(ContainerSortDirection.Inherit);
 
         builder.Property(container => container.CreatedAt).IsRequired();
         builder.Property(container => container.UpdatedAt).IsRequired();

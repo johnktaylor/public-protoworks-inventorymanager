@@ -1,6 +1,6 @@
 {
   "name": "inventory-manager-web",
-  "version": "1.0.0-alpha",
+  "version": "1.0.1-alpha",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",

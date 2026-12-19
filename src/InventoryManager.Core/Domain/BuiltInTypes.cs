@@ -88,9 +88,6 @@ public static class BuiltInTypes
     public static IReadOnlyList<string> GetItemTypeProfileKeys(Guid itemTypeId) =>
         InventoryProfileCatalog.BuiltIn.GetItemTypeProfileKeys(itemTypeId);
 
-    public static IReadOnlyList<string> GetContainerTypeProfileKeys(Guid containerTypeId) =>
-        InventoryProfileCatalog.BuiltIn.GetContainerTypeProfileKeys(containerTypeId);
-
     public static string? GetDefaultItemIconKey(string typeName) =>
         InventoryProfileCatalog.BuiltIn.GetDefaultItemIconKey(typeName);
 

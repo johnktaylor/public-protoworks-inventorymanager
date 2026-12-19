@@ -22,13 +22,14 @@ public static class DatabaseBackup
             databasePath,
             backupPath,
             DatabaseBackupSource.OwnedDatabase,
-            cancellationToken);
+            cancellationToken: cancellationToken);
         return backupPath;
     }
 
     /// <summary>
     /// Copies <paramref name="sourcePath"/> to an exact destination. The
-    /// destination's directory must exist and the destination must not exist.
+    /// destination's directory must exist. When <paramref name="overwrite"/> is
+    /// false (the default), the destination must not exist.
     /// </summary>
     /// <param name="sourceKind">
     /// Whether the source is app-owned (a plain read-only open, which sees the
@@ -39,22 +40,23 @@ public static class DatabaseBackup
         string sourcePath,
         string destinationPath,
         DatabaseBackupSource sourceKind = DatabaseBackupSource.OwnedDatabase,
+        bool overwrite = false,
+        Action? validateDestination = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
 
-        if (File.Exists(destinationPath) ||
-            new FileInfo(destinationPath).LinkTarget is not null)
-        {
-            throw new IOException("The backup destination already exists.");
-        }
+        destinationPath = Path.GetFullPath(destinationPath);
+
+        validateDestination?.Invoke();
+        EnsureSafeBackupTarget(destinationPath, overwrite);
 
         string sourceConnectionString = sourceKind == DatabaseBackupSource.ExternalSource
             ? SqliteConnectionStrings.ReadOnly(sourcePath)
             : CreateOwnedReadOnlyConnectionString(sourcePath);
 
-        string partialPath = destinationPath + ".partial";
+        string partialPath = $"{destinationPath}.partial-{Guid.NewGuid():N}";
 
         string destinationConnectionString = new SqliteConnectionStringBuilder
         {
@@ -92,11 +94,19 @@ public static class DatabaseBackup
 
             // CreateNew refuses to follow a symlink or overwrite an existing
             // file. The file is closed before SQLite opens it as a database.
-            await using (FileStream placeholder = new(
-                partialPath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None))
+            FileStreamOptions streamOptions = new()
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+            };
+
+            if (!OperatingSystem.IsWindows())
+            {
+                streamOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+
+            await using (FileStream placeholder = new(partialPath, streamOptions))
             {
                 created = true;
             }
@@ -117,13 +127,11 @@ public static class DatabaseBackup
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (File.Exists(destinationPath) ||
-                new FileInfo(destinationPath).LinkTarget is not null)
-            {
-                throw new IOException("The backup destination already exists.");
-            }
+            validateDestination?.Invoke();
+            EnsureSafeBackupTarget(destinationPath, overwrite);
 
-            File.Move(partialPath, destinationPath, overwrite: false);
+            File.Move(partialPath, destinationPath, overwrite);
+            TryDeleteSidecars(partialPath);
         }
         catch (SqliteException exception)
         {
@@ -147,6 +155,31 @@ public static class DatabaseBackup
             }
 
             throw;
+        }
+    }
+
+    private static void EnsureSafeBackupTarget(string destinationPath, bool overwrite)
+    {
+        if (TransferDestinationGuard.IsSymlinkOrReparsePoint(destinationPath))
+        {
+            throw new IOException("The backup destination cannot be a symbolic link or reparse point.");
+        }
+
+        if (Directory.Exists(destinationPath))
+        {
+            throw new IOException("The backup destination cannot be a directory.");
+        }
+
+        if (!overwrite && File.Exists(destinationPath))
+        {
+            throw new IOException("The backup destination already exists.");
+        }
+
+        if (overwrite &&
+            File.Exists(destinationPath) &&
+            TransferDestinationGuard.HasLiveSidecarsForExistingDatabase(destinationPath))
+        {
+            throw new IOException("The backup destination appears to be in use because database sidecar files are present.");
         }
     }
 
@@ -183,26 +216,31 @@ public static class DatabaseBackup
 
     private static void TryDeleteBackupFiles(string path)
     {
-        foreach (string candidate in new[]
-                 {
-                     path,
-                     path + "-wal",
-                     path + "-shm",
-                     path + "-journal",
-                 })
+        TryDeleteFile(path);
+        TryDeleteSidecars(path);
+    }
+
+    private static void TryDeleteSidecars(string path)
+    {
+        foreach (string suffix in new[] { "-wal", "-shm", "-journal" })
         {
-            try
-            {
-                File.Delete(candidate);
-            }
-            catch (IOException)
-            {
-                // The original failure is the useful error.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Same.
-            }
+            TryDeleteFile(path + suffix);
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+            // The original failure is the useful error.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Same.
         }
     }
 }

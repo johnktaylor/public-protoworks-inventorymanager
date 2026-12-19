@@ -40,10 +40,10 @@ public sealed partial class ConsumeItemViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    private string? _validationMessage;
+    public partial string? ValidationMessage { get; set; }
 
     [ObservableProperty]
-    private decimal? _quantity;
+    public partial decimal? Quantity { get; set; }
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 

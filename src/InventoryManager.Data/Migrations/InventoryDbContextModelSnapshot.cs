@@ -110,6 +110,20 @@ namespace InventoryManager.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ItemSortDirection")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Inherit");
+
+                    b.Property<string>("ItemSortField")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Inherit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -121,6 +135,13 @@ namespace InventoryManager.Data.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("VirtualGroupingMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Inherit");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ContainerTypeId");
@@ -129,6 +150,10 @@ namespace InventoryManager.Data.Migrations
 
                     b.ToTable("Containers", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Containers_ItemSortDirection", "\"ItemSortDirection\" IN ('Inherit', 'Ascending', 'Descending')");
+
+                            t.HasCheckConstraint("CK_Containers_ItemSortField", "\"ItemSortField\" IN ('Inherit', 'Name', 'ExpiryDate', 'MaintenanceDate')");
+
                             t.HasCheckConstraint("CK_Containers_NotSelfParented", "\"ParentContainerId\" IS NULL OR \"ParentContainerId\" <> \"Id\"");
 
                             t.HasCheckConstraint("CK_Containers_OnlyRootParentless", "(\"ParentContainerId\" IS NULL) = (lower(\"Id\") = '5d0b1a8e-0f6a-4f1e-9c3b-000000000001')");
@@ -138,6 +163,8 @@ namespace InventoryManager.Data.Migrations
                             t.HasCheckConstraint("CK_Containers_ReservedTypes", "((lower(\"Id\") <> '5d0b1a8e-0f6a-4f1e-9c3b-000000000001') OR lower(\"ContainerTypeId\") = '5d0b1a8e-0f6a-4f1e-9c3b-000000000011') AND ((lower(\"Id\") <> '5d0b1a8e-0f6a-4f1e-9c3b-000000000003') OR lower(\"ContainerTypeId\") = '5d0b1a8e-0f6a-4f1e-9c3b-000000000012') AND (lower(\"Id\") IN ('5d0b1a8e-0f6a-4f1e-9c3b-000000000001', '5d0b1a8e-0f6a-4f1e-9c3b-000000000003') OR lower(\"ContainerTypeId\") NOT IN ('5d0b1a8e-0f6a-4f1e-9c3b-000000000011', '5d0b1a8e-0f6a-4f1e-9c3b-000000000012'))");
 
                             t.HasCheckConstraint("CK_Containers_RootHasNoParent", "NOT (lower(\"Id\") = '5d0b1a8e-0f6a-4f1e-9c3b-000000000001' AND \"ParentContainerId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Containers_VirtualGroupingMode", "\"VirtualGroupingMode\" IN ('Inherit', 'Enabled', 'Disabled')");
                         });
                 });
 
@@ -263,8 +290,27 @@ namespace InventoryManager.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ItemSortDirection")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Ascending");
+
+                    b.Property<string>("ItemSortField")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Name");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("VirtualGroupingEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.HasKey("Id");
 
@@ -272,7 +318,13 @@ namespace InventoryManager.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_DatabaseSettings_DefaultProfileKey", "length(\"DefaultProfileKey\") BETWEEN 1 AND 64 AND \"DefaultProfileKey\" NOT GLOB '*[^a-z0-9-]*' AND substr(\"DefaultProfileKey\", 1, 1) <> '-' AND substr(\"DefaultProfileKey\", length(\"DefaultProfileKey\"), 1) <> '-'");
 
+                            t.HasCheckConstraint("CK_DatabaseSettings_ItemSortDirection", "\"ItemSortDirection\" IN ('Ascending', 'Descending')");
+
+                            t.HasCheckConstraint("CK_DatabaseSettings_ItemSortField", "\"ItemSortField\" IN ('Name', 'ExpiryDate', 'MaintenanceDate')");
+
                             t.HasCheckConstraint("CK_DatabaseSettings_SingleRow", "\"Id\" = 1");
+
+                            t.HasCheckConstraint("CK_DatabaseSettings_VirtualGroupingEnabled", "\"VirtualGroupingEnabled\" IN (0, 1)");
                         });
                 });
 

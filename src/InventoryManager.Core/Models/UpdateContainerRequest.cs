@@ -1,3 +1,5 @@
+using InventoryManager.Core.Domain;
+
 namespace InventoryManager.Core.Models;
 
 /// <summary>
@@ -20,4 +22,7 @@ public sealed record UpdateContainerRequest(
     Guid? ParentContainerId,
     IReadOnlyList<FieldValueInput> FieldValues,
     bool ConfirmTypeChange = false,
-    DateTimeOffset? ExpectedUpdatedAt = null);
+    DateTimeOffset? ExpectedUpdatedAt = null,
+    VirtualGroupingMode? VirtualGroupingMode = null,
+    ContainerItemSortField? ItemSortField = null,
+    ContainerSortDirection? ItemSortDirection = null);

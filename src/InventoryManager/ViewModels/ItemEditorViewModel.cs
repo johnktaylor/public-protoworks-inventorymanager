@@ -27,6 +27,8 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
     private readonly IReadOnlyList<string>? _knownDatabasePaths;
     private readonly IReadOnlyList<ItemTypeDetails> _allItemTypes;
     private readonly NodeDetails? _existing;
+    private readonly ITreeQueryService? _tree;
+    private DateTimeOffset? _lastKnownUpdatedAt;
     private bool _suppressTypeChange;
     private string? _pendingAttachmentPath;
 
@@ -43,7 +45,8 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
         string? activeDatabasePath = null,
         IReadOnlyList<string>? knownDatabasePaths = null,
         IReadOnlyList<InventoryProfileSummary>? profiles = null,
-        string? defaultProfileKey = null)
+        string? defaultProfileKey = null,
+        ITreeQueryService? tree = null)
     {
         _inventory = inventory;
         _confirmations = confirmations;
@@ -54,6 +57,8 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
         _knownDatabasePaths = knownDatabasePaths;
         _allItemTypes = itemTypes;
         _existing = existing;
+        _tree = tree;
+        _lastKnownUpdatedAt = existing?.UpdatedAt;
         ParentOptions = parentOptions;
 
         List<ProfileFilterOption> filterOptions = [ProfileFilterOption.AllProfiles];
@@ -85,7 +90,7 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
 
         Guid parentId = existing?.ParentContainerId ?? defaultParentId;
         SelectedParent = ParentOptions.FirstOrDefault(option => option.Id == parentId)
-            ?? ParentOptions.FirstOrDefault();
+            ?? (ParentOptions.Count > 0 ? ParentOptions[0] : null);
 
         ItemTypeDetails? initialType = existing is null
             ? null
@@ -150,49 +155,49 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
     public EditorSaveResult? Result { get; private set; }
 
     [ObservableProperty]
-    private string _name = string.Empty;
+    public partial string Name { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private decimal? _quantity;
+    public partial decimal? Quantity { get; set; }
 
     /// <summary>
     /// The desired level to keep on hand. Only shown for ordinary Food and
     /// Equipment items; 0 means no minimum.
     /// </summary>
     [ObservableProperty]
-    private decimal? _minimumQuantity;
+    public partial decimal? MinimumQuantity { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasExpiryDate))]
     [NotifyPropertyChangedFor(nameof(CanClearExpiryDate))]
-    private DateTimeOffset? _expiryDate;
+    public partial DateTimeOffset? ExpiryDate { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMaintenanceDate))]
     [NotifyPropertyChangedFor(nameof(CanClearMaintenanceDate))]
-    private DateTimeOffset? _maintenanceDate;
+    public partial DateTimeOffset? MaintenanceDate { get; set; }
 
     [ObservableProperty]
-    private ProfileFilterOption? _selectedProfileFilter;
+    public partial ProfileFilterOption? SelectedProfileFilter { get; set; }
 
     [ObservableProperty]
-    private ItemKindChoice? _selectedKind;
+    public partial ItemKindChoice? SelectedKind { get; set; }
 
     [ObservableProperty]
-    private ItemTypeDetails? _selectedItemType;
+    public partial ItemTypeDetails? SelectedItemType { get; set; }
 
     [ObservableProperty]
-    private ParentOption? _selectedParent;
+    public partial ParentOption? SelectedParent { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    private string? _validationMessage;
+    public partial string? ValidationMessage { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUseAttachmentActions))]
     [NotifyPropertyChangedFor(nameof(CanClearExpiryDate))]
     [NotifyPropertyChangedFor(nameof(CanClearMaintenanceDate))]
-    private bool _isSaving;
+    public partial bool IsSaving { get; set; }
 
     partial void OnIsSavingChanged(bool value)
     {
@@ -233,20 +238,18 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
     public ObservableCollection<ItemAttachmentViewModel> Attachments { get; } = [];
 
     [ObservableProperty]
-    private string _notes = string.Empty;
+    public partial string Notes { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _newListItemText = string.Empty;
+    public partial string NewListItemText { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPendingAttachment))]
-    private string? _pendingAttachmentFileName;
+    public partial string? PendingAttachmentFileName { get; set; }
 
     public bool HasPendingAttachment => !string.IsNullOrWhiteSpace(PendingAttachmentFileName);
 
     public bool HasReachedListItemLimit => ListItems.Count >= ItemContentRules.MaxListEntriesPerListItem;
-
-    public int MaxListItems => ItemContentRules.MaxListEntriesPerListItem;
 
     public bool IsNoteItem => CurrentKind == ItemKind.Note;
 
@@ -409,7 +412,12 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
         }
         catch (InventoryRuleException exception)
         {
-            ValidationMessage = exception.Message;
+            ValidationMessage = await ResolveSaveFailureAsync(
+                exception,
+                _tree,
+                _existing?.Id,
+                NodeKind.Item,
+                updatedAt => _lastKnownUpdatedAt = updatedAt);
         }
         catch (Exception)
         {
@@ -461,7 +469,6 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
     partial void OnNewListItemTextChanged(string value) =>
         AddListItemCommand.NotifyCanExecuteChanged();
 
-    [RelayCommand]
     internal void MoveListItemUp(ItemListEntryEditorViewModel row)
     {
         int index = ListItems.IndexOf(row);
@@ -476,7 +483,6 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
         ListItems[index].NotifyAutomationNamesChanged();
     }
 
-    [RelayCommand]
     internal void MoveListItemDown(ItemListEntryEditorViewModel row)
     {
         int index = ListItems.IndexOf(row);
@@ -491,7 +497,6 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
         ListItems[index].NotifyAutomationNamesChanged();
     }
 
-    [RelayCommand]
     internal void RemoveListItem(ItemListEntryEditorViewModel row)
     {
         ListItems.Remove(row);
@@ -603,7 +608,12 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
         }
         catch (InventoryRuleException exception)
         {
-            ValidationMessage = exception.Message;
+            ValidationMessage = await ResolveSaveFailureAsync(
+                exception,
+                _tree,
+                _existing?.Id,
+                NodeKind.Item,
+                updatedAt => _lastKnownUpdatedAt = updatedAt);
         }
         catch (Exception)
         {
@@ -723,7 +733,7 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
             maintenanceDate,
             fieldValues,
             confirmTypeChange,
-            ExpectedUpdatedAt: _existing.UpdatedAt,
+            ExpectedUpdatedAt: _lastKnownUpdatedAt,
             NoteText: type.Kind == ItemKind.Note ? Notes : null,
             ListEntries: type.Kind == ItemKind.List ? BuildListEntryInputs() : null,
             MinimumQuantity: minimumQuantity));
@@ -754,7 +764,7 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
                 fileName,
                 contentType: _existing.Attachment?.ContentType,
                 stream,
-                expectedUpdatedAt: _existing.UpdatedAt,
+                expectedUpdatedAt: _lastKnownUpdatedAt,
                 fieldValues: BuildFieldInputs(),
                 newContainerId: parentId);
 
@@ -770,10 +780,10 @@ public sealed partial class ItemEditorViewModel : FieldEditorViewModelBase
             ToDateOnly(ExpiryDate),
             ToDateOnly(MaintenanceDate),
             BuildFieldInputs(),
-            ExpectedUpdatedAt: _existing.UpdatedAt));
+            ExpectedUpdatedAt: _lastKnownUpdatedAt));
     }
 
-    private IReadOnlyList<ItemListEntryInput> BuildListEntryInputs() =>
+    private List<ItemListEntryInput> BuildListEntryInputs() =>
         ListItems
             .Select(row => new ItemListEntryInput(row.Id, row.Text, row.IsChecked))
             .ToList();

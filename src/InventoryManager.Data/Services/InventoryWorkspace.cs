@@ -67,9 +67,9 @@ public sealed class InventoryWorkspace : IInventoryWorkspace
 
     public async Task OpenAsync(
         string databasePath,
-        CancellationToken cancellationToken = default,
         bool remember = true,
-        bool readOnly = false)
+        bool readOnly = false,
+        CancellationToken cancellationToken = default)
     {
         await _switchGate.WaitAsync(cancellationToken);
         try

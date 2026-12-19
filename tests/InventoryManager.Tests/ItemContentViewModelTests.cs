@@ -539,9 +539,10 @@ public sealed class ItemContentViewModelTests : ViewModelTest
 
     private async Task<ItemEditorViewModel> CreateEditorAsync(
         NodeDetails existing,
-        FakeItemAttachmentService? attachments = null,
+        IItemAttachmentService? attachments = null,
         FakeFilePickerService? files = null,
-        IReadOnlyList<string>? knownDatabasePaths = null) =>
+        IReadOnlyList<string>? knownDatabasePaths = null,
+        ITreeQueryService? tree = null) =>
         new(
             Db.Inventory,
             new FakeConfirmationService(),
@@ -553,7 +554,8 @@ public sealed class ItemContentViewModelTests : ViewModelTest
             attachments ?? new FakeItemAttachmentService(),
             files ?? new FakeFilePickerService(),
             Db.DatabasePath,
-            knownDatabasePaths);
+            knownDatabasePaths,
+            tree: tree);
 
     private async Task<ItemEditorViewModel> CreateNewEditorAsync(
         ItemKind kind,
@@ -706,6 +708,201 @@ public sealed class ItemContentViewModelTests : ViewModelTest
         NodeDetails reopened = await Db.GetNodeAsync(added.Id);
         Assert.Equal("Renamed attachment", reopened.Name);
         Assert.Equal("Shelf", Assert.Single(reopened.FieldValues).TextValue);
+    }
+
+    [Fact]
+    public async Task Save_ExistingNoteItem_OnConflictWithTree_RebasesAndOverwritesOnRetry()
+    {
+        Guid containerId = await Db.AddContainerAsync("Notes box", ReservedContainers.UnallocatedId);
+        Guid noteId = await CreateNoteAsync(containerId, "Original");
+        NodeDetails details = await Db.GetNodeAsync(noteId);
+        ItemEditorViewModel editor = await CreateEditorAsync(details, tree: Db.Tree);
+        bool? closed = null;
+        editor.CloseRequested += saved => closed = saved;
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            noteId,
+            details.Name,
+            details.TypeId,
+            containerId,
+            1,
+            null,
+            null,
+            [],
+            NoteText: "Concurrent notes"));
+
+        editor.Name = "My Note Title";
+        editor.Notes = "My edited notes";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(closed);
+        Assert.Null(editor.Result);
+        Assert.False(editor.IsSaving);
+        Assert.Equal("My Note Title", editor.Name);
+        Assert.Equal("My edited notes", editor.Notes);
+        Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(1));
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(closed);
+        Assert.NotNull(editor.Result);
+        NodeDetails saved = await Db.GetNodeAsync(noteId);
+        Assert.Equal("My Note Title", saved.Name);
+        Assert.Equal("My edited notes", saved.NoteText);
+    }
+
+    [Fact]
+    public async Task Save_ExistingListItem_OnConflictWithTree_RebasesAndOverwritesOnRetry()
+    {
+        Guid containerId = await Db.AddContainerAsync("List box", ReservedContainers.UnallocatedId);
+        Guid listId = await CreateListAsync(containerId);
+        NodeDetails details = await Db.GetNodeAsync(listId);
+        ItemEditorViewModel editor = await CreateEditorAsync(details, tree: Db.Tree);
+        bool? closed = null;
+        editor.CloseRequested += saved => closed = saved;
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            listId,
+            details.Name,
+            details.TypeId,
+            containerId,
+            1,
+            null,
+            null,
+            [],
+            ListEntries: [new ItemListEntryInput(null, "Concurrent entry", false)]));
+
+        editor.Name = "Updated Checklist";
+        editor.ListItems[0].IsChecked = true;
+        editor.NewListItemText = "Third";
+        editor.AddListItemCommand.Execute(null);
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(closed);
+        Assert.Null(editor.Result);
+        Assert.Equal("Updated Checklist", editor.Name);
+        Assert.Equal(["First", "Second", "Third"], editor.ListItems.Select(row => row.Text).ToArray());
+        Assert.True(editor.ListItems[0].IsChecked);
+        Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(1));
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(closed);
+        Assert.NotNull(editor.Result);
+        NodeDetails saved = await Db.GetNodeAsync(listId);
+        Assert.Equal("Updated Checklist", saved.Name);
+        Assert.Equal(["First", "Second", "Third"], saved.ListEntries!.Select(item => item.Text).ToArray());
+        Assert.Equal([true, true, false], saved.ListEntries!.Select(item => item.IsChecked).ToArray());
+    }
+
+    [Fact]
+    public async Task Save_ExistingAttachmentMetadata_OnConflictWithTree_RebasesAndOverwritesOnRetry()
+    {
+        Guid fieldId = await AddStringFieldToAttachmentTypeAsync("Source");
+        Guid containerId = await Db.AddContainerAsync("Attachment box", ReservedContainers.UnallocatedId);
+        ItemAttachmentView added = await Db.Attachments.AddAsync(
+            containerId, "original.txt", "text/plain", new MemoryStream([1, 2, 3]));
+        ItemEditorViewModel editor = await CreateEditorAsync(
+            await Db.GetNodeAsync(added.Id),
+            attachments: Db.Attachments,
+            tree: Db.Tree);
+        bool? closed = null;
+        editor.CloseRequested += saved => closed = saved;
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            added.Id,
+            "Concurrent name",
+            BuiltInTypes.AttachmentItemTypeId,
+            containerId,
+            1,
+            null,
+            null,
+            [new FieldValueInput(fieldId, null, "Drawer")]));
+
+        editor.Name = "My attachment name";
+        editor.FieldRows.Single(row => row.FieldDefinitionId == fieldId).TextValue = "Shelf";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(closed);
+        Assert.Null(editor.Result);
+        Assert.Equal("My attachment name", editor.Name);
+        Assert.Equal("Shelf", editor.FieldRows.Single(row => row.FieldDefinitionId == fieldId).TextValue);
+        Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(1));
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(closed);
+        Assert.NotNull(editor.Result);
+        NodeDetails saved = await Db.GetNodeAsync(added.Id);
+        Assert.Equal("My attachment name", saved.Name);
+        Assert.Equal("Shelf", Assert.Single(saved.FieldValues).TextValue);
+    }
+
+    [Fact]
+    public async Task Save_ExistingAttachmentReplacement_OnConflictWithRealServiceAndTree_RebasesAndOverwritesOnRetry()
+    {
+        Guid fieldId = await AddStringFieldToAttachmentTypeAsync("Source");
+        Guid containerId = await Db.AddContainerAsync("Attachment box", ReservedContainers.UnallocatedId);
+        ItemAttachmentView added = await Db.Attachments.AddAsync(
+            containerId, "original.txt", "text/plain", new MemoryStream([1, 2, 3]));
+
+        byte[] replacementBytes = [9, 8, 7, 6, 5];
+        FakeFilePickerService files = new()
+        {
+            AttachmentPath = WriteTempFile("replacement.bin", replacementBytes),
+        };
+        ItemEditorViewModel editor = await CreateEditorAsync(
+            await Db.GetNodeAsync(added.Id),
+            attachments: Db.Attachments,
+            files: files,
+            tree: Db.Tree);
+        bool? closed = null;
+        editor.CloseRequested += saved => closed = saved;
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            added.Id,
+            "Concurrent attachment name",
+            BuiltInTypes.AttachmentItemTypeId,
+            containerId,
+            1,
+            null,
+            null,
+            []));
+
+        await editor.ChooseAttachmentFileCommand.ExecuteAsync(null);
+        editor.Name = "Replaced manual";
+        editor.FieldRows.Single(row => row.FieldDefinitionId == fieldId).TextValue = "Cabinet";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(closed);
+        Assert.Null(editor.Result);
+        Assert.False(editor.IsSaving);
+        Assert.Equal("Replaced manual", editor.Name);
+        Assert.Equal("replacement.bin", editor.PendingAttachmentFileName);
+        Assert.Equal("Cabinet", editor.FieldRows.Single(row => row.FieldDefinitionId == fieldId).TextValue);
+        Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+        Db.Clock.Advance(TimeSpan.FromMinutes(1));
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(closed);
+        Assert.NotNull(editor.Result);
+        NodeDetails saved = await Db.GetNodeAsync(added.Id);
+        Assert.Equal("Replaced manual", saved.Name);
+        Assert.Equal("replacement.bin", saved.Attachment!.FileName);
+        Assert.Equal("Cabinet", Assert.Single(saved.FieldValues).TextValue);
+
+        using ItemAttachmentContent content = await Db.Attachments.OpenReadAsync(added.Id);
+        using MemoryStream buffer = new();
+        await content.Content.CopyToAsync(buffer);
+        Assert.Equal(replacementBytes, buffer.ToArray());
     }
 
     private async Task<Guid> AddStringFieldToAttachmentTypeAsync(string name)

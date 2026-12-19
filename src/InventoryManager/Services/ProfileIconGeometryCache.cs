@@ -19,6 +19,7 @@ public sealed class ProfileIconGeometryCache
 
     private readonly IInventoryProfileCatalog _profileCatalog;
     private readonly ConcurrentDictionary<string, StreamGeometry?> _geometries = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, StreamGeometry?> _pluralGeometries = new(StringComparer.Ordinal);
 
     public ProfileIconGeometryCache(IInventoryProfileCatalog? profileCatalog = null)
     {
@@ -68,6 +69,20 @@ public sealed class ProfileIconGeometryCache
         }
 
         return null;
+    }
+
+    public Geometry? ResolveCustomPlural(string? iconKey)
+    {
+        if (string.IsNullOrWhiteSpace(iconKey) ||
+            !_profileCatalog.TryGetIcon(iconKey, out ProfileIconDefinition? icon) ||
+            string.IsNullOrWhiteSpace(icon.PluralPathData))
+        {
+            return null;
+        }
+
+        return _pluralGeometries.GetOrAdd(
+            icon.Key,
+            _ => TryParseGeometry(icon.PluralPathData));
     }
 
     private bool TryResolveCatalogIcon(string iconKey, out StreamGeometry? geometry)

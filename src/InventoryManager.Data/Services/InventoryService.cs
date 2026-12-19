@@ -35,6 +35,21 @@ public sealed class InventoryService : IInventoryService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (!Enum.IsDefined(request.VirtualGroupingMode))
+        {
+            throw new InventoryRuleException("The virtual grouping mode is invalid.");
+        }
+
+        if (!Enum.IsDefined(request.ItemSortField))
+        {
+            throw new InventoryRuleException("The container item sort field is invalid.");
+        }
+
+        if (!Enum.IsDefined(request.ItemSortDirection))
+        {
+            throw new InventoryRuleException("The container item sort direction is invalid.");
+        }
+
         string name = NameRules.NormalizeNodeName(request.Name);
 
         await using InventoryDbContext context = await _contextFactory.CreateDbContextAsync(cancellationToken);
@@ -51,6 +66,9 @@ public sealed class InventoryService : IInventoryService
             Name = name,
             ContainerTypeId = request.ContainerTypeId,
             ParentContainerId = parentId,
+            VirtualGroupingMode = request.VirtualGroupingMode,
+            ItemSortField = request.ItemSortField,
+            ItemSortDirection = request.ItemSortDirection,
             CreatedAt = now,
             UpdatedAt = now,
         });
@@ -164,6 +182,24 @@ public sealed class InventoryService : IInventoryService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.VirtualGroupingMode is VirtualGroupingMode requestedMode &&
+            !Enum.IsDefined(requestedMode))
+        {
+            throw new InventoryRuleException("The virtual grouping mode is invalid.");
+        }
+
+        if (request.ItemSortField is ContainerItemSortField requestedSortField &&
+            !Enum.IsDefined(requestedSortField))
+        {
+            throw new InventoryRuleException("The container item sort field is invalid.");
+        }
+
+        if (request.ItemSortDirection is ContainerSortDirection requestedSortDirection &&
+            !Enum.IsDefined(requestedSortDirection))
+        {
+            throw new InventoryRuleException("The container item sort direction is invalid.");
+        }
+
         string name = NameRules.NormalizeNodeName(request.Name);
 
         await using InventoryDbContext context = await _contextFactory.CreateDbContextAsync(cancellationToken);
@@ -191,7 +227,13 @@ public sealed class InventoryService : IInventoryService
                 request.ContainerTypeId == container.ContainerTypeId &&
                 (request.ParentContainerId is null ||
                  request.ParentContainerId == container.ParentContainerId) &&
-                request.FieldValues.Count == 0;
+                request.FieldValues.Count == 0 &&
+                (request.VirtualGroupingMode is null ||
+                 request.VirtualGroupingMode == container.VirtualGroupingMode) &&
+                (request.ItemSortField is null ||
+                 request.ItemSortField == container.ItemSortField) &&
+                (request.ItemSortDirection is null ||
+                 request.ItemSortDirection == container.ItemSortDirection);
 
             if (!coreUnchanged)
             {
@@ -232,6 +274,20 @@ public sealed class InventoryService : IInventoryService
             container.Name = name;
             container.ContainerTypeId = request.ContainerTypeId;
             container.ParentContainerId = newParentId;
+            if (request.VirtualGroupingMode is VirtualGroupingMode mode)
+            {
+                container.VirtualGroupingMode = mode;
+            }
+
+            if (request.ItemSortField is ContainerItemSortField sortField)
+            {
+                container.ItemSortField = sortField;
+            }
+
+            if (request.ItemSortDirection is ContainerSortDirection sortDirection)
+            {
+                container.ItemSortDirection = sortDirection;
+            }
 
             await ReplaceContainerFieldValuesAsync(
                 context,
@@ -456,6 +512,209 @@ public sealed class InventoryService : IInventoryService
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task<MoveVirtualGroupResult> MoveVirtualGroupAsync(
+        Guid sourceContainerId,
+        string groupKey,
+        Guid newContainerId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!VirtualItemGrouper.IsValidGroupKey(groupKey))
+        {
+            throw new InventoryRuleException("The virtual group key is invalid.");
+        }
+
+        if (sourceContainerId == ReservedContainers.RootId)
+        {
+            throw new InventoryRuleException("Root cannot hold items.");
+        }
+
+        await using InventoryDbContext context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        var sourceContainer = await context.Containers
+            .AsNoTracking()
+            .Where(row => row.Id == sourceContainerId)
+            .Select(row => new { row.Id, row.VirtualGroupingMode })
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new InventoryRuleException("The container was not found.");
+
+        if (newContainerId == ReservedContainers.RootId)
+        {
+            throw new InventoryRuleException("Root cannot hold items or user containers.");
+        }
+
+        var targetContainer = await context.Containers
+            .AsNoTracking()
+            .Where(row => row.Id == newContainerId)
+            .Select(row => new { row.Id, row.VirtualGroupingMode })
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new InventoryRuleException("The parent container was not found.");
+
+        Guid targetContainerId = targetContainer.Id;
+
+        bool globalEnabled = await context.DatabaseSettings
+            .AsNoTracking()
+            .Where(settings => settings.Id == DatabaseSettings.SingletonId)
+            .Select(settings => settings.VirtualGroupingEnabled)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (!VirtualItemGrouper.IsEffectiveEnabled(globalEnabled, sourceContainer.VirtualGroupingMode))
+        {
+            throw new InventoryRuleException("Virtual grouping is not enabled for this container.");
+        }
+
+        var itemRows = await context.Items
+            .AsNoTracking()
+            .Where(item =>
+                item.ContainerId == sourceContainerId &&
+                (item.ItemType!.Kind == ItemKind.Food || item.ItemType.Kind == ItemKind.Equipment))
+            .Select(item => new
+            {
+                item.Id,
+                item.Name,
+                item.ItemTypeId,
+                TypeName = item.ItemType!.Name,
+                TypeIconKey = item.ItemType.IconKey,
+                item.ItemType.Kind,
+                item.Quantity,
+                item.MinimumQuantity,
+                item.ExpiryDate,
+                item.MaintenanceDate,
+                item.CreatedAt,
+            })
+            .ToListAsync(cancellationToken);
+
+        List<Guid> ordinaryIds = itemRows.Select(row => row.Id).ToList();
+        Dictionary<Guid, List<FieldValueView>> fieldsByItemId = [];
+
+        if (ordinaryIds.Count > 0)
+        {
+            var fieldRows = await context.ItemFieldValues
+                .AsNoTracking()
+                .Where(value => ordinaryIds.Contains(value.ItemId))
+                .OrderBy(value => value.FieldDefinition!.DisplayOrder)
+                .ThenBy(value => value.FieldDefinition!.Name)
+                .Select(value => new
+                {
+                    value.ItemId,
+                    value.FieldDefinitionId,
+                    Name = value.FieldDefinition!.Name,
+                    value.FieldDefinition.FieldType,
+                    value.FieldDefinition.IsRequired,
+                    value.NumberValue,
+                    value.TextValue,
+                })
+                .ToListAsync(cancellationToken);
+
+            foreach (var row in fieldRows)
+            {
+                if (!fieldsByItemId.TryGetValue(row.ItemId, out List<FieldValueView>? list))
+                {
+                    list = [];
+                    fieldsByItemId[row.ItemId] = list;
+                }
+
+                list.Add(new FieldValueView(
+                    row.FieldDefinitionId,
+                    row.Name,
+                    row.FieldType,
+                    row.IsRequired,
+                    row.NumberValue,
+                    row.TextValue));
+            }
+        }
+
+        List<VirtualGroupingItemInput> inputs = new(itemRows.Count);
+        foreach (var row in itemRows)
+        {
+            NodeSummary summary = new(
+                row.Id,
+                NodeKind.Item,
+                row.Name,
+                row.ItemTypeId,
+                row.TypeName,
+                ChildCount: 0,
+                IsSystem: false,
+                row.Quantity,
+                row.ExpiryDate,
+                row.MaintenanceDate,
+                ParentContainerId: sourceContainerId,
+                TypeIconKey: row.TypeIconKey,
+                ItemKind: row.Kind,
+                MinimumQuantity: row.MinimumQuantity);
+            IReadOnlyList<FieldValueView> fields =
+                fieldsByItemId.TryGetValue(row.Id, out List<FieldValueView>? found)
+                    ? found
+                    : [];
+            inputs.Add(new VirtualGroupingItemInput(summary, row.CreatedAt, fields));
+        }
+
+        VirtualGroupingResult grouping = VirtualItemGrouper.Group(sourceContainerId, inputs);
+        VirtualItemGroup group = grouping.VirtualGroups
+            .FirstOrDefault(candidate => string.Equals(candidate.GroupKey, groupKey, StringComparison.Ordinal))
+            ?? throw new InventoryRuleException("The virtual group was not found.");
+
+        bool targetGroupingEnabled = VirtualItemGrouper.IsEffectiveEnabled(
+            globalEnabled,
+            targetContainer.VirtualGroupingMode);
+        string? destinationGroupKey = targetGroupingEnabled
+            ? VirtualItemGrouper.ComputeGroupKey(
+                targetContainerId,
+                group.Name,
+                group.ItemTypeId,
+                group.ExpiryDate,
+                group.MaintenanceDate,
+                group.MinimumQuantity,
+                group.FieldValues)
+            : null;
+
+        if (sourceContainerId == targetContainerId)
+        {
+            return new MoveVirtualGroupResult(0, group.Members[0].Id, destinationGroupKey);
+        }
+
+        List<Guid> memberIds = group.Members.Select(member => member.Id).ToList();
+        Dictionary<Guid, Item> itemsById = await context.Items
+            .Where(item => memberIds.Contains(item.Id))
+            .ToDictionaryAsync(item => item.Id, cancellationToken);
+
+        Dictionary<Guid, string> containerNames = await MovementLogWriter.ReadContainerNamesAsync(
+            context,
+            [sourceContainerId, targetContainerId],
+            cancellationToken);
+
+        string fromContainerName = containerNames[sourceContainerId];
+        string toContainerName = containerNames[targetContainerId];
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        List<PendingMovement> movements = new(group.Members.Count);
+
+        foreach (NodeSummary member in group.Members)
+        {
+            if (!itemsById.TryGetValue(member.Id, out Item? trackedItem))
+            {
+                throw new InventoryRuleException("An item in the virtual group was not found.");
+            }
+
+            trackedItem.ContainerId = targetContainerId;
+            trackedItem.UpdatedAt = now;
+
+            movements.Add(new PendingMovement(
+                trackedItem.Id,
+                NodeKind.Item,
+                trackedItem.Name,
+                sourceContainerId,
+                fromContainerName,
+                targetContainerId,
+                toContainerName));
+        }
+
+        await MovementLogWriter.AppendAsync(context, movements, now, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return new MoveVirtualGroupResult(movements.Count, group.Members[0].Id, destinationGroupKey);
+    }
+
     public async Task<DeleteContainerResult> DeleteContainerAsync(
         Guid containerId,
         ContainerDeleteMode mode,
@@ -572,7 +831,7 @@ public sealed class InventoryService : IInventoryService
             throw new InventoryRuleException("The remaining quantity is not a finite number.");
         }
 
-        if (remaining == item.Quantity)
+        if (remaining >= item.Quantity)
         {
             throw new InventoryRuleException(
                 "The quantity is too small to change the item's stored quantity.");
@@ -711,6 +970,9 @@ public sealed class InventoryService : IInventoryService
                     Name = isCopyRoot ? copiedName : original.Name,
                     ContainerTypeId = original.ContainerTypeId,
                     ParentContainerId = copyParentId,
+                    VirtualGroupingMode = original.VirtualGroupingMode,
+                    ItemSortField = original.ItemSortField,
+                    ItemSortDirection = original.ItemSortDirection,
                     CreatedAt = now,
                     UpdatedAt = now,
                 };
@@ -718,10 +980,20 @@ public sealed class InventoryService : IInventoryService
                 context.Containers.Add(copy);
                 copiedContainers.Add(copy);
 
-                nextFrontier.AddRange(await context.Containers
+                List<Container> children = await context.Containers
                     .AsNoTracking()
                     .Where(child => child.ParentContainerId == original.Id)
-                    .ToListAsync(cancellationToken));
+                    .ToListAsync(cancellationToken);
+
+                foreach (Container child in children)
+                {
+                    if (containerIdMap.ContainsKey(child.Id))
+                    {
+                        throw new InventoryRuleException("The container tree contains a cycle.");
+                    }
+
+                    nextFrontier.Add(child);
+                }
             }
 
             await context.SaveChangesAsync(cancellationToken);
@@ -949,16 +1221,23 @@ public sealed class InventoryService : IInventoryService
         }
         else if (kind == ItemKind.Attachment)
         {
-            sourceAttachment = await context.ItemAttachments
+            long sourceAttachmentLength = await context.ItemAttachments
                 .AsNoTracking()
-                .FirstOrDefaultAsync(attachment => attachment.ItemId == itemId, cancellationToken)
+                .Where(attachment => attachment.ItemId == itemId)
+                .Select(attachment => (long?)attachment.Length)
+                .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new InventoryRuleException("The attachment's content was not found.");
 
             await EnsureAttachmentDuplicationHeadroomAsync(
                 context,
                 source.ContainerId,
-                sourceAttachment.Length,
+                sourceAttachmentLength,
                 cancellationToken);
+
+            sourceAttachment = await context.ItemAttachments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(attachment => attachment.ItemId == itemId, cancellationToken)
+                ?? throw new InventoryRuleException("The attachment's content was not found.");
         }
 
         DateTimeOffset now = _timeProvider.GetUtcNow();
@@ -968,7 +1247,7 @@ public sealed class InventoryService : IInventoryService
         {
             Id = newItemId,
             Name = string.IsNullOrWhiteSpace(newName)
-                ? NameRules.CreateCopyName(source.Name)
+                ? source.Name
                 : NameRules.NormalizeNodeName(newName),
             ItemTypeId = source.ItemTypeId,
             ContainerId = source.ContainerId,
@@ -1125,12 +1404,12 @@ public sealed class InventoryService : IInventoryService
         }
     }
 
-    private async Task<DeleteContainerResult> DeleteSubtreeAsync(
+    private static async Task<DeleteContainerResult> DeleteSubtreeAsync(
         InventoryDbContext context,
         Container container,
         CancellationToken cancellationToken)
     {
-        List<Guid> containerIds = await CollectSubtreeIdsAsync(context, container.Id, cancellationToken);
+        List<Guid> containerIds = await ContainerSubtreeQueries.CollectSubtreeIdsAsync(context, container.Id, cancellationToken);
         List<Container> containers = await context.Containers
             .Where(row => containerIds.Contains(row.Id))
             .ToListAsync(cancellationToken);
@@ -1240,7 +1519,7 @@ public sealed class InventoryService : IInventoryService
     /// </summary>
     private static async Task EnsureReparentedContentFitsAsync(
         InventoryDbContext context,
-        IReadOnlyList<Item> children,
+        List<Item> children,
         CancellationToken cancellationToken)
     {
         if (children.Count == 0)
@@ -1340,35 +1619,6 @@ public sealed class InventoryService : IInventoryService
                 $"{ItemContentRules.FormatBytes(ItemContentRules.MaxAttachmentBytesPerContainer)} " +
                 "of attachments.");
         }
-    }
-
-    private static async Task<List<Guid>> CollectSubtreeIdsAsync(
-        InventoryDbContext context,
-        Guid rootId,
-        CancellationToken cancellationToken)
-    {
-        List<Guid> ids = [rootId];
-        HashSet<Guid> seen = [rootId];
-
-        for (int index = 0; index < ids.Count; index++)
-        {
-            Guid current = ids[index];
-            List<Guid> children = await context.Containers
-                .AsNoTracking()
-                .Where(child => child.ParentContainerId == current)
-                .Select(child => child.Id)
-                .ToListAsync(cancellationToken);
-
-            foreach (Guid child in children)
-            {
-                if (seen.Add(child))
-                {
-                    ids.Add(child);
-                }
-            }
-        }
-
-        return ids;
     }
 
     private static async Task<Guid> ResolveParentContainerAsync(
@@ -1840,8 +2090,8 @@ public sealed class InventoryService : IInventoryService
     private static async Task<List<PendingMovement>> BuildReparentMovementsAsync(
         InventoryDbContext context,
         Container container,
-        IReadOnlyList<Container> childContainers,
-        IReadOnlyList<Item> childItems,
+        List<Container> childContainers,
+        List<Item> childItems,
         CancellationToken cancellationToken)
     {
         if (childContainers.Count == 0 && childItems.Count == 0)

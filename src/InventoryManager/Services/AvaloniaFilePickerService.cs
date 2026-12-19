@@ -52,6 +52,9 @@ public sealed class AvaloniaFilePickerService : IFilePickerService
     public Task<string?> PickSaveDatabaseAsync(string suggestedFileName) =>
         PickSaveAsync("Create inventory database", suggestedFileName, "db", _databaseFiles, showOverwritePrompt: false);
 
+    public Task<string?> PickSaveDatabaseBackupAsync(string suggestedFileName) =>
+        PickSaveAsync("Back up inventory database", suggestedFileName, "db", _databaseFiles, showOverwritePrompt: true);
+
     public Task<string?> PickSaveJsonLinesAsync(string suggestedFileName) =>
         PickSaveAsync("Export JSON Lines", suggestedFileName, "jsonl", _jsonLinesFiles, showOverwritePrompt: true);
 

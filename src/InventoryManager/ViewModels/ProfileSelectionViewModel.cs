@@ -32,7 +32,7 @@ public sealed partial class ProfileSelectionViewModel : ObservableObject
         SelectedProfile =
             profiles.FirstOrDefault(profile => string.Equals(profile.Key, targetKey, StringComparison.Ordinal))
             ?? profiles.FirstOrDefault(profile => string.Equals(profile.Key, BuiltInTypes.DefaultProfileKey, StringComparison.Ordinal))
-            ?? profiles.FirstOrDefault();
+            ?? (profiles.Count > 0 ? profiles[0] : null);
     }
 
     public string Title { get; }
@@ -50,7 +50,7 @@ public sealed partial class ProfileSelectionViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanConfirm))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
-    private InventoryProfileSummary? _selectedProfile;
+    public partial InventoryProfileSummary? SelectedProfile { get; set; }
 
     public bool CanConfirm => SelectedProfile is not null;
 

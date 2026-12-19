@@ -1,4 +1,6 @@
 using System.Data.Common;
+using System.Text;
+using System.Text.RegularExpressions;
 using InventoryManager.Core.Errors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +13,7 @@ namespace InventoryManager.Data.Infrastructure;
 /// applied after a backup); importing requires the current schema. Unknown or
 /// newer migrations and files without a history table are rejected.
 /// </summary>
-internal static class InventoryDatabaseSchema
+internal static partial class InventoryDatabaseSchema
 {
     /// <summary>
     /// Upper bound on rows read from <c>__EFMigrationsHistory</c>. A real database
@@ -71,8 +73,7 @@ internal static class InventoryDatabaseSchema
             return TableShape.Missing;
         }
 
-        if (sql.Contains("VIRTUAL", StringComparison.OrdinalIgnoreCase) ||
-            sql.Contains("GENERATED", StringComparison.OrdinalIgnoreCase))
+        if (ContainsVirtualOrGeneratedKeyword(sql))
         {
             return TableShape.VirtualOrGenerated;
         }
@@ -89,6 +90,95 @@ internal static class InventoryDatabaseSchema
         }
 
         return TableShape.Plain;
+    }
+
+    [GeneratedRegex(
+        @"\b(?:VIRTUAL|GENERATED)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 1000)]
+    private static partial Regex VirtualOrGeneratedKeywordRegex();
+
+    private static bool ContainsVirtualOrGeneratedKeyword(string sql) =>
+        VirtualOrGeneratedKeywordRegex().IsMatch(StripQuotedAndCommentSql(sql));
+
+    /// <summary>
+    /// Strips quoted identifiers, string literals, and SQL comments so column
+    /// or constraint names such as <c>"VirtualGroupingMode"</c> cannot trigger
+    /// keyword detection while unquoted DDL keywords stay intact.
+    /// </summary>
+    private static string StripQuotedAndCommentSql(string sql)
+    {
+        StringBuilder builder = new(sql.Length);
+
+        for (int index = 0; index < sql.Length; index++)
+        {
+            char current = sql[index];
+
+            if (current == '-' && index + 1 < sql.Length && sql[index + 1] == '-')
+            {
+                index += 2;
+                while (index < sql.Length && sql[index] != '\n')
+                {
+                    index++;
+                }
+
+                builder.Append(' ');
+                continue;
+            }
+
+            if (current == '/' && index + 1 < sql.Length && sql[index + 1] == '*')
+            {
+                index += 2;
+                while (index + 1 < sql.Length && !(sql[index] == '*' && sql[index + 1] == '/'))
+                {
+                    index++;
+                }
+
+                index++;
+                builder.Append(' ');
+                continue;
+            }
+
+            if (current is '\'' or '"' or '`')
+            {
+                char quote = current;
+                index++;
+                while (index < sql.Length)
+                {
+                    if (sql[index] == quote)
+                    {
+                        if (index + 1 < sql.Length && sql[index + 1] == quote)
+                        {
+                            index += 2;
+                            continue;
+                        }
+
+                        break;
+                    }
+
+                    index++;
+                }
+
+                builder.Append(' ');
+                continue;
+            }
+
+            if (current == '[')
+            {
+                index++;
+                while (index < sql.Length && sql[index] != ']')
+                {
+                    index++;
+                }
+
+                builder.Append(' ');
+                continue;
+            }
+
+            builder.Append(current);
+        }
+
+        return builder.ToString();
     }
 
     public static async Task<IReadOnlyList<string>> ReadAppliedMigrationsAsync(

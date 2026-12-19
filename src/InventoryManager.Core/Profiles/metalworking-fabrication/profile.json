@@ -235,7 +235,7 @@
     {
       "name": "Drawer",
       "displayOrder": 8,
-      "iconKey": "shelf",
+      "iconKey": "drawer",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -253,7 +253,7 @@
     {
       "name": "Rack",
       "displayOrder": 10,
-      "iconKey": "shelf",
+      "iconKey": "rack",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }
@@ -262,7 +262,7 @@
     {
       "name": "Crate",
       "displayOrder": 7,
-      "iconKey": "box",
+      "iconKey": "crate",
       "fields": [
         { "name": "Label", "fieldType": "String", "displayOrder": 0 },
         { "name": "Notes", "fieldType": "Text", "displayOrder": 1 }

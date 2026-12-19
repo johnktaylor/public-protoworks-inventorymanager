@@ -137,7 +137,7 @@ public sealed class InventoryTypeTools
             IReadOnlyList<ItemTypeDetails> types = await _types.GetItemTypesAsync(token);
             ItemTypeDetails? current = types.SingleOrDefault(type => type.Id == request.Id);
 
-            IReadOnlyList<FieldDefinitionDetails> removed = RequireRemovalApproval(
+            List<FieldDefinitionDetails> removed = RequireRemovalApproval(
                 current?.Fields,
                 request.Fields,
                 expectedRemovedFieldNames,
@@ -183,7 +183,7 @@ public sealed class InventoryTypeTools
             IReadOnlyList<ContainerTypeDetails> types = await _types.GetContainerTypesAsync(token);
             ContainerTypeDetails? current = types.SingleOrDefault(type => type.Id == request.Id);
 
-            IReadOnlyList<FieldDefinitionDetails> removed = RequireRemovalApproval(
+            List<FieldDefinitionDetails> removed = RequireRemovalApproval(
                 current?.Fields,
                 request.Fields,
                 expectedRemovedFieldNames,
@@ -212,7 +212,7 @@ public sealed class InventoryTypeTools
         CancellationToken cancellationToken = default) =>
         _executor.DeleteAsync(async token =>
         {
-            RequireConfirmation(confirm, "deleting an item type");
+            ToolGuards.RequireConfirmation(confirm, "deleting an item type");
 
             ItemTypeDetails type = (await _types.GetItemTypesAsync(token))
                 .SingleOrDefault(candidate => candidate.Id == itemTypeId)
@@ -237,7 +237,7 @@ public sealed class InventoryTypeTools
         CancellationToken cancellationToken = default) =>
         _executor.DeleteAsync(async token =>
         {
-            RequireConfirmation(confirm, "deleting a container type");
+            ToolGuards.RequireConfirmation(confirm, "deleting a container type");
 
             ContainerTypeDetails type = (await _types.GetContainerTypesAsync(token))
                 .SingleOrDefault(candidate => candidate.Id == containerTypeId)
@@ -248,16 +248,6 @@ public sealed class InventoryTypeTools
             await _types.DeleteContainerTypeAsync(containerTypeId, token);
             return new DeletedType(containerTypeId);
         }, cancellationToken);
-
-    private static void RequireConfirmation(bool confirm, string action)
-    {
-        if (!confirm)
-        {
-            throw new ToolFailureException(
-                ToolErrorCodes.ConfirmationRequired,
-                $"Set confirm=true to approve {action}.");
-        }
-    }
 
     private static void RequireExpectedName(string actual, string? expected)
     {
@@ -285,7 +275,7 @@ public sealed class InventoryTypeTools
     /// service as ids, which re-checks them inside its transaction.
     /// </summary>
     /// <returns>The field definitions this save removes, empty when it removes none.</returns>
-    private static IReadOnlyList<FieldDefinitionDetails> RequireRemovalApproval(
+    private static List<FieldDefinitionDetails> RequireRemovalApproval(
         IReadOnlyList<FieldDefinitionDetails>? currentFields,
         IReadOnlyList<FieldDefinitionRequest>? requestedFields,
         IReadOnlyList<string>? expectedRemovedFieldNames,

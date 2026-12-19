@@ -1024,6 +1024,395 @@ public sealed class EditorViewModelTests : DatabaseTest
         Assert.NotNull(containerEditor.SelectedContainerType);
     }
 
+    [Fact]
+    public async Task ItemEditor_OnConflict_RebasesUpdatedAtPreservesEditsAndOverwritesOnRetry()
+    {
+        Guid containerId = await Db.AddContainerAsync("Pantry", ReservedContainers.MainId);
+        Guid itemId = await Db.AddItemAsync(
+            "Beans",
+            containerId,
+            quantity: 2,
+            fieldValues: [TestInventory.Text(TestInventory.BrandFieldId, "OriginalBrand")]);
+
+        ItemEditorViewModel editor = await CreateExistingItemEditorAsync(itemId, tree: Db.Tree);
+        bool? closed = null;
+        editor.CloseRequested += saved => closed = saved;
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            itemId,
+            "Concurrent Beans",
+            TestInventory.CannedFoodTypeId,
+            containerId,
+            10,
+            null,
+            null,
+            [TestInventory.Text(TestInventory.BrandFieldId, "ConcurrentBrand")]));
+
+        editor.Name = "Edited Beans";
+        editor.Quantity = 7m;
+        editor.FieldRows.Single(row => row.Name == "Brand").TextValue = "EditedBrand";
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(closed);
+        Assert.Null(editor.Result);
+        Assert.False(editor.IsSaving);
+        Assert.Equal("Edited Beans", editor.Name);
+        Assert.Equal(7m, editor.Quantity);
+        Assert.Equal("EditedBrand", editor.FieldRows.Single(row => row.Name == "Brand").TextValue);
+        Assert.Contains("The node changed since it was read.", editor.ValidationMessage);
+        Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(closed);
+        Assert.NotNull(editor.Result);
+        NodeDetails saved = await Db.GetNodeAsync(itemId);
+        Assert.Equal("Edited Beans", saved.Name);
+        Assert.Equal(7, saved.Quantity);
+        Assert.Equal("EditedBrand", saved.FieldValues.Single(value => value.Name == "Brand").TextValue);
+    }
+
+    [Fact]
+    public async Task ItemEditor_OnRepeatedConflict_RebasesAgainAndOverwritesOnThirdAttempt()
+    {
+        Guid containerId = await Db.AddContainerAsync("Pantry", ReservedContainers.MainId);
+        Guid itemId = await Db.AddItemAsync("Beans", containerId, quantity: 2);
+        ItemEditorViewModel editor = await CreateExistingItemEditorAsync(itemId, tree: Db.Tree);
+        bool? closed = null;
+        editor.CloseRequested += saved => closed = saved;
+
+        // First concurrent edit before save #1.
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            itemId, "Concurrent 1", TestInventory.CannedFoodTypeId, containerId, 5, null, null, []));
+
+        editor.Name = "My Final Beans";
+        editor.Quantity = 9m;
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(closed);
+        Assert.Null(editor.Result);
+        Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+        // Second concurrent edit before save #2.
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            itemId, "Concurrent 2", TestInventory.CannedFoodTypeId, containerId, 8, null, null, []));
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(closed);
+        Assert.Null(editor.Result);
+        Assert.Equal("My Final Beans", editor.Name);
+        Assert.Equal(9m, editor.Quantity);
+        Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+        // Third save succeeds using the second rebased UpdatedAt.
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(closed);
+        Assert.NotNull(editor.Result);
+        NodeDetails saved = await Db.GetNodeAsync(itemId);
+        Assert.Equal("My Final Beans", saved.Name);
+        Assert.Equal(9, saved.Quantity);
+    }
+
+    [Fact]
+    public async Task ContainerEditor_OnConflict_RebasesUpdatedAtPreservesEditsAndOverwritesOnRetry()
+    {
+        Guid containerId = await Db.AddContainerAsync(
+            "Box A",
+            ReservedContainers.MainId,
+            fieldValues: [TestInventory.Text(TestInventory.BoxLabelFieldId, "LBL-1")]);
+
+        ContainerEditorViewModel editor = await CreateExistingContainerEditorAsync(containerId, tree: Db.Tree);
+        bool? closed = null;
+        editor.CloseRequested += saved => closed = saved;
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateContainerAsync(new UpdateContainerRequest(
+            containerId,
+            "Concurrent Box",
+            TestInventory.BoxContainerTypeId,
+            ReservedContainers.MainId,
+            [TestInventory.Text(TestInventory.BoxLabelFieldId, "LBL-OTHER")],
+            VirtualGroupingMode: VirtualGroupingMode.Disabled,
+            ItemSortField: ContainerItemSortField.Name,
+            ItemSortDirection: ContainerSortDirection.Ascending));
+
+        editor.Name = "My Box";
+        editor.FieldRows.Single(row => row.Name == "Label").TextValue = "LBL-MINE";
+        editor.SelectedVirtualGroupingChoice = editor.VirtualGroupingChoices
+            .Single(choice => choice.Mode == VirtualGroupingMode.Enabled);
+        editor.SelectedItemSortFieldChoice = editor.ItemSortFieldChoices
+            .Single(choice => choice.Field == ContainerItemSortField.ExpiryDate);
+        editor.SelectedItemSortDirectionChoice = editor.ItemSortDirectionChoices
+            .Single(choice => choice.Direction == ContainerSortDirection.Descending);
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(closed);
+        Assert.Null(editor.Result);
+        Assert.False(editor.IsSaving);
+        Assert.Equal("My Box", editor.Name);
+        Assert.Equal("LBL-MINE", editor.FieldRows.Single(row => row.Name == "Label").TextValue);
+        Assert.Equal(VirtualGroupingMode.Enabled, editor.SelectedVirtualGroupingChoice.Mode);
+        Assert.Equal(ContainerItemSortField.ExpiryDate, editor.SelectedItemSortFieldChoice.Field);
+        Assert.Equal(ContainerSortDirection.Descending, editor.SelectedItemSortDirectionChoice.Direction);
+        Assert.Contains("Your edits are still here; saving again will overwrite the newer version.", editor.ValidationMessage);
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(closed);
+        Assert.NotNull(editor.Result);
+        NodeDetails saved = await Db.GetNodeAsync(containerId);
+        Assert.Equal("My Box", saved.Name);
+        Assert.Equal("LBL-MINE", saved.FieldValues.Single(value => value.Name == "Label").TextValue);
+        Assert.Equal(VirtualGroupingMode.Enabled, saved.VirtualGroupingMode);
+        Assert.Equal(ContainerItemSortField.ExpiryDate, saved.ItemSortField);
+        Assert.Equal(ContainerSortDirection.Descending, saved.ItemSortDirection);
+    }
+
+    [Fact]
+    public async Task ItemEditor_WhenReloadReturnsNullOrWrongKind_ShowsNotFoundAndDoesNotRebase()
+    {
+        Guid containerId = await Db.AddContainerAsync("Pantry", ReservedContainers.MainId);
+        Guid itemId = await Db.AddItemAsync("Beans", containerId, quantity: 2);
+        NodeDetails initialDetails = await Db.GetNodeAsync(itemId);
+        DateTimeOffset initialUpdatedAt = initialDetails.UpdatedAt;
+
+        RecordingInventoryService recordingInventory = new(Db.Inventory);
+        RecordingTreeQueryService tree = new(Db.Tree);
+        ItemEditorViewModel editor = new(
+            recordingInventory,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            await Db.Types.GetItemTypesAsync(),
+            await GetParentOptionsAsync(),
+            initialDetails,
+            containerId,
+            tree: tree);
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            itemId, "Concurrent", TestInventory.CannedFoodTypeId, containerId, 3, null, null, []));
+
+        // 1. Reload returns null (deleted node).
+        tree.OnGetNode = (_, _) => Task.FromResult<NodeDetails?>(null);
+        editor.Name = "Edited";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal("The item was not found.", editor.ValidationMessage);
+        Assert.Equal(initialUpdatedAt, recordingInventory.LastUpdateItemRequest!.ExpectedUpdatedAt);
+
+        // 2. Reload returns wrong NodeKind (Container instead of Item).
+        NodeDetails containerDetails = await Db.GetNodeAsync(containerId);
+        tree.OnGetNode = (_, _) => Task.FromResult<NodeDetails?>(containerDetails);
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal("The item was not found.", editor.ValidationMessage);
+        Assert.Equal(initialUpdatedAt, recordingInventory.LastUpdateItemRequest!.ExpectedUpdatedAt);
+    }
+
+    [Fact]
+    public async Task ContainerEditor_WhenReloadReturnsNullOrWrongKind_ShowsNotFoundAndDoesNotRebase()
+    {
+        Guid containerId = await Db.AddContainerAsync("Box A", ReservedContainers.MainId);
+        Guid itemId = await Db.AddItemAsync("Beans", containerId);
+        NodeDetails initialDetails = await Db.GetNodeAsync(containerId);
+        DateTimeOffset initialUpdatedAt = initialDetails.UpdatedAt;
+
+        RecordingInventoryService recordingInventory = new(Db.Inventory);
+        RecordingTreeQueryService tree = new(Db.Tree);
+        ContainerEditorViewModel editor = new(
+            recordingInventory,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            await Db.Types.GetContainerTypesAsync(),
+            await GetParentOptionsAsync(),
+            initialDetails,
+            ReservedContainers.MainId,
+            lockParent: false,
+            tree: tree);
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateContainerAsync(new UpdateContainerRequest(
+            containerId, "Concurrent Box", TestInventory.BoxContainerTypeId, ReservedContainers.MainId, []));
+
+        // 1. Reload returns null.
+        tree.OnGetNode = (_, _) => Task.FromResult<NodeDetails?>(null);
+        editor.Name = "Edited Box";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal("The container was not found.", editor.ValidationMessage);
+        Assert.Equal(initialUpdatedAt, recordingInventory.LastUpdateContainerRequest!.ExpectedUpdatedAt);
+
+        // 2. Reload returns wrong NodeKind (Item instead of Container).
+        NodeDetails itemDetails = await Db.GetNodeAsync(itemId);
+        tree.OnGetNode = (_, _) => Task.FromResult<NodeDetails?>(itemDetails);
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal("The container was not found.", editor.ValidationMessage);
+        Assert.Equal(initialUpdatedAt, recordingInventory.LastUpdateContainerRequest!.ExpectedUpdatedAt);
+    }
+
+    [Fact]
+    public async Task ItemEditor_WhenReloadThrowsRuleOrGenericException_ShowsMessageAndDoesNotRebase()
+    {
+        Guid containerId = await Db.AddContainerAsync("Pantry", ReservedContainers.MainId);
+        Guid itemId = await Db.AddItemAsync("Beans", containerId);
+        NodeDetails initialDetails = await Db.GetNodeAsync(itemId);
+        DateTimeOffset initialUpdatedAt = initialDetails.UpdatedAt;
+
+        RecordingInventoryService recordingInventory = new(Db.Inventory);
+        RecordingTreeQueryService tree = new(Db.Tree);
+        ItemEditorViewModel editor = new(
+            recordingInventory,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            await Db.Types.GetItemTypesAsync(),
+            await GetParentOptionsAsync(),
+            initialDetails,
+            containerId,
+            tree: tree);
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            itemId, "Concurrent", TestInventory.CannedFoodTypeId, containerId, 4, null, null, []));
+
+        tree.FailNextGetNode(new InventoryRuleException("Tree reload rule failure."), itemId);
+        editor.Name = "Edited";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal("Tree reload rule failure.", editor.ValidationMessage);
+        Assert.Equal(initialUpdatedAt, recordingInventory.LastUpdateItemRequest!.ExpectedUpdatedAt);
+
+        tree.FailNextGetNode(new IOException("disk read error"), itemId);
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal("The item could not be reloaded. Close this dialog and try again.", editor.ValidationMessage);
+        Assert.Equal(initialUpdatedAt, recordingInventory.LastUpdateItemRequest!.ExpectedUpdatedAt);
+    }
+
+    [Fact]
+    public async Task ContainerEditor_WhenReloadThrowsRuleOrGenericException_ShowsMessageAndDoesNotRebase()
+    {
+        Guid containerId = await Db.AddContainerAsync("Box A", ReservedContainers.MainId);
+        NodeDetails initialDetails = await Db.GetNodeAsync(containerId);
+        DateTimeOffset initialUpdatedAt = initialDetails.UpdatedAt;
+
+        RecordingInventoryService recordingInventory = new(Db.Inventory);
+        RecordingTreeQueryService tree = new(Db.Tree);
+        ContainerEditorViewModel editor = new(
+            recordingInventory,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            await Db.Types.GetContainerTypesAsync(),
+            await GetParentOptionsAsync(),
+            initialDetails,
+            ReservedContainers.MainId,
+            lockParent: false,
+            tree: tree);
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateContainerAsync(new UpdateContainerRequest(
+            containerId, "Concurrent Box", TestInventory.BoxContainerTypeId, ReservedContainers.MainId, []));
+
+        tree.FailNextGetNode(new InventoryRuleException("Container tree reload rule failure."), containerId);
+        editor.Name = "Edited Box";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal("Container tree reload rule failure.", editor.ValidationMessage);
+        Assert.Equal(initialUpdatedAt, recordingInventory.LastUpdateContainerRequest!.ExpectedUpdatedAt);
+
+        tree.FailNextGetNode(new InvalidOperationException("connection closed"), containerId);
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal("The container could not be reloaded. Close this dialog and try again.", editor.ValidationMessage);
+        Assert.Equal(initialUpdatedAt, recordingInventory.LastUpdateContainerRequest!.ExpectedUpdatedAt);
+    }
+
+    [Fact]
+    public async Task Editors_OnNonConflictRuleExceptionOrNullTree_KeepValidationMessageWithoutReload()
+    {
+        Guid containerId = await Db.AddContainerAsync("Box A", ReservedContainers.MainId);
+        Guid itemId = await Db.AddItemAsync("Beans", containerId);
+
+        // 1. Conflict with null tree preserves original conflict message without overwrite notice.
+        ItemEditorViewModel itemEditorNoTree = await CreateExistingItemEditorAsync(itemId, tree: null);
+        ContainerEditorViewModel containerEditorNoTree = await CreateExistingContainerEditorAsync(containerId, tree: null);
+
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await Db.Inventory.UpdateItemAsync(new UpdateItemRequest(
+            itemId, "Concurrent", TestInventory.CannedFoodTypeId, containerId, 5, null, null, []));
+        await Db.Inventory.UpdateContainerAsync(new UpdateContainerRequest(
+            containerId, "Concurrent Box", TestInventory.BoxContainerTypeId, ReservedContainers.MainId, []));
+
+        await itemEditorNoTree.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("The node changed since it was read. Reload and try again.", itemEditorNoTree.ValidationMessage);
+
+        await containerEditorNoTree.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("The node changed since it was read. Reload and try again.", containerEditorNoTree.ValidationMessage);
+
+        // 2. Non-conflict InventoryRuleException with tree provided does NOT invoke GetNodeAsync.
+        RecordingTreeQueryService tree = new(Db.Tree);
+        NodeDetails latestItem = await Db.GetNodeAsync(itemId);
+        NodeDetails latestContainer = await Db.GetNodeAsync(containerId);
+        IReadOnlyList<ParentOption> parentsWithMissing =
+        [
+            .. await GetParentOptionsAsync(),
+            new ParentOption(Guid.NewGuid(), "Missing", null, false),
+        ];
+
+        ItemEditorViewModel itemEditorWithTree = new(
+            Db.Inventory,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            await Db.Types.GetItemTypesAsync(),
+            parentsWithMissing,
+            latestItem,
+            containerId,
+            tree: tree)
+        {
+            SelectedParent = parentsWithMissing[^1],
+        };
+        await itemEditorWithTree.SaveCommand.ExecuteAsync(null);
+
+        Assert.Contains("parent container was not found", itemEditorWithTree.ValidationMessage);
+        Assert.Empty(tree.NodeQueries);
+
+        ContainerEditorViewModel containerEditorWithTree = new(
+            Db.Inventory,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            await Db.Types.GetContainerTypesAsync(),
+            parentsWithMissing,
+            latestContainer,
+            ReservedContainers.MainId,
+            lockParent: false,
+            tree: tree)
+        {
+            SelectedParent = parentsWithMissing[^1],
+        };
+        await containerEditorWithTree.SaveCommand.ExecuteAsync(null);
+
+        Assert.Contains("target container was not found", containerEditorWithTree.ValidationMessage);
+        Assert.Empty(tree.NodeQueries);
+    }
+
     private async Task<ItemEditorViewModel> CreateItemEditorAsync(
         FakeConfirmationService? confirmations = null,
         IReadOnlyList<(string Name, string? Text, double? Number)>? fieldValues = null)
@@ -1051,7 +1440,9 @@ public sealed class EditorViewModelTests : DatabaseTest
         return editor;
     }
 
-    private async Task<ItemEditorViewModel> CreateExistingItemEditorAsync(Guid itemId)
+    private async Task<ItemEditorViewModel> CreateExistingItemEditorAsync(
+        Guid itemId,
+        ITreeQueryService? tree = null)
     {
         NodeDetails details = await Db.GetNodeAsync(itemId);
         return new ItemEditorViewModel(
@@ -1061,7 +1452,25 @@ public sealed class EditorViewModelTests : DatabaseTest
             await Db.Types.GetItemTypesAsync(),
             await GetParentOptionsAsync(),
             details,
-            details.ParentContainerId!.Value);
+            details.ParentContainerId!.Value,
+            tree: tree);
+    }
+
+    private async Task<ContainerEditorViewModel> CreateExistingContainerEditorAsync(
+        Guid containerId,
+        ITreeQueryService? tree = null)
+    {
+        NodeDetails details = await Db.GetNodeAsync(containerId);
+        return new ContainerEditorViewModel(
+            Db.Inventory,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            await Db.Types.GetContainerTypesAsync(),
+            await GetParentOptionsAsync(),
+            details,
+            details.ParentContainerId!.Value,
+            lockParent: false,
+            tree: tree);
     }
 
     private async Task<ContainerEditorViewModel> CreateContainerEditorAsync()
@@ -1115,6 +1524,92 @@ public sealed class EditorViewModelTests : DatabaseTest
             Guid newContainerId,
             CancellationToken cancellationToken = default) =>
             inner.MoveItemAsync(itemId, newContainerId, cancellationToken);
+
+        public Task<MoveVirtualGroupResult> MoveVirtualGroupAsync(
+            Guid sourceContainerId,
+            string groupKey,
+            Guid newContainerId,
+            CancellationToken cancellationToken = default) =>
+            inner.MoveVirtualGroupAsync(sourceContainerId, groupKey, newContainerId, cancellationToken);
+
+        public Task<DeleteContainerResult> DeleteContainerAsync(
+            Guid containerId,
+            ContainerDeleteMode mode,
+            CancellationToken cancellationToken = default) =>
+            inner.DeleteContainerAsync(containerId, mode, cancellationToken);
+
+        public Task DeleteItemAsync(Guid itemId, CancellationToken cancellationToken = default) =>
+            inner.DeleteItemAsync(itemId, cancellationToken);
+
+        public Task<ConsumeItemResult> ConsumeItemAsync(
+            Guid itemId,
+            double quantityConsumed,
+            CancellationToken cancellationToken = default) =>
+            inner.ConsumeItemAsync(itemId, quantityConsumed, cancellationToken);
+
+        public Task<Guid> DuplicateContainerAsync(
+            Guid containerId,
+            string? newName = null,
+            CancellationToken cancellationToken = default) =>
+            inner.DuplicateContainerAsync(containerId, newName, cancellationToken);
+
+        public Task<Guid> DuplicateItemAsync(
+            Guid itemId,
+            string? newName = null,
+            CancellationToken cancellationToken = default) =>
+            inner.DuplicateItemAsync(itemId, newName, cancellationToken);
+    }
+
+    private sealed class RecordingInventoryService(IInventoryService inner) : IInventoryService
+    {
+        public UpdateItemRequest? LastUpdateItemRequest { get; private set; }
+
+        public UpdateContainerRequest? LastUpdateContainerRequest { get; private set; }
+
+        public Task<Guid> CreateContainerAsync(
+            CreateContainerRequest request,
+            CancellationToken cancellationToken = default) =>
+            inner.CreateContainerAsync(request, cancellationToken);
+
+        public Task<Guid> CreateItemAsync(
+            CreateItemRequest request,
+            CancellationToken cancellationToken = default) =>
+            inner.CreateItemAsync(request, cancellationToken);
+
+        public Task UpdateContainerAsync(
+            UpdateContainerRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            LastUpdateContainerRequest = request;
+            return inner.UpdateContainerAsync(request, cancellationToken);
+        }
+
+        public Task UpdateItemAsync(
+            UpdateItemRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            LastUpdateItemRequest = request;
+            return inner.UpdateItemAsync(request, cancellationToken);
+        }
+
+        public Task MoveContainerAsync(
+            Guid containerId,
+            Guid newParentContainerId,
+            CancellationToken cancellationToken = default) =>
+            inner.MoveContainerAsync(containerId, newParentContainerId, cancellationToken);
+
+        public Task MoveItemAsync(
+            Guid itemId,
+            Guid newContainerId,
+            CancellationToken cancellationToken = default) =>
+            inner.MoveItemAsync(itemId, newContainerId, cancellationToken);
+
+        public Task<MoveVirtualGroupResult> MoveVirtualGroupAsync(
+            Guid sourceContainerId,
+            string groupKey,
+            Guid newContainerId,
+            CancellationToken cancellationToken = default) =>
+            inner.MoveVirtualGroupAsync(sourceContainerId, groupKey, newContainerId, cancellationToken);
 
         public Task<DeleteContainerResult> DeleteContainerAsync(
             Guid containerId,

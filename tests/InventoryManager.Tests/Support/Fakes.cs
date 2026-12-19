@@ -210,6 +210,8 @@ public sealed class FakeFilePickerService : IFilePickerService
 
     public string? SaveDatabasePath { get; set; }
 
+    public string? SaveBackupDatabasePath { get; set; }
+
     public string? OpenJsonLinesPath { get; set; }
 
     public string? SaveJsonLinesPath { get; set; }
@@ -232,6 +234,12 @@ public sealed class FakeFilePickerService : IFilePickerService
     {
         SuggestedFileNames.Add(suggestedFileName);
         return Task.FromResult(SaveDatabasePath);
+    }
+
+    public Task<string?> PickSaveDatabaseBackupAsync(string suggestedFileName)
+    {
+        SuggestedFileNames.Add(suggestedFileName);
+        return Task.FromResult(SaveBackupDatabasePath);
     }
 
     public Task<string?> PickOpenJsonLinesAsync() => Task.FromResult(OpenJsonLinesPath);
@@ -386,91 +394,6 @@ public sealed class FakeInventoryReportService : IInventoryReportService
     public sealed record Request(ReportKind Kind, Guid? ContainerId);
 }
 
-/// <summary>
-/// Delegates to the real inventory service but holds
-/// <see cref="UpdateContainerAsync"/> at a gate, so a test can observe the editor
-/// while a save is genuinely in flight.
-/// </summary>
-public sealed class GatedInventoryService : IInventoryService
-{
-    private readonly IInventoryService _inner;
-    private readonly TaskCompletionSource<bool> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly TaskCompletionSource<bool> _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    public GatedInventoryService(IInventoryService inner)
-    {
-        _inner = inner;
-    }
-
-    /// <summary>Completes when an update has started and is waiting at the gate.</summary>
-    public Task Started => _started.Task;
-
-    public void Release() => _gate.TrySetResult(true);
-
-    public async Task UpdateContainerAsync(
-        UpdateContainerRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        _started.TrySetResult(true);
-        await _gate.Task.WaitAsync(cancellationToken);
-        await _inner.UpdateContainerAsync(request, cancellationToken);
-    }
-
-    public Task<Guid> CreateContainerAsync(
-        CreateContainerRequest request,
-        CancellationToken cancellationToken = default) =>
-        _inner.CreateContainerAsync(request, cancellationToken);
-
-    public Task<Guid> CreateItemAsync(
-        CreateItemRequest request,
-        CancellationToken cancellationToken = default) =>
-        _inner.CreateItemAsync(request, cancellationToken);
-
-    public Task UpdateItemAsync(
-        UpdateItemRequest request,
-        CancellationToken cancellationToken = default) =>
-        _inner.UpdateItemAsync(request, cancellationToken);
-
-    public Task MoveContainerAsync(
-        Guid containerId,
-        Guid newParentContainerId,
-        CancellationToken cancellationToken = default) =>
-        _inner.MoveContainerAsync(containerId, newParentContainerId, cancellationToken);
-
-    public Task MoveItemAsync(
-        Guid itemId,
-        Guid newContainerId,
-        CancellationToken cancellationToken = default) =>
-        _inner.MoveItemAsync(itemId, newContainerId, cancellationToken);
-
-    public Task<DeleteContainerResult> DeleteContainerAsync(
-        Guid containerId,
-        ContainerDeleteMode mode,
-        CancellationToken cancellationToken = default) =>
-        _inner.DeleteContainerAsync(containerId, mode, cancellationToken);
-
-    public Task DeleteItemAsync(Guid itemId, CancellationToken cancellationToken = default) =>
-        _inner.DeleteItemAsync(itemId, cancellationToken);
-
-    public Task<ConsumeItemResult> ConsumeItemAsync(
-        Guid itemId,
-        double quantityConsumed,
-        CancellationToken cancellationToken = default) =>
-        _inner.ConsumeItemAsync(itemId, quantityConsumed, cancellationToken);
-
-    public Task<Guid> DuplicateContainerAsync(
-        Guid containerId,
-        string? newName = null,
-        CancellationToken cancellationToken = default) =>
-        _inner.DuplicateContainerAsync(containerId, newName, cancellationToken);
-
-    public Task<Guid> DuplicateItemAsync(
-        Guid itemId,
-        string? newName = null,
-        CancellationToken cancellationToken = default) =>
-        _inner.DuplicateItemAsync(itemId, newName, cancellationToken);
-}
-
 /// <summary>Records the legacy-data migration call without touching the file system.</summary>
 public sealed class FakeApplicationDataMigrator : IApplicationDataMigrator
 {
@@ -585,10 +508,10 @@ public sealed class TestWorkspace : IInventoryWorkspace
 
     public Task OpenAsync(
         string databasePath,
-        CancellationToken cancellationToken = default,
         bool remember = true,
-        bool readOnly = false) =>
-        _inner.OpenAsync(databasePath, cancellationToken, remember, readOnly);
+        bool readOnly = false,
+        CancellationToken cancellationToken = default) =>
+        _inner.OpenAsync(databasePath, remember, readOnly, cancellationToken);
 
     public Task CreateAsync(string databasePath, CancellationToken cancellationToken = default) =>
         _inner.CreateAsync(databasePath, cancellationToken);
@@ -668,6 +591,41 @@ public sealed class FakeWebSessionInvalidator : IWebSessionInvalidator
     public List<Guid> InvalidatedUsers { get; } = [];
 
     public void InvalidateUser(Guid userId) => InvalidatedUsers.Add(userId);
+}
+
+/// <summary>Database backup fake that records its target and reports a scripted result.</summary>
+public sealed class FakeDatabaseBackupService : IDatabaseBackupService
+{
+    public string? LastDestinationPath { get; private set; }
+
+    public IReadOnlyList<string>? LastKnownDatabasePaths { get; private set; }
+
+    public bool? LastOverwrite { get; private set; }
+
+    public int CallCount { get; private set; }
+
+    public long BytesWritten { get; set; } = 4096;
+
+    public Exception? Failure { get; set; }
+
+    public Task<DatabaseBackupResult> BackupAsync(
+        string destinationPath,
+        IReadOnlyList<string>? knownDatabasePaths = null,
+        bool overwrite = true,
+        CancellationToken cancellationToken = default)
+    {
+        CallCount++;
+        LastDestinationPath = destinationPath;
+        LastKnownDatabasePaths = knownDatabasePaths?.ToList();
+        LastOverwrite = overwrite;
+
+        if (Failure is not null)
+        {
+            return Task.FromException<DatabaseBackupResult>(Failure);
+        }
+
+        return Task.FromResult(new DatabaseBackupResult(destinationPath, BytesWritten));
+    }
 }
 
 /// <summary>Export fake that records its target and reports a fixed record count.</summary>

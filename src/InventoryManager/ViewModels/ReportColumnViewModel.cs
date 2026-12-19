@@ -38,7 +38,7 @@ public sealed partial class ReportColumnViewModel : ObservableObject
     /// header, the row cells, and the horizontal scroll extent together.
     /// </summary>
     [ObservableProperty]
-    private double _width;
+    public partial double Width { get; set; }
 
     public ReportCellAlignment TextAlignment { get; }
 
@@ -49,17 +49,15 @@ public sealed partial class ReportColumnViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortIndicator))]
-    [NotifyPropertyChangedFor(nameof(SortDisplayText))]
     [NotifyPropertyChangedFor(nameof(SortTooltip))]
     [NotifyPropertyChangedFor(nameof(SortAutomationName))]
-    private bool _isSorted;
+    public partial bool IsSorted { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortIndicator))]
-    [NotifyPropertyChangedFor(nameof(SortDisplayText))]
     [NotifyPropertyChangedFor(nameof(SortTooltip))]
     [NotifyPropertyChangedFor(nameof(SortAutomationName))]
-    private bool _sortDescending;
+    public partial bool SortDescending { get; set; }
 
     /// <summary>
     /// Just the direction arrow, or empty when unsorted. The header renders it
@@ -71,11 +69,6 @@ public sealed partial class ReportColumnViewModel : ObservableObject
         (true, false) => "▲",
         _ => string.Empty,
     };
-
-    /// <summary>The header caption plus a direction arrow when this column is sorted.</summary>
-    public string SortDisplayText => SortIndicator.Length == 0
-        ? Text
-        : $"{Text} {SortIndicator}";
 
     /// <summary>Header tooltip that names the column and the current direction.</summary>
     public string SortTooltip => !CanSort

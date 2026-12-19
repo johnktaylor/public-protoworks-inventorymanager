@@ -1,19 +1,30 @@
 import type { NodeDetailsDto } from "../../api/types";
-import { formatBytes, formatDateTime } from "../../components/format";
 import { ErrorNotice } from "../../components/ErrorNotice";
+import { formatBytes, formatDateTime } from "../../components/format";
+import { canDuplicateNode } from "../../components/nodeActions";
 
 export interface AttachmentPanelProps {
   details: NodeDetailsDto;
+  onDuplicate: () => void;
   onMove: () => void;
   onDelete: () => void;
+  isDuplicating?: boolean;
+  isDuplicateDisabled?: boolean;
 }
 
 /**
  * Attachment bytes never travel to the browser: the web client shows the stored
- * metadata and lets the user move or delete the item. Upload, download, and
- * replace live in the desktop app.
+ * metadata and lets the user duplicate, move, or delete the item. Upload,
+ * download, and replace live in the desktop app.
  */
-export function AttachmentPanel({ details, onMove, onDelete }: AttachmentPanelProps) {
+export function AttachmentPanel({
+  details,
+  onDuplicate,
+  onMove,
+  onDelete,
+  isDuplicating = false,
+  isDuplicateDisabled = false,
+}: AttachmentPanelProps) {
   const attachment = details.attachment ?? null;
 
   return (
@@ -41,6 +52,17 @@ export function AttachmentPanel({ details, onMove, onDelete }: AttachmentPanelPr
       </p>
 
       <div className="form-actions">
+        {canDuplicateNode(details) && (
+          <button
+            type="button"
+            className="btn"
+            aria-busy={isDuplicating || undefined}
+            disabled={isDuplicating || isDuplicateDisabled}
+            onClick={onDuplicate}
+          >
+            {isDuplicating ? "Duplicating…" : "Duplicate"}
+          </button>
+        )}
         <button type="button" className="btn" onClick={onMove}>
           Move
         </button>

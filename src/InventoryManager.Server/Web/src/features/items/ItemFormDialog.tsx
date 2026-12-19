@@ -21,8 +21,10 @@ export interface ItemFormDialogProps {
   defaultContainerId: string | null;
   profiles?: readonly ProfileDto[];
   defaultProfileKey?: string | null;
+  duplicatingNodeId?: string | null;
   onCancel: () => void;
   onSaved: (message: string) => void;
+  onRequestDuplicate: (node: NodeSummaryDto) => void;
   onRequestMove: (node: NodeSummaryDto) => void;
   onRequestDelete: (node: NodeSummaryDto) => void;
 }
@@ -44,8 +46,10 @@ export function ItemFormDialog({
   defaultContainerId,
   profiles = [],
   defaultProfileKey = null,
+  duplicatingNodeId = null,
   onCancel,
   onSaved,
+  onRequestDuplicate,
   onRequestMove,
   onRequestDelete,
 }: ItemFormDialogProps) {
@@ -78,10 +82,12 @@ export function ItemFormDialog({
       defaultContainerId={defaultContainerId}
       profiles={profiles}
       defaultProfileKey={defaultProfileKey}
+      duplicatingNodeId={duplicatingNodeId}
       isSaving={isSaving}
       onSavingChange={setIsSaving}
       onCancel={onCancel}
       onSaved={onSaved}
+      onRequestDuplicate={onRequestDuplicate}
       onRequestMove={onRequestMove}
       onRequestDelete={onRequestDelete}
     />
@@ -99,10 +105,12 @@ function EditItemDialog({
   defaultContainerId,
   profiles = [],
   defaultProfileKey = null,
+  duplicatingNodeId = null,
   isSaving,
   onSavingChange,
   onCancel,
   onSaved,
+  onRequestDuplicate,
   onRequestMove,
   onRequestDelete,
 }: EditItemDialogProps) {
@@ -127,6 +135,11 @@ function EditItemDialog({
       <Modal title={`Attachment "${details.name}"`} onClose={onCancel}>
         <AttachmentPanel
           details={details}
+          isDuplicating={duplicatingNodeId === details.id}
+          isDuplicateDisabled={duplicatingNodeId !== null}
+          onDuplicate={() => {
+            onRequestDuplicate(details);
+          }}
           onMove={() => {
             onRequestMove(details);
           }}

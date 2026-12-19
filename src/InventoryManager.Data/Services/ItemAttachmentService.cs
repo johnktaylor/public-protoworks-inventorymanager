@@ -627,7 +627,7 @@ public sealed class ItemAttachmentService : IItemAttachmentService
                     $"{ItemContentRules.FormatBytes(ItemContentRules.MaxAttachmentBytes)} or smaller.");
             }
 
-            buffer.Write(chunk, 0, read);
+            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
         }
 
         return buffer.ToArray();
@@ -689,7 +689,10 @@ public sealed class ItemAttachmentService : IItemAttachmentService
     {
         if (expectedUpdatedAt is DateTimeOffset expected && expected != storedUpdatedAt)
         {
-            throw new InventoryRuleException("The node changed since it was read. Reload and try again.");
+            throw new InventoryRuleException("The node changed since it was read. Reload and try again.")
+            {
+                IsConflict = true,
+            };
         }
     }
 

@@ -174,7 +174,9 @@ public sealed class ExternalDatabaseItemContentImportTests : DatabaseTest
         await using TestDatabase source = await TestDatabase.CreateAsync(Clock);
         await PopulateSourceAsync(source);
         await source.ExecuteSqlAsync(
-            "UPDATE __EFMigrationsHistory SET MigrationId = '20261029211817_LegacyPreRelease';");
+            "DELETE FROM __EFMigrationsHistory; " +
+            "INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) " +
+            "VALUES ('20261029211817_LegacyPreRelease', '10.0.0');");
         string sourceBefore = await DatabaseSnapshot.CaptureAsync(source);
         string targetBefore = await DatabaseSnapshot.CaptureAsync(Db);
 

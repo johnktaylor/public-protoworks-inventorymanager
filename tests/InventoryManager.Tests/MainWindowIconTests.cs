@@ -1,16 +1,21 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using InventoryManager.Converters;
 using InventoryManager.Core.Domain;
 using InventoryManager.Core.Models;
 using InventoryManager.Services;
+using InventoryManager.Tests.Support;
 using InventoryManager.ViewModels;
 using InventoryManager.Views;
 using InventoryManager.Views.Dialogs;
@@ -83,7 +88,7 @@ public sealed class MainWindowIconTests
     [AvaloniaFact]
     public void UiChromeAndSystemIcons_HaveMatchingStreamGeometriesInIconsAxaml()
     {
-        Application app = Assert.IsAssignableFrom<Application>(Application.Current);
+        Application app = Assert.IsType<Application>(Application.Current, exactMatch: false);
 
         string[] expectedChromeAndSystemKeys =
         [
@@ -93,7 +98,6 @@ public sealed class MainWindowIconTests
             "moon",
             "root",
             "inbox",
-            "add",
             "pencil",
             "copy",
             "trash",
@@ -113,7 +117,7 @@ public sealed class MainWindowIconTests
             "report",
         ];
 
-        Assert.Equal(24, expectedChromeAndSystemKeys.Length);
+        Assert.Equal(23, expectedChromeAndSystemKeys.Length);
         Assert.Equal("automatic", IconCatalog.Automatic.GlyphKey);
 
         foreach (string key in expectedChromeAndSystemKeys)
@@ -131,8 +135,8 @@ public sealed class MainWindowIconTests
         ProfileIconGeometryCache cache = new(InventoryProfileCatalog.BuiltIn);
         IconKeyConverter converter = new(InventoryProfileCatalog.BuiltIn);
 
-        Assert.Equal(166, TypeIconKeys.All.Count);
-        Assert.Equal(166, InventoryProfileCatalog.BuiltIn.Icons.Count);
+        Assert.Equal(265, TypeIconKeys.All.Count);
+        Assert.Equal(265, InventoryProfileCatalog.BuiltIn.Icons.Count);
         Assert.Equal(
             TypeIconKeys.All,
             IconCatalog.All.Skip(1).Select(choice => choice.Key!).ToArray());
@@ -324,6 +328,352 @@ public sealed class MainWindowIconTests
                 tightBounds.Width > 0f &&
                 tightBounds.Height > 0f,
                 $"Product Reviewers icon '{key}' has invalid Skia TightBounds {tightBounds}.");
+        }
+    }
+
+    [AvaloniaFact]
+    public void SmallRetailerBuiltInIcons_ParseWithValidBoundsAndResolveViaCache()
+    {
+        ProfileIconGeometryCache cache = new(InventoryProfileCatalog.BuiltIn);
+        StreamGeometry defaultBox = Assert.IsType<StreamGeometry>(cache.Resolve(TypeIconKeys.DefaultForContainer()));
+
+        string[] expectedIconKeys =
+        [
+            "barcode-tag",
+            "bundle-lot",
+            "display-case",
+            "display-stand",
+            "graded-item",
+            "label-printer",
+            "mail-sack",
+            "mailer-envelope",
+            "online-listing",
+            "order-parcel",
+            "packing-bench",
+            "photo-station",
+            "price-tag",
+            "promo-badge",
+            "return-arrow",
+            "shop-signage",
+            "shopping-bag",
+            "sku-bin",
+            "store-shelf",
+        ];
+
+        foreach (string key in expectedIconKeys)
+        {
+            Assert.True(InventoryProfileCatalog.BuiltIn.TryGetIcon(key, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.Equal("small-retailer", icon.ProfileKey);
+
+            StreamGeometry resolved = Assert.IsType<StreamGeometry>(cache.Resolve(key));
+            Assert.NotSame(defaultBox, resolved);
+
+            Rect bounds = resolved.Bounds;
+            Assert.True(
+                double.IsFinite(bounds.X) &&
+                double.IsFinite(bounds.Y) &&
+                double.IsFinite(bounds.Width) &&
+                double.IsFinite(bounds.Height),
+                $"Small Retailer icon '{key}' has non-finite StreamGeometry bounds {bounds}.");
+            Assert.True(
+                bounds.X >= 0.0 && bounds.Y >= 0.0 && bounds.Right <= 24.0 && bounds.Bottom <= 24.0,
+                $"Small Retailer icon '{key}' has StreamGeometry bounds {bounds} outside 0..24.");
+
+            using SKPath? skPath = SKPath.ParseSvgPathData(icon.PathData);
+            Assert.NotNull(skPath);
+
+            SKRect tightBounds = skPath.TightBounds;
+            Assert.True(
+                tightBounds.Left >= 0f &&
+                tightBounds.Top >= 0f &&
+                tightBounds.Right <= 24f &&
+                tightBounds.Bottom <= 24f &&
+                tightBounds.Width > 0f &&
+                tightBounds.Height > 0f,
+                $"Small Retailer icon '{key}' has invalid Skia TightBounds {tightBounds}.");
+        }
+    }
+
+    [AvaloniaFact]
+    public void HomeSmallOfficeBuiltInIcons_ParseWithValidBoundsAndResolveViaCache()
+    {
+        ProfileIconGeometryCache cache = new(InventoryProfileCatalog.BuiltIn);
+        StreamGeometry defaultBox = Assert.IsType<StreamGeometry>(cache.Resolve(TypeIconKeys.DefaultForContainer()));
+
+        string[] expectedIconKeys =
+        [
+            "archive-box",
+            "cable-organizer",
+            "coffee-cup",
+            "desk-pen",
+            "desktop-monitor",
+            "file-folder",
+            "filing-cabinet",
+            "hard-drive",
+            "it-locker",
+            "keyboard-mouse",
+            "laptop",
+            "network-router",
+            "office-chair",
+            "office-desk",
+            "office-printer",
+            "paper-ream",
+            "patch-cable",
+            "power-dock",
+            "server-rack",
+            "supply-cupboard",
+            "toner-cartridge",
+        ];
+
+        foreach (string key in expectedIconKeys)
+        {
+            Assert.True(InventoryProfileCatalog.BuiltIn.TryGetIcon(key, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.Equal("home-small-office", icon.ProfileKey);
+
+            StreamGeometry resolved = Assert.IsType<StreamGeometry>(cache.Resolve(key));
+            Assert.NotSame(defaultBox, resolved);
+
+            Rect bounds = resolved.Bounds;
+            Assert.True(
+                double.IsFinite(bounds.X) &&
+                double.IsFinite(bounds.Y) &&
+                double.IsFinite(bounds.Width) &&
+                double.IsFinite(bounds.Height),
+                $"Home & Small Office icon '{key}' has non-finite StreamGeometry bounds {bounds}.");
+            Assert.True(
+                bounds.X >= 0.0 && bounds.Y >= 0.0 && bounds.Right <= 24.0 && bounds.Bottom <= 24.0,
+                $"Home & Small Office icon '{key}' has StreamGeometry bounds {bounds} outside 0..24.");
+
+            using SKPath? skPath = SKPath.ParseSvgPathData(icon.PathData);
+            Assert.NotNull(skPath);
+
+            SKRect tightBounds = skPath.TightBounds;
+            Assert.True(
+                tightBounds.Left >= 0f &&
+                tightBounds.Top >= 0f &&
+                tightBounds.Right <= 24f &&
+                tightBounds.Bottom <= 24f &&
+                tightBounds.Width > 0f &&
+                tightBounds.Height > 0f,
+                $"Home & Small Office icon '{key}' has invalid Skia TightBounds {tightBounds}.");
+        }
+    }
+
+    [AvaloniaFact]
+    public void TailorsSeamstressesBuiltInIcons_ParseWithValidBoundsAndResolveViaCache()
+    {
+        ProfileIconGeometryCache cache = new(InventoryProfileCatalog.BuiltIn);
+        StreamGeometry defaultBox = Assert.IsType<StreamGeometry>(cache.Resolve(TypeIconKeys.DefaultForContainer()));
+
+        string[] expectedIconKeys =
+        [
+            "bolt-rack",
+            "cutting-table",
+            "dress-form",
+            "fabric-bolt",
+            "fabric-swatch",
+            "garment-hanger",
+            "garment-pattern",
+            "garment-rail",
+            "haberdashery-drawer",
+            "measuring-tape",
+            "pattern-file",
+            "pressing-board",
+            "ribbon-trim",
+            "sewing-button",
+            "sewing-machine",
+            "sewing-needle",
+            "steam-iron",
+            "tailor-shears",
+            "thread-rack",
+            "thread-spool",
+            "zipper",
+        ];
+
+        foreach (string key in expectedIconKeys)
+        {
+            Assert.True(InventoryProfileCatalog.BuiltIn.TryGetIcon(key, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.Equal("tailors-seamstresses", icon.ProfileKey);
+
+            StreamGeometry resolved = Assert.IsType<StreamGeometry>(cache.Resolve(key));
+            Assert.NotSame(defaultBox, resolved);
+
+            Rect bounds = resolved.Bounds;
+            Assert.True(
+                double.IsFinite(bounds.X) &&
+                double.IsFinite(bounds.Y) &&
+                double.IsFinite(bounds.Width) &&
+                double.IsFinite(bounds.Height),
+                $"Tailors & Seamstresses icon '{key}' has non-finite StreamGeometry bounds {bounds}.");
+            Assert.True(
+                bounds.X >= 0.0 && bounds.Y >= 0.0 && bounds.Right <= 24.0 && bounds.Bottom <= 24.0,
+                $"Tailors & Seamstresses icon '{key}' has StreamGeometry bounds {bounds} outside 0..24.");
+
+            using SKPath? skPath = SKPath.ParseSvgPathData(icon.PathData);
+            Assert.NotNull(skPath);
+
+            SKRect tightBounds = skPath.TightBounds;
+            Assert.True(
+                tightBounds.Left >= 0f &&
+                tightBounds.Top >= 0f &&
+                tightBounds.Right <= 24f &&
+                tightBounds.Bottom <= 24f &&
+                tightBounds.Width > 0f &&
+                tightBounds.Height > 0f,
+                $"Tailors & Seamstresses icon '{key}' has invalid Skia TightBounds {tightBounds}.");
+        }
+    }
+
+    [AvaloniaFact]
+    public void DronesUavsSubmersiblesBuiltInIcons_ParseWithValidBoundsAndResolveViaCache()
+    {
+        ProfileIconGeometryCache cache = new(InventoryProfileCatalog.BuiltIn);
+        StreamGeometry defaultBox = Assert.IsType<StreamGeometry>(cache.Resolve(TypeIconKeys.DefaultForContainer()));
+
+        string[] expectedIconKeys =
+        [
+            "battery-charger",
+            "flight-controller",
+            "fpv-goggles",
+            "gps-module",
+            "lipo-pack",
+            "lipo-safe",
+            "pressure-hull",
+            "propeller",
+            "radio-transmitter",
+            "rinse-station",
+            "rov-case",
+            "rov-thruster",
+            "sonar-sensor",
+            "spares-organizer",
+            "submersible-rov",
+            "subsea-tether",
+            "telemetry-station",
+            "tether-reel",
+            "uav-airframe",
+            "uav-hangar",
+            "uav-payload",
+        ];
+
+        foreach (string key in expectedIconKeys)
+        {
+            Assert.True(InventoryProfileCatalog.BuiltIn.TryGetIcon(key, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.Equal("drones-uavs-submersibles", icon.ProfileKey);
+
+            StreamGeometry resolved = Assert.IsType<StreamGeometry>(cache.Resolve(key));
+            Assert.NotSame(defaultBox, resolved);
+
+            Rect bounds = resolved.Bounds;
+            Assert.True(
+                double.IsFinite(bounds.X) &&
+                double.IsFinite(bounds.Y) &&
+                double.IsFinite(bounds.Width) &&
+                double.IsFinite(bounds.Height),
+                $"Drones, UAVs & Submersibles icon '{key}' has non-finite StreamGeometry bounds {bounds}.");
+            Assert.True(
+                bounds.X >= 0.0 && bounds.Y >= 0.0 && bounds.Right <= 24.0 && bounds.Bottom <= 24.0,
+                $"Drones, UAVs & Submersibles icon '{key}' has StreamGeometry bounds {bounds} outside 0..24.");
+
+            using SKPath? skPath = SKPath.ParseSvgPathData(icon.PathData);
+            Assert.NotNull(skPath);
+
+            SKRect tightBounds = skPath.TightBounds;
+            Assert.True(
+                tightBounds.Left >= 0f &&
+                tightBounds.Top >= 0f &&
+                tightBounds.Right <= 24f &&
+                tightBounds.Bottom <= 24f &&
+                tightBounds.Width > 0f &&
+                tightBounds.Height > 0f,
+                $"Drones, UAVs & Submersibles icon '{key}' has invalid Skia TightBounds {tightBounds}.");
+        }
+    }
+
+    [AvaloniaFact]
+    public void EmergencyPreparationNewAndRedesignedBuiltInIcons_ParseWithValidBoundsAndResolveViaCache()
+    {
+        ProfileIconGeometryCache cache = new(InventoryProfileCatalog.BuiltIn);
+        string defaultBoxKey = TypeIconKeys.DefaultForContainer();
+        StreamGeometry defaultBox = Assert.IsType<StreamGeometry>(cache.Resolve(defaultBoxKey));
+
+        string[] expectedIconKeys =
+        [
+            // 17 new icons
+            "drawer",
+            "cabinet",
+            "rack",
+            "storage-bin",
+            "crate",
+            "water-jug",
+            "condiment",
+            "spice-jar",
+            "baby-bottle",
+            "rations",
+            "hygiene",
+            "cooking-stove",
+            "fire-extinguisher",
+            "canister",
+            "conserves",
+            "backpack",
+            "freezer",
+
+            // 4 redesigned icons
+            "shelf",
+            "room",
+            "box",
+            "bottle",
+        ];
+
+        foreach (string key in expectedIconKeys)
+        {
+            Assert.True(InventoryProfileCatalog.BuiltIn.TryGetIcon(key, out ProfileIconDefinition? icon));
+            Assert.NotNull(icon);
+            Assert.Equal("emergency-preparation", icon.ProfileKey);
+
+            StreamGeometry parsed = StreamGeometry.Parse(icon.PathData);
+            Assert.NotNull(parsed);
+
+            StreamGeometry resolved = Assert.IsType<StreamGeometry>(cache.Resolve(key));
+            if (string.Equals(key, defaultBoxKey, StringComparison.Ordinal))
+            {
+                Assert.Same(defaultBox, resolved);
+            }
+            else
+            {
+                Assert.NotSame(defaultBox, resolved);
+            }
+
+            Rect bounds = resolved.Bounds;
+            Assert.True(
+                double.IsFinite(bounds.X) &&
+                double.IsFinite(bounds.Y) &&
+                double.IsFinite(bounds.Width) &&
+                double.IsFinite(bounds.Height),
+                $"Emergency Preparation icon '{key}' has non-finite StreamGeometry bounds {bounds}.");
+            Assert.True(
+                bounds.X >= 0.0 && bounds.Y >= 0.0 && bounds.Right <= 24.0 && bounds.Bottom <= 24.0,
+                $"Emergency Preparation icon '{key}' has StreamGeometry bounds {bounds} outside 0..24.");
+
+            using SKPath? skPath = SKPath.ParseSvgPathData(icon.PathData);
+            Assert.NotNull(skPath);
+
+            SKRect tightBounds = skPath.TightBounds;
+            Assert.True(
+                float.IsFinite(tightBounds.Left) &&
+                float.IsFinite(tightBounds.Top) &&
+                float.IsFinite(tightBounds.Right) &&
+                float.IsFinite(tightBounds.Bottom) &&
+                tightBounds.Left >= 0f &&
+                tightBounds.Top >= 0f &&
+                tightBounds.Right <= 24f &&
+                tightBounds.Bottom <= 24f &&
+                tightBounds.Width > 0f &&
+                tightBounds.Height > 0f,
+                $"Emergency Preparation icon '{key}' has invalid Skia TightBounds {tightBounds}.");
         }
     }
 
@@ -572,6 +922,376 @@ public sealed class MainWindowIconTests
         Assert.Same(
             expectedPrism,
             typeConverter.Convert("optics-lab/prism", typeof(Geometry), null, CultureInfo.InvariantCulture));
+    }
+
+    [AvaloniaFact]
+    public void ProfileIconGeometryCacheAndPluralConverter_ResolveCustomPluralAndFallBackCleanly()
+    {
+        IReadOnlyList<InventoryProfileDefinition> embedded = InventoryProfileLoader.LoadEmbeddedProfiles();
+        ProfileIconDefinition pluralIcon = ProfileIconLoader.LoadFromJson(
+            "dual-prism",
+            """
+            {
+              "label": "Dual Prism",
+              "viewBox": 24,
+              "path": "M12 3L3 20h18L12 3z",
+              "pluralPath": "M9 3L2 16h14L9 3z M15 7L8 20h14L15 7z"
+            }
+            """,
+            "optics-lab",
+            isBuiltIn: false);
+        ProfileIconDefinition singleOnlyIcon = ProfileIconLoader.LoadFromJson(
+            "single-lens",
+            """
+            {
+              "label": "Single Lens",
+              "viewBox": 24,
+              "path": "M4 12h16"
+            }
+            """,
+            "optics-lab",
+            isBuiltIn: false);
+        ProfileIconDefinition outOfBoundsPlural = new(
+            "optics-lab/out-of-bounds-plural",
+            "Out of Bounds Plural",
+            ProfileIconLoader.ExpectedIconViewBox,
+            "M4 4h16v16H4z",
+            "optics-lab",
+            IsBuiltIn: false,
+            PluralPathData: "M0 0 L5000 5000");
+
+        InventoryProfileDefinition opticsProfile = new(
+            "optics-lab",
+            "Optics Lab",
+            "Optical tools.",
+            DisplayOrder: 40,
+            IsBuiltIn: false,
+            ItemTypes: [],
+            ContainerTypes: [])
+        {
+            Icons = [pluralIcon, singleOnlyIcon, outOfBoundsPlural],
+        };
+
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.FromDefinitions(
+            [.. embedded, opticsProfile],
+            throwOnConflict: true);
+        ProfileIconGeometryCache cache = new(catalog);
+        PluralIconKeyConverter converter = new() { GeometryCache = cache };
+
+        // Cache resolves & caches custom plural geometry separately from single geometry.
+        StreamGeometry singlePrism = Assert.IsType<StreamGeometry>(cache.Resolve("optics-lab/dual-prism"));
+        StreamGeometry pluralPrism1 = Assert.IsType<StreamGeometry>(cache.ResolveCustomPlural("optics-lab/dual-prism"));
+        StreamGeometry pluralPrism2 = Assert.IsType<StreamGeometry>(cache.ResolveCustomPlural("optics-lab/dual-prism"));
+        Assert.Same(pluralPrism1, pluralPrism2);
+        Assert.NotSame(singlePrism, pluralPrism1);
+
+        // Absent pluralPath, blank key, unknown key, and out-of-bounds pluralPath return null from ResolveCustomPlural.
+        Assert.Null(cache.ResolveCustomPlural("optics-lab/single-lens"));
+        Assert.Null(cache.ResolveCustomPlural(null));
+        Assert.Null(cache.ResolveCustomPlural("   "));
+        Assert.Null(cache.ResolveCustomPlural("optics-lab/missing"));
+        Assert.Null(cache.ResolveCustomPlural("optics-lab/out-of-bounds-plural"));
+
+        // Converter returns custom plural geometry when valid, single geometry when absent/out-of-bounds,
+        // and Equipment default ("package") when an external key is missing.
+        Assert.Same(
+            pluralPrism1,
+            converter.Convert("optics-lab/dual-prism", typeof(Geometry), null, CultureInfo.InvariantCulture));
+
+        StreamGeometry singleLens = Assert.IsType<StreamGeometry>(cache.Resolve("optics-lab/single-lens"));
+        Assert.Same(
+            singleLens,
+            converter.Convert("optics-lab/single-lens", typeof(Geometry), null, CultureInfo.InvariantCulture));
+
+        StreamGeometry boundedSingle = Assert.IsType<StreamGeometry>(cache.Resolve("optics-lab/out-of-bounds-plural"));
+        Assert.Same(
+            boundedSingle,
+            converter.Convert("optics-lab/out-of-bounds-plural", typeof(Geometry), null, CultureInfo.InvariantCulture));
+
+        StreamGeometry equipmentDefault = Assert.IsType<StreamGeometry>(
+            cache.Resolve(TypeIconKeys.DefaultForItem(ItemKind.Equipment)));
+        Assert.Same(
+            equipmentDefault,
+            converter.Convert("missing-lab/unknown-item", typeof(Geometry), null, CultureInfo.InvariantCulture));
+
+        Assert.Null(converter.Convert(null, typeof(Geometry), null, CultureInfo.InvariantCulture));
+        Assert.Null(converter.Convert("   ", typeof(Geometry), null, CultureInfo.InvariantCulture));
+        Assert.Throws<NotSupportedException>(
+            () => converter.ConvertBack(pluralPrism1, typeof(string), null, CultureInfo.InvariantCulture));
+    }
+
+    [AvaloniaFact]
+    public async Task MainWindow_VirtualGroupRendersCustomPluralOrStackedIcon_WhileContainersAndSingleItemsKeepSingleIcon()
+    {
+        IReadOnlyList<InventoryProfileDefinition> embedded = InventoryProfileLoader.LoadEmbeddedProfiles();
+        ProfileIconDefinition pluralIcon = ProfileIconLoader.LoadFromJson(
+            "dual-prism",
+            """
+            {
+              "label": "Dual Prism",
+              "viewBox": 24,
+              "path": "M12 3L3 20h18L12 3z",
+              "pluralPath": "M9 3L2 16h14L9 3z M15 7L8 20h14L15 7z"
+            }
+            """,
+            "optics-lab",
+            isBuiltIn: false);
+        ProfileIconDefinition singleOnlyIcon = ProfileIconLoader.LoadFromJson(
+            "single-lens",
+            """
+            {
+              "label": "Single Lens",
+              "viewBox": 24,
+              "path": "M4 12h16"
+            }
+            """,
+            "optics-lab",
+            isBuiltIn: false);
+
+        InventoryProfileDefinition opticsProfile = new(
+            "optics-lab",
+            "Optics Lab",
+            "Optical tools.",
+            DisplayOrder: 40,
+            IsBuiltIn: false,
+            ItemTypes:
+            [
+                new ProfileItemTypeDefinition(
+                    StableIds.Create("item-type", "Prisms"),
+                    "Prisms",
+                    ItemKind.Equipment,
+                    DisplayOrder: 1,
+                    IconKey: "optics-lab/dual-prism",
+                    IsBuiltIn: false,
+                    Fields: [],
+                    ProfileKeys: ["optics-lab"]),
+                new ProfileItemTypeDefinition(
+                    StableIds.Create("item-type", "Lenses"),
+                    "Lenses",
+                    ItemKind.Equipment,
+                    DisplayOrder: 2,
+                    IconKey: "optics-lab/single-lens",
+                    IsBuiltIn: false,
+                    Fields: [],
+                    ProfileKeys: ["optics-lab"]),
+            ],
+            ContainerTypes: [])
+        {
+            Icons = [pluralIcon, singleOnlyIcon],
+        };
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.FromDefinitions(
+            [.. embedded, opticsProfile],
+            throwOnConflict: true);
+        ProfileIconGeometryCache cache = new(catalog);
+
+        await using TestDatabase db = await TestDatabase.CreateWithProfileAsync("optics-lab", profileCatalog: catalog);
+        await db.VirtualGrouping.SetGlobalEnabledAsync(true);
+
+        IReadOnlyList<ItemTypeDetails> itemTypes = await db.Types.GetItemTypesAsync();
+        Guid prismTypeId = itemTypes.Single(type => type.Name == "Prisms").Id;
+        Guid lensTypeId = itemTypes.Single(type => type.Name == "Lenses").Id;
+
+        Guid boxId = await db.AddContainerAsync("Optics Box", ReservedContainers.MainId);
+        // Two Prisms -> virtual group with custom pluralPath.
+        await db.AddItemAsync("Crown Prism", boxId, prismTypeId, quantity: 1);
+        await db.AddItemAsync("Crown Prism", boxId, prismTypeId, quantity: 2);
+        // Two Lenses -> virtual group without pluralPath (uses stacked fallback).
+        await db.AddItemAsync("Convex Lens", boxId, lensTypeId, quantity: 1);
+        await db.AddItemAsync("Convex Lens", boxId, lensTypeId, quantity: 3);
+        // One standalone Prism -> single item (even though icon has pluralPath).
+        Guid singlePrismId = await db.AddItemAsync("Solo Prism", boxId, prismTypeId, quantity: 1);
+
+        await using TestApp app = TestApp.Create(db, profileCatalog: catalog);
+        await app.InitializeAsync();
+        await using HeadlessMainWindow harness = await HeadlessMainWindow.ShowAsync(app);
+        harness.Window.AttachIconGeometryCache(cache);
+        await harness.PumpAsync();
+
+        await harness.ExpandAsync(app.FindNode(ReservedContainers.MainId)!);
+        InventoryNodeViewModel boxNode = app.FindNode(boxId)!;
+        await harness.ExpandAsync(boxNode);
+
+        InventoryNodeViewModel prismGroup = boxNode.Children.Single(child => child.IsVirtualGroup && child.Name == "Crown Prism");
+        InventoryNodeViewModel lensGroup = boxNode.Children.Single(child => child.IsVirtualGroup && child.Name == "Convex Lens");
+        InventoryNodeViewModel singlePrism = boxNode.Children.Single(child => !child.IsVirtualGroup && child.Id == singlePrismId);
+
+        // Container and single item keep their first single PathIcon visible and hide the virtual-group panel.
+        foreach (InventoryNodeViewModel nonGroup in new[] { boxNode, singlePrism })
+        {
+            Border rowBorder = harness.FindNodeBorder(nonGroup);
+            PathIcon firstIcon = rowBorder.GetVisualDescendants().OfType<PathIcon>().First();
+            PathIcon customPluralIcon = rowBorder.GetVisualDescendants().OfType<PathIcon>().Single(c => c.Name == "CustomPluralNodeIcon");
+            Panel stackedPanel = rowBorder.GetVisualDescendants().OfType<Panel>().Single(c => c.Name == "StackedPluralNodeIcon");
+
+            Assert.True(firstIcon.IsEffectivelyVisible);
+            Assert.NotNull(firstIcon.Data);
+            Assert.False(customPluralIcon.IsEffectivelyVisible);
+            Assert.False(stackedPanel.IsEffectivelyVisible);
+        }
+
+        // Virtual group WITH pluralPath shows CustomPluralNodeIcon with plural geometry and hides StackedPluralNodeIcon.
+        Border prismBorder = harness.FindNodeBorder(prismGroup);
+        PathIcon prismFirstSingle = prismBorder.GetVisualDescendants().OfType<PathIcon>().First();
+        PathIcon prismCustom = prismBorder.GetVisualDescendants().OfType<PathIcon>().Single(c => c.Name == "CustomPluralNodeIcon");
+        Panel prismStacked = prismBorder.GetVisualDescendants().OfType<Panel>().Single(c => c.Name == "StackedPluralNodeIcon");
+        Assert.False(prismFirstSingle.IsEffectivelyVisible);
+        Assert.True(prismCustom.IsEffectivelyVisible);
+        Assert.False(prismStacked.IsEffectivelyVisible);
+        Assert.Same(cache.ResolveCustomPlural("optics-lab/dual-prism"), prismCustom.Data);
+
+        // Virtual group WITHOUT pluralPath shows StackedPluralNodeIcon (two layers) and hides CustomPluralNodeIcon.
+        Border lensBorder = harness.FindNodeBorder(lensGroup);
+        PathIcon lensFirstSingle = lensBorder.GetVisualDescendants().OfType<PathIcon>().First();
+        PathIcon lensCustom = lensBorder.GetVisualDescendants().OfType<PathIcon>().Single(c => c.Name == "CustomPluralNodeIcon");
+        Panel lensStacked = lensBorder.GetVisualDescendants().OfType<Panel>().Single(c => c.Name == "StackedPluralNodeIcon");
+        Assert.False(lensFirstSingle.IsEffectivelyVisible);
+        Assert.False(lensCustom.IsEffectivelyVisible);
+        Assert.True(lensStacked.IsEffectivelyVisible);
+
+        List<PathIcon> stackedLayers = lensStacked.GetVisualDescendants().OfType<PathIcon>().ToList();
+        Assert.Equal(2, stackedLayers.Count);
+        Geometry singleLensGeometry = Assert.IsType<StreamGeometry>(cache.Resolve("optics-lab/single-lens"));
+        Assert.All(stackedLayers, layer => Assert.Same(singleLensGeometry, layer.Data));
+    }
+
+    [AvaloniaFact]
+    public async Task TypeEditorWindow_ViaDialogService_WiresPluralConverterAndRendersSingleAndGroupedPreviews()
+    {
+        IReadOnlyList<InventoryProfileDefinition> embedded = InventoryProfileLoader.LoadEmbeddedProfiles();
+        ProfileIconDefinition pluralIcon = ProfileIconLoader.LoadFromJson(
+            "dual-prism",
+            """
+            {
+              "label": "Dual Prism",
+              "viewBox": 24,
+              "path": "M12 3L3 20h18L12 3z",
+              "pluralPath": "M9 3L2 16h14L9 3z M15 7L8 20h14L15 7z"
+            }
+            """,
+            "optics-lab",
+            isBuiltIn: false);
+        ProfileIconDefinition singleOnlyIcon = ProfileIconLoader.LoadFromJson(
+            "single-lens",
+            """
+            {
+              "label": "Single Lens",
+              "viewBox": 24,
+              "path": "M4 12h16"
+            }
+            """,
+            "optics-lab",
+            isBuiltIn: false);
+
+        InventoryProfileDefinition opticsProfile = new(
+            "optics-lab",
+            "Optics Lab",
+            "Optical tools.",
+            DisplayOrder: 40,
+            IsBuiltIn: false,
+            ItemTypes: [],
+            ContainerTypes: [])
+        {
+            Icons = [pluralIcon, singleOnlyIcon],
+        };
+        InventoryProfileCatalog catalog = InventoryProfileCatalog.FromDefinitions(
+            [.. embedded, opticsProfile],
+            throwOnConflict: true);
+        ProfileIconGeometryCache cache = new(catalog);
+
+        await using TestDatabase db = await TestDatabase.CreateWithProfileAsync("optics-lab", profileCatalog: catalog);
+        await using TestApp app = TestApp.Create(db, profileCatalog: catalog);
+        await app.InitializeAsync();
+        await using HeadlessMainWindow harness = await HeadlessMainWindow.ShowAsync(app);
+
+        WindowOwner owner = new() { Window = harness.Window };
+        DialogService dialogService = new(owner, catalog, cache);
+
+        TypeEditorViewModel editor = new(
+            db.Types,
+            new FakeConfirmationService(),
+            new FakeDatabaseChangeMonitor(),
+            catalog.Profiles,
+            "optics-lab",
+            catalog);
+        await editor.InitializeAsync();
+        editor.NewItemTypeCommand.Execute(null);
+        editor.SelectedIcon = IconCatalog.For("optics-lab/dual-prism", editor.IconChoices);
+
+        Exception? callbackException = null;
+
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                try
+                {
+                    TypeEditorWindow dialogWindow = harness.Window.OwnedWindows.OfType<TypeEditorWindow>().Single();
+                    dialogWindow.UpdateLayout();
+                    Dispatcher.UIThread.RunJobs();
+
+                    Assert.True(dialogWindow.Resources.TryGetValue("PluralIconKeyConverter", out object? pluralResource));
+                    PluralIconKeyConverter wiredConverter = Assert.IsType<PluralIconKeyConverter>(pluralResource);
+                    Assert.Same(cache, wiredConverter.GeometryCache);
+
+                    Control previewRow = dialogWindow.GetVisualDescendants()
+                        .OfType<Control>()
+                        .Single(control => AutomationProperties.GetName(control) == "Item icon preview");
+                    PathIcon singlePreview = dialogWindow.GetVisualDescendants()
+                        .OfType<PathIcon>()
+                        .Single(control => AutomationProperties.GetName(control) == "Single item icon preview");
+                    Panel groupedPreview = dialogWindow.GetVisualDescendants()
+                        .OfType<Panel>()
+                        .Single(control => AutomationProperties.GetName(control) == "Grouped item icon preview");
+
+                    PathIcon customPluralPreview = groupedPreview.GetVisualDescendants()
+                        .OfType<PathIcon>()
+                        .Single(control => control.Name == "CustomPluralPreviewIcon");
+                    Panel stackedPluralPreview = groupedPreview.GetVisualDescendants()
+                        .OfType<Panel>()
+                        .Single(control => control.Name == "StackedPluralPreviewIcon");
+
+                    Assert.True(previewRow.IsEffectivelyVisible);
+                    Assert.True(singlePreview.IsEffectivelyVisible);
+                    Assert.True(groupedPreview.IsEffectivelyVisible);
+                    Assert.Same(cache.Resolve("optics-lab/dual-prism"), singlePreview.Data);
+                    Assert.True(customPluralPreview.IsEffectivelyVisible);
+                    Assert.False(stackedPluralPreview.IsEffectivelyVisible);
+                    Assert.Same(cache.ResolveCustomPlural("optics-lab/dual-prism"), customPluralPreview.Data);
+
+                    // Switch to icon without pluralPath -> falls back to stacked 2-layer preview.
+                    editor.SelectedIcon = IconCatalog.For("optics-lab/single-lens", editor.IconChoices);
+                    Dispatcher.UIThread.RunJobs();
+                    dialogWindow.UpdateLayout();
+
+                    Assert.Same(cache.Resolve("optics-lab/single-lens"), singlePreview.Data);
+                    Assert.False(customPluralPreview.IsEffectivelyVisible);
+                    Assert.True(stackedPluralPreview.IsEffectivelyVisible);
+                    List<PathIcon> previewLayers = stackedPluralPreview.GetVisualDescendants().OfType<PathIcon>().ToList();
+                    Assert.Equal(2, previewLayers.Count);
+                    Assert.All(previewLayers, layer => Assert.Same(cache.Resolve("optics-lab/single-lens"), layer.Data));
+
+                    // Switch to container type -> preview hides.
+                    editor.NewContainerTypeCommand.Execute(null);
+                    Dispatcher.UIThread.RunJobs();
+                    dialogWindow.UpdateLayout();
+                    Assert.False(previewRow.IsEffectivelyVisible);
+                }
+                catch (Exception ex)
+                {
+                    callbackException = ex;
+                }
+                finally
+                {
+                    editor.CloseCommand.Execute(null);
+                }
+            },
+            DispatcherPriority.Background);
+
+        await dialogService.ShowTypeEditorAsync(editor);
+
+        if (callbackException is not null)
+        {
+            ExceptionDispatchInfo.Capture(callbackException).Throw();
+        }
     }
 
     private static InventoryProfileCatalog CreateOpticsLabCatalog()

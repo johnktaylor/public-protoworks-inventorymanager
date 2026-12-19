@@ -39,8 +39,9 @@
     </Style>
     <!--
       The drag handle is a 6 px strip over the header's right edge, so the rest
-      of the header still sorts. The divider is a translucent grey that reads on
-      both themes, matching the table's other separators.
+      of the header still sorts. Double-clicking it auto-fits the column. The
+      divider is a translucent grey that reads on both themes, matching the
+      table's other separators.
     -->
     <Style Selector="primitives|Thumb.column-resizer">
       <Setter Property="Width" Value="6" />
@@ -181,7 +182,7 @@
           VerticalScrollBarVisibility="Disabled">
         <DockPanel HorizontalAlignment="Left">
           <Border DockPanel.Dock="Top" Classes="report-header">
-            <ItemsControl ItemsSource="{Binding Columns}" HorizontalAlignment="Left">
+            <ItemsControl x:Name="ReportHeaderColumns" ItemsSource="{Binding Columns}" HorizontalAlignment="Left">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <StackPanel Orientation="Horizontal" />

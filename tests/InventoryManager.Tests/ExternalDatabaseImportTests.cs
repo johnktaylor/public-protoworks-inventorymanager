@@ -806,7 +806,9 @@ public sealed class ExternalDatabaseImportTests : DatabaseTest
     {
         await using TestDatabase source = await CreateSourceAsync();
         await source.ExecuteSqlAsync(
-            "UPDATE __EFMigrationsHistory SET MigrationId = '20261029211817_LegacyPreRelease';");
+            "DELETE FROM __EFMigrationsHistory; " +
+            "INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) " +
+            "VALUES ('20261029211817_LegacyPreRelease', '10.0.0');");
         string sourceBefore = await DatabaseSnapshot.CaptureAsync(source);
         string targetBefore = await DatabaseSnapshot.CaptureAsync(Db);
 
@@ -830,6 +832,65 @@ public sealed class ExternalDatabaseImportTests : DatabaseTest
         NodeDetails imported = await FindImportedItemAsync("Minimum beans");
         Assert.Equal(7, imported.MinimumQuantity);
         Assert.Equal(2, imported.Quantity);
+    }
+
+    [Fact]
+    public async Task ImportDatabase_WithOversizedVirtualGroupingModeText_IsRejectedByTextBudget()
+    {
+        await using TestDatabase source = await CreateSourceAsync();
+        await source.ExecuteSqlAsync(
+            "PRAGMA ignore_check_constraints = ON; " +
+            "UPDATE Containers SET VirtualGroupingMode = printf('%.*c', 64, 'x') " +
+            "WHERE Id = (SELECT Id FROM Containers LIMIT 1);");
+
+        ImportException exception = await Assert.ThrowsAsync<ImportException>(
+            () => Db.Importer.ImportDatabaseAsync(source.DatabasePath));
+
+        Assert.Contains("longer than 32 characters", exception.Message);
+    }
+
+    [Fact]
+    public async Task ImportDatabase_WithOversizedItemSortFieldOrDirectionText_IsRejectedByTextBudget()
+    {
+        await using TestDatabase sourceField = await CreateSourceAsync();
+        await sourceField.ExecuteSqlAsync(
+            "PRAGMA ignore_check_constraints = ON; " +
+            "UPDATE Containers SET ItemSortField = printf('%.*c', 64, 'x') " +
+            "WHERE Id = (SELECT Id FROM Containers LIMIT 1);");
+
+        ImportException fieldException = await Assert.ThrowsAsync<ImportException>(
+            () => Db.Importer.ImportDatabaseAsync(sourceField.DatabasePath));
+        Assert.Contains("longer than 32 characters", fieldException.Message);
+
+        await using TestDatabase sourceDirection = await CreateSourceAsync();
+        await sourceDirection.ExecuteSqlAsync(
+            "PRAGMA ignore_check_constraints = ON; " +
+            "UPDATE Containers SET ItemSortDirection = printf('%.*c', 64, 'x') " +
+            "WHERE Id = (SELECT Id FROM Containers LIMIT 1);");
+
+        ImportException directionException = await Assert.ThrowsAsync<ImportException>(
+            () => Db.Importer.ImportDatabaseAsync(sourceDirection.DatabasePath));
+        Assert.Contains("longer than 32 characters", directionException.Message);
+    }
+
+    [Fact]
+    public async Task ImportDatabase_WithQuotedAndCommentedVirtualOrGeneratedKeywords_Succeeds()
+    {
+        await using TestDatabase source = await CreateSourceAsync();
+        await source.ExecuteSqlAsync("DROP TABLE ItemNotes;");
+        await source.ExecuteSqlAsync(
+            "CREATE TABLE ItemNotes (" +
+            "ItemId TEXT NOT NULL PRIMARY KEY, " +
+            "Text TEXT NOT NULL CHECK (Text <> 'GENERATED VIRTUAL'), " +
+            "/* VIRTUAL GENERATED */ " +
+            "\"VIRTUAL_GENERATED_TAG\" TEXT NULL, " +
+            "CreatedAt TEXT NOT NULL, " +
+            "UpdatedAt TEXT NOT NULL);");
+
+        await Db.Importer.ImportDatabaseAsync(source.DatabasePath);
+
+        NodeDetails imported = await FindImportedItemAsync("Source beans");
+        Assert.Equal("Source beans", imported.Name);
     }
 
     private static async Task<TestDatabase> CreateSourceAsync()

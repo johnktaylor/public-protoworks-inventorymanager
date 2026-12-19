@@ -72,7 +72,7 @@ public static class ParentOptionFactory
 
     private static string BuildLabel(
         ContainerChoice choice,
-        IReadOnlyDictionary<Guid, ContainerChoice> byId)
+        Dictionary<Guid, ContainerChoice> byId)
     {
         List<string> names = [choice.Name];
         HashSet<Guid> seen = [choice.Id];

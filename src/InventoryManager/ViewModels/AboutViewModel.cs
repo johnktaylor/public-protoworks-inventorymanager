@@ -26,6 +26,7 @@ public sealed partial class AboutViewModel : ObservableObject
 
     public string AppVersion => _applicationInfo.Version;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as a DataContext instance property in Avalonia compiled XAML.")]
     public string Description =>
         "A local inventory manager for workshops, trade storerooms, creative gear, "
         + "and emergency supplies. Keep track of what you have, where it is stored, "

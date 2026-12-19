@@ -118,8 +118,8 @@ public sealed class StandaloneWebServerTests : DatabaseTest
         Assert.IsNotType<List<IPAddress>>(options.KnownProxies);
         Assert.IsNotType<List<IPNetwork>>(options.KnownNetworks);
 
-        IList<IPAddress> proxiesList = Assert.IsAssignableFrom<IList<IPAddress>>(options.KnownProxies);
-        IList<IPNetwork> networksList = Assert.IsAssignableFrom<IList<IPNetwork>>(options.KnownNetworks);
+        IList<IPAddress> proxiesList = Assert.IsType<IList<IPAddress>>(options.KnownProxies, exactMatch: false);
+        IList<IPNetwork> networksList = Assert.IsType<IList<IPNetwork>>(options.KnownNetworks, exactMatch: false);
         Assert.Throws<NotSupportedException>(() => proxiesList.Add(IPAddress.Parse("10.0.0.1")));
         Assert.Throws<NotSupportedException>(() => networksList.Clear());
     }

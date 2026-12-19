@@ -25,19 +25,6 @@ public sealed class IconKeyConverter : IValueConverter
         _cache = new ProfileIconGeometryCache(profileCatalog);
     }
 
-    public IInventoryProfileCatalog? ProfileCatalog
-    {
-        get => _cache.ProfileCatalog;
-        set
-        {
-            IInventoryProfileCatalog resolved = value ?? InventoryProfileCatalog.BuiltIn;
-            if (!ReferenceEquals(_cache.ProfileCatalog, resolved))
-            {
-                _cache = new ProfileIconGeometryCache(resolved);
-            }
-        }
-    }
-
     public ProfileIconGeometryCache GeometryCache
     {
         get => _cache;

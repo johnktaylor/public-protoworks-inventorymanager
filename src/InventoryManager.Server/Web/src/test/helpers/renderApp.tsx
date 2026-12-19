@@ -24,8 +24,20 @@ export async function renderSignedIn(options: WorkspaceOptions = {}): Promise<Us
   installWorkspace(options);
   const user = userEvent.setup();
   renderApp();
-  await screen.findByRole("button", { name: "Log out" });
+  await screen.findByRole("button", { name: /^Controls/i });
   return user;
+}
+
+/** Expands the collapsible header Controls panel if it is currently collapsed. */
+export async function openHeaderControls(user: UserEvent): Promise<HTMLElement> {
+  const toggle = await screen.findByRole("button", { name: /^Controls/i });
+  if (toggle.getAttribute("aria-expanded") !== "true") {
+    await user.click(toggle);
+    await waitFor(() => {
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+    });
+  }
+  return toggle;
 }
 
 /** Waits for a button to exist and to be enabled, not merely rendered. */
@@ -38,7 +50,10 @@ export async function waitForEnabled(name: string | RegExp): Promise<HTMLElement
 }
 
 /** Waits until the header container picker has its options loaded. */
-export async function waitForContainerPicker(): Promise<HTMLSelectElement> {
+export async function waitForContainerPicker(user?: UserEvent): Promise<HTMLSelectElement> {
+  if (user !== undefined) {
+    await openHeaderControls(user);
+  }
   const picker = screen.getByRole("combobox", { name: "Container" });
   await waitFor(() => {
     expect(picker).toBeEnabled();

@@ -533,7 +533,7 @@ public sealed class ReportsViewModelTests
         ReportColumnViewModel item = Column(viewModel, "Item");
         Assert.True(item.IsSorted);
         Assert.False(item.SortDescending);
-        Assert.Equal("Item ▲", item.SortDisplayText);
+        Assert.Equal("▲", item.SortIndicator);
         Assert.Equal("Sorted by Item ascending. Click to reverse.", item.SortTooltip);
         Assert.Equal("Sort by Item, currently ascending", item.SortAutomationName);
 
@@ -555,7 +555,7 @@ public sealed class ReportsViewModelTests
         ReportColumnViewModel item = Column(viewModel, "Item");
         Assert.True(item.IsSorted);
         Assert.True(item.SortDescending);
-        Assert.Equal("Item ▼", item.SortDisplayText);
+        Assert.Equal("▼", item.SortIndicator);
         Assert.Equal("Sorted by Item descending. Click to reverse.", item.SortTooltip);
         Assert.Equal("Sort by Item, currently descending", item.SortAutomationName);
     }
@@ -572,13 +572,13 @@ public sealed class ReportsViewModelTests
 
         ReportColumnViewModel item = Column(viewModel, "Item");
         Assert.False(item.IsSorted);
-        Assert.Equal("Item", item.SortDisplayText);
+        Assert.Equal(string.Empty, item.SortIndicator);
         Assert.Equal("Sort by Item", item.SortTooltip);
 
         ReportColumnViewModel type = Column(viewModel, "Type");
         Assert.True(type.IsSorted);
         Assert.False(type.SortDescending);
-        Assert.Equal("Type ▲", type.SortDisplayText);
+        Assert.Equal("▲", type.SortIndicator);
     }
 
     [Fact]
@@ -666,26 +666,299 @@ public sealed class ReportsViewModelTests
     }
 
     [Fact]
-    public async Task SortByColumn_AStatusColumn_IsDisabledAndLeavesTheRowsAlone()
+    public void ReportColumn_EffectiveSortKind_ResolvesDefaultsAndExplicitOverrides()
+    {
+        Assert.Equal(ReportColumnSortKind.Text, new ReportColumn("Item", 1.0).EffectiveSortKind);
+        Assert.Equal(ReportColumnSortKind.Numeric, new ReportColumn("Quantity", 1.0, IsNumeric: true).EffectiveSortKind);
+        Assert.Equal(
+            ReportColumnSortKind.Status,
+            new ReportColumn("Status", 1.0, SortKind: ReportColumnSortKind.Status).EffectiveSortKind);
+        Assert.Equal(
+            ReportColumnSortKind.DateTimeOffset,
+            new ReportColumn("Consumed at", 1.0, IsNumeric: true, SortKind: ReportColumnSortKind.DateTimeOffset).EffectiveSortKind);
+    }
+
+    [Fact]
+    public async Task SortByColumn_AColumnWithCanSortFalse_IsDisabledAndLeavesTheRowsAlone()
+    {
+        IReadOnlyList<ReportColumn> columns =
+        [
+            new ReportColumn("Item", 2.0),
+            new ReportColumn("Derived", 1.4, CanSort: false),
+        ];
+
+        ReportsViewModel viewModel = await CreateLoadedAsync(
+            ReportData.Create(
+                ReportKind.ItemsByContainer,
+                [
+                    new ReportRow(["Beans", "Second"]),
+                    new ReportRow(["Rice", "First"]),
+                ],
+                columns: columns));
+
+        ReportColumnViewModel derived = Column(viewModel, "Derived");
+        Assert.False(derived.CanSort);
+        Assert.Equal("This column cannot be sorted", derived.SortTooltip);
+        Assert.Equal("Derived, cannot be sorted", derived.SortAutomationName);
+
+        viewModel.SortByColumnCommand.Execute(derived);
+
+        Assert.Equal(["Beans", "Rice"], ItemOrder(viewModel));
+        Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
+        Assert.Equal(string.Empty, derived.SortIndicator);
+    }
+
+    [Fact]
+    public async Task SortByColumn_MaintenanceStatus_SortsByRelativeDayOffsetInBothDirections()
     {
         ReportsViewModel viewModel = await CreateLoadedAsync(
             ReportData.Create(
                 ReportKind.MaintenanceDue,
                 [
-                    ReportData.MaintenanceRow("Beans", "Canned Food", "Home / Pantry", "2026-10-27", "Overdue by 2 days"),
-                    ReportData.MaintenanceRow("Rice", "Dry Goods", "Home / Pantry", "2026-10-30", "Due in 1 day"),
+                    ReportData.MaintenanceRow("BlankFirst", "Lighting", "Shed", "2026-10-29", string.Empty),
+                    ReportData.MaintenanceRow("Due10", "Lighting", "Shed", "2026-11-08", "Due in 10 days"),
+                    ReportData.MaintenanceRow("UnparsedZ", "Lighting", "Shed", "2026-10-29", "Zebra status"),
+                    ReportData.MaintenanceRow("Due2First", "Lighting", "Shed", "2026-10-31", "Due in 2 days"),
+                    ReportData.MaintenanceRow("Overdue2", "Lighting", "Shed", "2026-10-27", "Overdue by 2 days"),
+                    ReportData.MaintenanceRow("Today", "Lighting", "Shed", "2026-10-29", "Due today"),
+                    ReportData.MaintenanceRow("WhitespaceLast", "Lighting", "Shed", "2026-10-29", "   "),
+                    ReportData.MaintenanceRow("Overdue10", "Lighting", "Shed", "2026-10-19", "Overdue by 10 days"),
+                    ReportData.MaintenanceRow("Due1", "Lighting", "Shed", "2026-10-30", "Due in 1 day"),
+                    ReportData.MaintenanceRow("UnparsedA", "Lighting", "Shed", "2026-10-29", "Alpha status"),
+                    ReportData.MaintenanceRow("Overdue1", "Lighting", "Shed", "2026-10-28", "Overdue by 1 day"),
+                    ReportData.MaintenanceRow("Due2Second", "Lighting", "Shed", "2026-10-31", "Due in 2 days"),
                 ]));
 
         ReportColumnViewModel status = Column(viewModel, "Status");
-        Assert.False(status.CanSort);
-        Assert.Equal("This column cannot be sorted", status.SortTooltip);
-        Assert.Equal("Status, cannot be sorted", status.SortAutomationName);
+        Assert.True(status.CanSort);
 
         viewModel.SortByColumnCommand.Execute(status);
 
-        Assert.Equal(["Beans", "Rice"], ItemOrder(viewModel));
-        Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
-        Assert.Equal("Status", status.SortDisplayText);
+        Assert.Equal(
+            [
+                "Overdue10",
+                "Overdue2",
+                "Overdue1",
+                "Today",
+                "Due1",
+                "Due2First",
+                "Due2Second",
+                "Due10",
+                "UnparsedA",
+                "UnparsedZ",
+                "BlankFirst",
+                "WhitespaceLast",
+            ],
+            ItemOrder(viewModel));
+
+        viewModel.SortByColumnCommand.Execute(status);
+
+        Assert.Equal(
+            [
+                "Due10",
+                "Due2First",
+                "Due2Second",
+                "Due1",
+                "Today",
+                "Overdue1",
+                "Overdue2",
+                "Overdue10",
+                "UnparsedZ",
+                "UnparsedA",
+                "BlankFirst",
+                "WhitespaceLast",
+            ],
+            ItemOrder(viewModel));
+    }
+
+    [Fact]
+    public async Task SortByColumn_ExpiryStatus_SortsByRelativeDayOffsetInBothDirections()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(
+            ReportData.Create(
+                ReportKind.ExpiringSoon,
+                [
+                    ReportData.ExpiryRow("BlankFirst", "Canned Food", "1", "Pantry", "2026-10-29", string.Empty),
+                    ReportData.ExpiryRow("Expires10", "Canned Food", "1", "Pantry", "2026-11-08", "Expires in 10 days"),
+                    ReportData.ExpiryRow("UnparsedZ", "Canned Food", "1", "Pantry", "2026-10-29", "Unknown"),
+                    ReportData.ExpiryRow("Expired2First", "Canned Food", "1", "Pantry", "2026-10-27", "Expired 2 days ago"),
+                    ReportData.ExpiryRow("Expires2", "Canned Food", "1", "Pantry", "2026-10-31", "Expires in 2 days"),
+                    ReportData.ExpiryRow("Today", "Canned Food", "1", "Pantry", "2026-10-29", "Expires today"),
+                    ReportData.ExpiryRow("WhitespaceLast", "Canned Food", "1", "Pantry", "2026-10-29", "  "),
+                    ReportData.ExpiryRow("Expired10", "Canned Food", "1", "Pantry", "2026-10-19", "Expired 10 days ago"),
+                    ReportData.ExpiryRow("Expires1", "Canned Food", "1", "Pantry", "2026-10-30", "Expires in 1 day"),
+                    ReportData.ExpiryRow("UnparsedA", "Canned Food", "1", "Pantry", "2026-10-29", "Hold"),
+                    ReportData.ExpiryRow("Expired1", "Canned Food", "1", "Pantry", "2026-10-28", "Expired 1 day ago"),
+                    ReportData.ExpiryRow("Expired2Second", "Canned Food", "1", "Pantry", "2026-10-27", "Expired 2 days ago"),
+                ]));
+
+        ReportColumnViewModel status = Column(viewModel, "Status");
+        Assert.True(status.CanSort);
+
+        viewModel.SortByColumnCommand.Execute(status);
+
+        Assert.Equal(
+            [
+                "Expired10",
+                "Expired2First",
+                "Expired2Second",
+                "Expired1",
+                "Today",
+                "Expires1",
+                "Expires2",
+                "Expires10",
+                "UnparsedA",
+                "UnparsedZ",
+                "BlankFirst",
+                "WhitespaceLast",
+            ],
+            ItemOrder(viewModel));
+
+        viewModel.SortByColumnCommand.Execute(status);
+
+        Assert.Equal(
+            [
+                "Expires10",
+                "Expires2",
+                "Expires1",
+                "Today",
+                "Expired1",
+                "Expired2First",
+                "Expired2Second",
+                "Expired10",
+                "UnparsedZ",
+                "UnparsedA",
+                "BlankFirst",
+                "WhitespaceLast",
+            ],
+            ItemOrder(viewModel));
+    }
+
+    [Fact]
+    public async Task SortByColumn_ConsumedAt_SortsByUtcInstantAcrossOffsetsWithTiesUnparsedAndBlanks()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(
+            ReportData.Create(
+                ReportKind.ConsumptionLog,
+                [
+                    ReportData.ConsumptionRow(string.Empty, "BlankFirst", "Canned Food", "1", "Pantry"),
+                    ReportData.ConsumptionRow("2026-10-29 06:00 -05:00", "LatestUtc", "Canned Food", "1", "Pantry"),
+                    ReportData.ConsumptionRow("Pending", "UnparsedZ", "Canned Food", "1", "Pantry"),
+                    ReportData.ConsumptionRow("2026-10-29 12:00 +02:00", "TieOffsetPlus", "Canned Food", "1", "Pantry"),
+                    ReportData.ConsumptionRow("2026-10-29 09:30 +00:00", "EarliestUtc", "Canned Food", "1", "Pantry"),
+                    ReportData.ConsumptionRow("   ", "WhitespaceLast", "Canned Food", "1", "Pantry"),
+                    ReportData.ConsumptionRow("Corrupt", "UnparsedA", "Canned Food", "1", "Pantry"),
+                    ReportData.ConsumptionRow("2026-10-29 05:00 -05:00", "TieOffsetMinus", "Canned Food", "1", "Pantry"),
+                ]));
+
+        ReportColumnViewModel consumedAt = Column(viewModel, "Consumed at");
+        Assert.True(consumedAt.CanSort);
+
+        viewModel.SortByColumnCommand.Execute(consumedAt);
+
+        Assert.Equal(
+            [
+                "EarliestUtc",
+                "TieOffsetPlus",
+                "TieOffsetMinus",
+                "LatestUtc",
+                "UnparsedA",
+                "UnparsedZ",
+                "BlankFirst",
+                "WhitespaceLast",
+            ],
+            viewModel.Rows.Select(row => row.Cells[1].Text));
+
+        viewModel.SortByColumnCommand.Execute(consumedAt);
+
+        Assert.Equal(
+            [
+                "LatestUtc",
+                "TieOffsetPlus",
+                "TieOffsetMinus",
+                "EarliestUtc",
+                "UnparsedZ",
+                "UnparsedA",
+                "BlankFirst",
+                "WhitespaceLast",
+            ],
+            viewModel.Rows.Select(row => row.Cells[1].Text));
+    }
+
+    [Fact]
+    public async Task SortByColumn_MaintenanceStatus_BoundaryOverflowZeroNegativeAndWhitespace()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(
+            ReportData.Create(
+                ReportKind.MaintenanceDue,
+                [
+                    ReportData.MaintenanceRow("ZeroDays", "Lighting", "Shed", "2026-10-29", "Due in 0 days"),
+                    ReportData.MaintenanceRow("TrimmedDue2", "Lighting", "Shed", "2026-10-31", "  Due in 2 days  "),
+                    ReportData.MaintenanceRow("IntMaxOverdue", "Lighting", "Shed", "2026-10-01", "Overdue by 2147483647 days"),
+                    ReportData.MaintenanceRow("NegativeDays", "Lighting", "Shed", "2026-10-29", "Overdue by -2 days"),
+                    ReportData.MaintenanceRow("OverflowOverdue", "Lighting", "Shed", "2026-10-01", "Overdue by 2147483648 days"),
+                    ReportData.MaintenanceRow("TrimmedToday", "Lighting", "Shed", "2026-10-29", "  Due today  "),
+                    ReportData.MaintenanceRow("TrimmedOverdue1", "Lighting", "Shed", "2026-10-28", "  Overdue by 1 day  "),
+                    ReportData.MaintenanceRow("Blank", "Lighting", "Shed", "2026-10-29", string.Empty),
+                ]));
+
+        ReportColumnViewModel status = Column(viewModel, "Status");
+        viewModel.SortByColumnCommand.Execute(status);
+
+        // OrdinalIgnoreCase ascending for unparsed rank 1:
+        // "Due in 0 days" < "Overdue by -2 days" < "Overdue by 2147483648 days".
+        Assert.Equal(
+            [
+                "IntMaxOverdue",
+                "TrimmedOverdue1",
+                "TrimmedToday",
+                "TrimmedDue2",
+                "ZeroDays",
+                "NegativeDays",
+                "OverflowOverdue",
+                "Blank",
+            ],
+            ItemOrder(viewModel));
+
+        viewModel.SortByColumnCommand.Execute(status);
+
+        Assert.Equal(
+            [
+                "TrimmedDue2",
+                "TrimmedToday",
+                "TrimmedOverdue1",
+                "IntMaxOverdue",
+                "OverflowOverdue",
+                "NegativeDays",
+                "ZeroDays",
+                "Blank",
+            ],
+            ItemOrder(viewModel));
+    }
+
+    [Fact]
+    public async Task SortByColumn_ConsumedAt_DstFallbackSameWallClockTime_OrdersByUtcInstant()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(
+            ReportData.Create(
+                ReportKind.ConsumptionLog,
+                [
+                    ReportData.ConsumptionRow("2026-10-25 01:30 +00:00", "StandardTime", "Canned Food", "1", "Pantry"),
+                    ReportData.ConsumptionRow("2026-10-25 01:30 +01:00", "SummerTime", "Canned Food", "1", "Pantry"),
+                ]));
+
+        ReportColumnViewModel consumedAt = Column(viewModel, "Consumed at");
+        viewModel.SortByColumnCommand.Execute(consumedAt);
+
+        Assert.Equal(
+            ["SummerTime", "StandardTime"],
+            viewModel.Rows.Select(row => row.Cells[1].Text));
+
+        viewModel.SortByColumnCommand.Execute(consumedAt);
+
+        Assert.Equal(
+            ["StandardTime", "SummerTime"],
+            viewModel.Rows.Select(row => row.Cells[1].Text));
     }
 
     [Fact]
@@ -744,7 +1017,7 @@ public sealed class ReportsViewModelTests
         ReportColumnViewModel item = Column(viewModel, "Item");
         Assert.True(item.IsSorted);
         Assert.False(item.SortDescending);
-        Assert.Equal("Item ▲", item.SortDisplayText);
+        Assert.Equal("▲", item.SortIndicator);
         Assert.False(Column(viewModel, "Type").IsSorted);
 
         exporter.Gate.TrySetResult(true);
@@ -775,7 +1048,7 @@ public sealed class ReportsViewModelTests
         ReportColumnViewModel quantity = Column(viewModel, "Quantity");
         Assert.True(quantity.IsSorted);
         Assert.False(quantity.SortDescending);
-        Assert.Equal("Quantity ▲", quantity.SortDisplayText);
+        Assert.Equal("▲", quantity.SortIndicator);
         Assert.True(viewModel.IsEmpty);
 
         // Reversing an empty report is just as safe.
@@ -783,7 +1056,7 @@ public sealed class ReportsViewModelTests
 
         Assert.Empty(viewModel.Rows);
         Assert.True(quantity.SortDescending);
-        Assert.Equal("Quantity ▼", quantity.SortDisplayText);
+        Assert.Equal("▼", quantity.SortIndicator);
         Assert.True(viewModel.IsEmpty);
     }
 
@@ -898,7 +1171,7 @@ public sealed class ReportsViewModelTests
         ReportColumnViewModel item = Column(viewModel, "Item");
         Assert.True(item.IsSorted);
         Assert.True(item.SortDescending);
-        Assert.Equal("Item ▼", item.SortDisplayText);
+        Assert.Equal("▼", item.SortIndicator);
     }
 
     [Fact]
@@ -921,7 +1194,7 @@ public sealed class ReportsViewModelTests
         Assert.All(viewModel.Columns, column => Assert.False(column.IsSorted));
         Assert.All(
             viewModel.Columns,
-            column => Assert.Equal(column.Text, column.SortDisplayText));
+            column => Assert.Equal(string.Empty, column.SortIndicator));
         Assert.Equal(["Cherry", "apple", "Banana"], ItemOrder(viewModel));
     }
 
@@ -1112,6 +1385,200 @@ public sealed class ReportsViewModelTests
         FakeReportPdfExporter.ExportCall call = Assert.Single(exporter.Exports);
         Assert.Same(report, call.Report);
         Assert.Equal(weights, call.Report.Columns.Select(column => column.Width));
+    }
+
+    [Fact]
+    public async Task GetColumnCellTexts_ValidColumn_ReturnsAllNaturalRowsInNaturalOrder()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(
+            ReportData.Create(
+                rows:
+                [
+                    ReportData.ItemRow("Cherry", "Snacks", "10", "Home / Shed"),
+                    ReportData.ItemRow("apple", "Dry Goods", "2", "Home / Pantry"),
+                    new ReportRow(["ShortRow"]),
+                ]));
+
+        // Sorting changes Rows, but GetColumnCellTexts always reads _naturalRows.
+        viewModel.SortByColumnCommand.Execute(Column(viewModel, "Item"));
+
+        Assert.Equal(
+            ["Cherry", "apple", "ShortRow"],
+            viewModel.GetColumnCellTexts(Column(viewModel, "Item")));
+        Assert.Equal(
+            ["Home / Shed", "Home / Pantry", string.Empty],
+            viewModel.GetColumnCellTexts(Column(viewModel, "Container")));
+    }
+
+    [Fact]
+    public async Task GetColumnCellTexts_NullForeignOrOutOfRangeColumn_ReturnsEmpty()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(ItemsRows());
+
+        ReportColumnViewModel foreignValidIndex = new(
+            0,
+            "Item",
+            100,
+            ReportCellAlignment.Left,
+            viewModel.SortByColumnCommand,
+            canSort: true);
+        ReportColumnViewModel negativeIndex = new(
+            -1,
+            "Item",
+            100,
+            ReportCellAlignment.Left,
+            viewModel.SortByColumnCommand,
+            canSort: true);
+        ReportColumnViewModel outOfRangeIndex = new(
+            99,
+            "Ghost",
+            100,
+            ReportCellAlignment.Left,
+            viewModel.SortByColumnCommand,
+            canSort: true);
+
+        Assert.Empty(viewModel.GetColumnCellTexts(null));
+        Assert.Empty(viewModel.GetColumnCellTexts(foreignValidIndex));
+        Assert.Empty(viewModel.GetColumnCellTexts(negativeIndex));
+        Assert.Empty(viewModel.GetColumnCellTexts(outOfRangeIndex));
+    }
+
+    [Fact]
+    public async Task AutoFitColumn_ExpandsShrinksCeilsAndClampsWidth()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(ItemsRows());
+        ReportColumnViewModel item = Column(viewModel, "Item");
+
+        viewModel.AutoFitColumn(item, 420.2);
+        Assert.Equal(421, item.Width);
+
+        viewModel.AutoFitColumn(item, 95.1);
+        Assert.Equal(96, item.Width);
+
+        viewModel.AutoFitColumn(item, 12.5);
+        Assert.Equal(60, item.Width);
+
+        viewModel.AutoFitColumn(item, -10);
+        Assert.Equal(60, item.Width);
+
+        viewModel.AutoFitColumn(item, 4500.7);
+        Assert.Equal(4000, item.Width);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public async Task AutoFitColumn_NonFiniteWidth_IsIgnored(double desiredWidth)
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(ItemsRows());
+        double[] widths = viewModel.Columns.Select(column => column.Width).ToArray();
+
+        viewModel.AutoFitColumn(Column(viewModel, "Item"), desiredWidth);
+
+        Assert.Equal(widths, viewModel.Columns.Select(column => column.Width));
+    }
+
+    [Fact]
+    public async Task AutoFitColumn_NullOrForeignColumn_IsIgnored()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(ItemsRows());
+        double[] widths = viewModel.Columns.Select(column => column.Width).ToArray();
+
+        ReportColumnViewModel foreign = new(
+            0,
+            "Item",
+            widths[0],
+            ReportCellAlignment.Left,
+            viewModel.SortByColumnCommand,
+            canSort: true);
+
+        viewModel.AutoFitColumn(null, 500);
+        viewModel.AutoFitColumn(foreign, 500);
+
+        Assert.Equal(widths, viewModel.Columns.Select(column => column.Width));
+        Assert.Equal(widths[0], foreign.Width);
+    }
+
+    [Fact]
+    public async Task AutoFitColumn_SurvivesSortAndRefresh_AndResetsWhenSwitchingReports()
+    {
+        FakeInventoryReportService service = new()
+        {
+            BuildReport = (kind, _) => ReportData.Create(kind, ItemsRows()),
+        };
+        ReportsViewModel viewModel = Create(service);
+        await WaitForLoadAsync(viewModel);
+
+        ReportColumnViewModel item = Column(viewModel, "Item");
+        double initialWidth = item.Width;
+
+        viewModel.AutoFitColumn(item, 520);
+        Assert.Equal(520, item.Width);
+
+        viewModel.SortByColumnCommand.Execute(item);
+        Assert.Same(item, Column(viewModel, "Item"));
+        Assert.Equal(520, Column(viewModel, "Item").Width);
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(520, Column(viewModel, "Item").Width);
+
+        viewModel.SelectedReport = viewModel.ReportChoices.Single(
+            candidate => candidate.Kind == ReportKind.ExpiringSoon);
+        await WaitForTitleAsync(viewModel, "Upcoming expiry");
+
+        Assert.NotEqual(520, Column(viewModel, "Item").Width);
+
+        viewModel.SelectedReport = viewModel.ReportChoices.Single(
+            candidate => candidate.Kind == ReportKind.ItemsByContainer);
+        await WaitForTitleAsync(viewModel, "Items by container");
+
+        Assert.Equal(initialWidth, Column(viewModel, "Item").Width);
+    }
+
+    [Fact]
+    public async Task AutoFitColumn_DoesNotChangeTheReportsColumnWeightsForTheExporter()
+    {
+        InventoryReport report = ReportData.Create(rows: ItemsRows());
+        double[] weights = report.Columns.Select(column => column.Width).ToArray();
+        FakeReportPdfExporter exporter = new();
+        FakeFilePickerService files = new() { SaveReportPath = "report.pdf" };
+        ReportsViewModel viewModel = Create(
+            new FakeInventoryReportService { BuildReport = (_, _) => report },
+            exporter,
+            files);
+        await WaitForLoadAsync(viewModel);
+
+        viewModel.AutoFitColumn(Column(viewModel, "Item"), 1200);
+        Assert.Equal(1200, Column(viewModel, "Item").Width);
+
+        await viewModel.ExportPdfCommand.ExecuteAsync(null);
+
+        FakeReportPdfExporter.ExportCall call = Assert.Single(exporter.Exports);
+        Assert.Same(report, call.Report);
+        Assert.Equal(weights, call.Report.Columns.Select(column => column.Width));
+    }
+
+    [Fact]
+    public async Task ResizeColumn_AfterWideAutoFit_ShrinksSmoothlyWithoutSnappingToNormalMax()
+    {
+        ReportsViewModel viewModel = await CreateLoadedAsync(ItemsRows());
+        ReportColumnViewModel item = Column(viewModel, "Item");
+        ReportColumnViewModel container = Column(viewModel, "Container");
+
+        viewModel.AutoFitColumn(item, 1500);
+        Assert.Equal(1500, item.Width);
+
+        // Dragging narrower shrinks from 1500 instead of snapping to 800.
+        viewModel.ResizeColumn(item, -100);
+        Assert.Equal(1400, item.Width);
+
+        // Normal columns (width <= 800) keep the [60, 800] clamp.
+        viewModel.ResizeColumn(container, 10_000);
+        Assert.Equal(800, container.Width);
+
+        viewModel.ResizeColumn(container, -10_000);
+        Assert.Equal(60, container.Width);
     }
 
     private static IReadOnlyList<ReportRow> ItemsRows() =>

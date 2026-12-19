@@ -13,6 +13,10 @@ export function canDeleteNode(node: NodeSummaryDto): boolean {
   return node.canDelete && !node.isSystem;
 }
 
+export function canDuplicateNode(node: NodeSummaryDto): boolean {
+  return (node.canDuplicate ?? node.canDelete) && !node.isSystem;
+}
+
 export function formatCount(count: number, singular: string, plural = `${singular}s`): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
